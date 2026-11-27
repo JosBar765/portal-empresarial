@@ -1,21 +1,24 @@
 // src/modules/vales/services/reporteGerenciaService.js
-// Reporte 5 «Talleres de Diseño y Cumplimiento» y configuración de los reportes de gerencia. Alcance por permiso, no por rol.
+// Reportes 5 «Talleres de Diseño y Cumplimiento» y 6 «Vendedores y Tiendas», y su configuración. Alcance por permiso, no por rol.
 const repositorio = require('../repositories/reporteGerenciaRepository');
 const reporteRepository = require('../repositories/reporteRepository');
 const tallerRepository = require('../repositories/tallerRepository');
 const valeCatalogoService = require('./valeCatalogoService');
 const valeReporteEquiposService = require('./valeReporteEquiposService');
 const valeReporteGruposService = require('./valeReporteGruposService');
-const { periodo, etiquetaTalleresFiltro } = require('./valeReportePeriodo');
+const { periodo, etiquetaTalleresFiltro, etiquetaTiendasFiltro } = require('./valeReportePeriodo');
 const { reconstruirVale } = require('./reporteGerenciaHistorial');
 const { construirReporteTalleres } = require('./reporteGerenciaTalleres');
+const { construirReporteVendedores } = require('./reporteGerenciaVendedores');
 const { CLAVE_META, fechaDe, corteDe, validarMeta, metaGuardada } = require('./reporteGerenciaReglas');
-const { esDeTaller, hoyISO } = require('./valeHelpers');
+const { esDeTaller, esSupervisor, esValeDeModificacion, hoyISO } = require('./valeHelpers');
 const { ErrorDeNegocio } = require('../../../core/utils/erroresHttp');
 
 const MAX_ELEGIDOS = 500;
 const TITULO = 'Talleres de Diseño y Cumplimiento';
 const SELECCION_AJENA = 'Esa selección no existe o no está a tu cargo.';
+const TITULO_VENDEDORES = 'Vendedores y Tiendas';
+const TIENDA_AJENA = 'Esa tienda no existe o no está a tu cargo.';
 const PERMISO_CONFIGURAR = 'vales.configurar_reportes';
 
 const unicos = (ids) => [...new Set(ids.filter(Boolean))].slice(0, MAX_ELEGIDOS);
@@ -78,27 +81,89 @@ class ReporteGerenciaService {
       nombresTaller: new Map(opciones.talleres.map(t => [t.id, t.nombre])),
       nombresPersona: new Map((await reporteRepository.listarNombres([...idsPersonas])).map(u => [u.id, u.nombre]))
     });
-    const etiqueta = periodo.etiquetaPeriodo(rango);
     return {
       titulo: TITULO,
       alcance: acceso.global ? 'todas' : 'acotadas',
-      periodo: { ...rango, corte, cerrado, etiqueta, titulo: `Fecha de entrega: ${etiqueta}`, etiquetaCorte: `Datos al ${fechaCorta(corte)}` },
+      periodo: this._periodo(rango, corte, cerrado),
       tallerIds,
       disenadorIds,
       incluirSinVales: !!filtros.incluirSinVales,
       resumenFiltros: [
         tallerIds.length ? etiquetaTalleresFiltro(tallerIds, opciones.talleres) : 'Talleres: Todos',
-        this._resumenDisenadores(disenadorIds, opciones.disenadores)
+        this._resumenPersonas(disenadorIds, opciones.disenadores, 'Diseñador', 'Diseñadores')
       ],
       ...datos,
       filtros: opciones
     };
   }
 
-  _resumenDisenadores(ids, opciones) {
-    if (!ids.length) return 'Diseñadores: Todos';
-    if (ids.length === 1) return `Diseñador: ${(opciones.find(o => o.id === ids[0]) || {}).nombre || ids[0]}`;
-    return `Diseñadores: ${ids.length} seleccionados`;
+  // Misma regla que «Actividad de tiendas»: quien supervisa ve las tiendas que cubre; cualquier otro con el permiso, todas.
+  // Los asesores del filtro son los de esas tiendas; quien supervisa también crea vales, así que aparece como «(yo)».
+  async _opcionesTiendas(usuario) {
+    const acotado = esSupervisor(usuario);
+    const tiendas = (await (acotado ? reporteRepository.listarTiendasPorSupervisor(usuario.id) : reporteRepository.listarTiendas()))
+      .map(t => ({ id: t.id, nombre: t.nombre, codigo: t.codigo ?? null, pais_nombre: t.pais_nombre ?? null, departamento_nombre: t.departamento_nombre ?? null }));
+    const visibles = new Set(tiendas.map(t => t.id));
+    const asesores = (await reporteRepository.listarAsesores())
+      .map(a => ({ id: a.id, nombre: a.nombre, tiendaId: a.tienda_id ?? null }))
+      .filter(a => !acotado || visibles.has(a.tiendaId) || a.id === usuario.id);
+    if (acotado && !asesores.some(a => a.id === usuario.id)) asesores.unshift({ id: usuario.id, nombre: `${usuario.nombre} (yo)`, tiendaId: null });
+    return { acotado, filtros: { tiendas, asesores } };
+  }
+
+  async obtenerOpcionesVendedores(usuario) {
+    const { acotado, filtros } = await this._opcionesTiendas(usuario);
+    return { alcance: acotado ? 'acotadas' : 'todas', filtros };
+  }
+
+  // `filtros`: ventana, fecha, desde, hasta, tiendaId, tiendaIds, asesorIds e incluirSinVales (ids ya validados).
+  async obtenerReporteVendedores(usuario, filtros = {}) {
+    const rango = periodo.rangoDe(periodo.resolverVentanaReporte(filtros));
+    const { corte, cerrado } = corteDe(rango, hoyISO());
+    const { acotado, filtros: opciones } = await this._opcionesTiendas(usuario);
+    const tiendaIds = unicos([filtros.tiendaId, ...(filtros.tiendaIds || [])]);
+    const asesorIds = unicos(filtros.asesorIds || []);
+    const ajena = (ids, lista) => ids.some(id => !lista.some(o => o.id === id));
+    if (ajena(tiendaIds, opciones.tiendas)) throw new ErrorDeNegocio(TIENDA_AJENA, 400);
+    if (ajena(asesorIds, opciones.asesores)) throw new ErrorDeNegocio(SELECCION_AJENA, 400);
+
+    const vales = await this._valesAlCorte(rango, corte);
+    // Un supervisor sin tiendas queda con un conjunto vacío: no ve nada.
+    const tiendaSel = tiendaIds.length ? new Set(tiendaIds) : (acotado ? new Set(opciones.tiendas.map(t => t.id)) : null);
+    const personal = filtros.incluirSinVales ? opciones.asesores : [];
+    const idsPersonas = [...new Set([...personal.map(p => p.id), ...vales.map(v => v.asesorId)])];
+
+    const datos = construirReporteVendedores({
+      vales, tiendaSel, asesorSel: new Set(asesorIds), personal,
+      meta: await this._meta(),
+      nombresTienda: new Map(opciones.tiendas.map(t => [t.id, t.nombre])),
+      nombresPersona: new Map((await reporteRepository.listarNombres(idsPersonas)).map(u => [u.id, u.nombre]))
+    });
+    return {
+      titulo: TITULO_VENDEDORES,
+      alcance: acotado ? 'acotadas' : 'todas',
+      periodo: this._periodo(rango, corte, cerrado),
+      tiendaIds,
+      asesorIds,
+      incluirSinVales: !!filtros.incluirSinVales,
+      resumenFiltros: [
+        tiendaIds.length ? etiquetaTiendasFiltro(tiendaIds, opciones.tiendas) : 'Tiendas: Todas',
+        this._resumenPersonas(asesorIds, opciones.asesores, 'Asesor', 'Asesores')
+      ],
+      ...datos,
+      filtros: opciones
+    };
+  }
+
+  _periodo(rango, corte, cerrado) {
+    const etiqueta = periodo.etiquetaPeriodo(rango);
+    return { ...rango, corte, cerrado, etiqueta, titulo: `Fecha de entrega: ${etiqueta}`, etiquetaCorte: `Datos al ${fechaCorta(corte)}` };
+  }
+
+  _resumenPersonas(ids, opciones, uno, varios) {
+    if (!ids.length) return `${varios}: Todos`;
+    if (ids.length === 1) return `${uno}: ${(opciones.find(o => o.id === ids[0]) || {}).nombre || ids[0]}`;
+    return `${varios}: ${ids.length} seleccionados`;
   }
 
   // Vales del período reconstruidos al corte; tres lecturas por lote, sin consultas por vale.
@@ -110,6 +175,7 @@ class ReporteGerenciaService {
     return vales
       .map(v => ({
         id: v.id, fechaEntrega: fechaDe(v.fecha_entrega),
+        tiendaId: v.tienda_id, asesorId: v.asesor_id, urgente: !!Number(v.urgente), esMod: esValeDeModificacion(v),
         ...reconstruirVale({ vale: v, filas: filas.get(v.id) || [], historial: historial.get(v.id) || [], corte })
       }))
       .filter(v => v.autorizado);

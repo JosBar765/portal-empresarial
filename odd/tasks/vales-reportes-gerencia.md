@@ -56,6 +56,10 @@ Forecast well above 400 authored lines. Strategy `ask-on-risk`; chain strategy: 
 
 T1 (delegated writer): implemented, not committed. Observed: `probarReporteGerenciaHistorial.mjs` 11 cases and `probarReporteGerenciaTalleres.mjs` 13 cases pass (writer and parent); writer also ran `scripts/ci/sintaxis.js` and `probarFiltroDesglose.mjs` successfully. Not run: migration, SQL, endpoints, HTTP.
 
-Open before commit: delivery chain strategy. Open to confirm: R5 delay of a multi-workshop voucher ends when it reaches the advisor (fusion), so one approved on time but fused late counts as late.
+Confirmed by the owner (2026-11-27): the delay ends when the voucher reaches the advisor (fusion), so one approved on time but fused late counts as late.
 
-Next: T1 commit, then T2.
+Chain strategy chosen: `feature-branch-chain` (tracker: this branch). T1 committed as three slices, each under 400 lines: `f8dd165a` (history reconstruction), `c097af12` (report 5 rules), `a3275d92` (endpoints, migration 64). Pending: native review of `6b61b9c7..a3275d92` assessed high; preflight stopped with `managed_assets_outdated` (needs `gentle-ai sync --agent claude-code`, owner permission). T1 stays unchecked until the SQL and endpoints are run.
+
+Owner decision (2026-11-27): build this feature without native review (candidates left unreviewed; the global switch is untouched). Substitute check: one independent read-only verifier over the backend after T2.
+
+Next: T2.

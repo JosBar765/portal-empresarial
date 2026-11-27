@@ -6,7 +6,8 @@ class ReporteGerenciaRepository {
   // Solo autorizados (los MOD incluidos) con entrega en el período.
   async listarValesAutorizados(desde, hasta) {
     return db.query(
-      `SELECT v.id, v.fecha_entrega, v.autorizado_en, v.atraso_congelado_en, v.confirmado_en, ev.nombre AS estado
+      `SELECT v.id, v.fecha_entrega, v.autorizado_en, v.atraso_congelado_en, v.confirmado_en, ev.nombre AS estado,
+              v.tienda_id, v.asesor_id, v.urgente, v.vale_original_id
        FROM vales v
        LEFT JOIN estados_vale ev ON ev.id = v.estado_id
        WHERE v.autorizado_en IS NOT NULL AND v.fecha_entrega >= ? AND v.fecha_entrega < DATE_ADD(?, INTERVAL 1 DAY)`,

@@ -40,6 +40,7 @@ const verReporteActividadTaller = exigirPermisoReporte('vales.reporte_actividad_
 const verReporteActividadDisenador = exigirPermisoReporte('vales.reporte_actividad_disenador', 'actividad-disenador', requirePermission('vales.reporte_actividad_disenador'));
 const verReporteActividadAsesor = exigirPermisoReporte('vales.reporte_actividad_asesor', 'actividad-asesor', requirePermission('vales.reporte_actividad_asesor'));
 const verReporteCumplimientoTalleres = exigirPermisoReporte('vales.reporte_cumplimiento_talleres', 'cumplimiento-talleres', requirePermission('vales.reporte_cumplimiento_talleres'));
+const verReporteVendedoresTiendas = exigirPermisoReporte('vales.reporte_vendedores_tiendas', 'vendedores-tiendas', requirePermission('vales.reporte_vendedores_tiendas'));
 // La meta la lee quien puede generar el reporte 5 o 6 y quien la configura; guardarla exige su propio permiso.
 const verConfiguracionReportes = exigirAlgunPermisoReporte(['vales.reporte_cumplimiento_talleres', 'vales.reporte_vendedores_tiendas', 'vales.configurar_reportes'], 'configuracion');
 const configurarReportes = exigirPermisoReporte('vales.configurar_reportes', 'configuracion', requirePermission('vales.configurar_reportes'));
@@ -134,6 +135,8 @@ router.get('/reportes/actividad-asesor', verReporteActividadAsesor, limitarRepor
 router.get('/reportes/actividad-asesor/pdf', verReporteActividadAsesor, limitarReportes, (req, res) => valeController.reporteActividadEquipoPdf(req, res, 'asesor'));
 router.get('/reportes/cumplimiento-talleres/opciones', verReporteCumplimientoTalleres, limitarOpciones, (req, res) => reporteGerenciaController.opcionesCumplimientoTalleres(req, res));
 router.get('/reportes/cumplimiento-talleres', verReporteCumplimientoTalleres, limitarReportes, (req, res) => reporteGerenciaController.cumplimientoTalleres(req, res));
+router.get('/reportes/vendedores-tiendas/opciones', verReporteVendedoresTiendas, limitarOpciones, (req, res) => reporteGerenciaController.opcionesVendedoresTiendas(req, res));
+router.get('/reportes/vendedores-tiendas', verReporteVendedoresTiendas, limitarReportes, (req, res) => reporteGerenciaController.vendedoresTiendas(req, res));
 router.get('/reportes/configuracion', verConfiguracionReportes, limitarOpciones, (req, res) => reporteGerenciaController.configuracion(req, res));
 router.put('/reportes/configuracion', configurarReportes, limitarReportes, (req, res) => reporteGerenciaController.guardarConfiguracion(req, res));
 router.post('/', crearVale, camposAdjuntos, (req, res) => valeController.crear(req, res));
