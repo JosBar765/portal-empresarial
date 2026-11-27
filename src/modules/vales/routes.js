@@ -5,8 +5,9 @@ const router = express.Router();
 const valeController = require('./controllers/valeController');
 const borradorController = require('./controllers/borradorController');
 const ventaController = require('./controllers/ventaController');
+const reporteGerenciaController = require('./controllers/reporteGerenciaController');
 const { rateLimit } = require('express-rate-limit');
-const { nuevaReferencia, lineaLog, exigirPermisoReporte } = require('./utils/reporteErrores');
+const { nuevaReferencia, lineaLog, exigirPermisoReporte, exigirAlgunPermisoReporte } = require('./utils/reporteErrores');
 const { requirePermission } = require('../../core/permissions/permissionMiddleware');
 
 const TIPOS_PERMITIDOS = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf']);
@@ -38,6 +39,10 @@ const verReporteActividadTienda = exigirPermisoReporte('vales.reporte_actividad_
 const verReporteActividadTaller = exigirPermisoReporte('vales.reporte_actividad_taller', 'actividad-taller', requirePermission('vales.reporte_actividad_taller'));
 const verReporteActividadDisenador = exigirPermisoReporte('vales.reporte_actividad_disenador', 'actividad-disenador', requirePermission('vales.reporte_actividad_disenador'));
 const verReporteActividadAsesor = exigirPermisoReporte('vales.reporte_actividad_asesor', 'actividad-asesor', requirePermission('vales.reporte_actividad_asesor'));
+const verReporteCumplimientoTalleres = exigirPermisoReporte('vales.reporte_cumplimiento_talleres', 'cumplimiento-talleres', requirePermission('vales.reporte_cumplimiento_talleres'));
+// La meta la lee quien puede generar el reporte 5 o 6 y quien la configura; guardarla exige su propio permiso.
+const verConfiguracionReportes = exigirAlgunPermisoReporte(['vales.reporte_cumplimiento_talleres', 'vales.reporte_vendedores_tiendas', 'vales.configurar_reportes'], 'configuracion');
+const configurarReportes = exigirPermisoReporte('vales.configurar_reportes', 'configuracion', requirePermission('vales.configurar_reportes'));
 const trabajarVale = requirePermission('vales.trabajar');
 const revisarVale = requirePermission('vales.gestionar_taller');
 const aprobacionGeneralVale = requirePermission('vales.aprobar_general');
@@ -127,6 +132,10 @@ router.get('/reportes/actividad-disenador', verReporteActividadDisenador, limita
 router.get('/reportes/actividad-disenador/pdf', verReporteActividadDisenador, limitarReportes, (req, res) => valeController.reporteActividadEquipoPdf(req, res, 'disenador'));
 router.get('/reportes/actividad-asesor', verReporteActividadAsesor, limitarReportes, (req, res) => valeController.reporteActividadEquipo(req, res, 'asesor'));
 router.get('/reportes/actividad-asesor/pdf', verReporteActividadAsesor, limitarReportes, (req, res) => valeController.reporteActividadEquipoPdf(req, res, 'asesor'));
+router.get('/reportes/cumplimiento-talleres/opciones', verReporteCumplimientoTalleres, limitarOpciones, (req, res) => reporteGerenciaController.opcionesCumplimientoTalleres(req, res));
+router.get('/reportes/cumplimiento-talleres', verReporteCumplimientoTalleres, limitarReportes, (req, res) => reporteGerenciaController.cumplimientoTalleres(req, res));
+router.get('/reportes/configuracion', verConfiguracionReportes, limitarOpciones, (req, res) => reporteGerenciaController.configuracion(req, res));
+router.put('/reportes/configuracion', configurarReportes, limitarReportes, (req, res) => reporteGerenciaController.guardarConfiguracion(req, res));
 router.post('/', crearVale, camposAdjuntos, (req, res) => valeController.crear(req, res));
 
 // Borradores: privados de su dueño; van antes de /:id para que "borradores" no se lea como un id.
