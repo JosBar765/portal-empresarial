@@ -62,4 +62,6 @@ Chain strategy chosen: `feature-branch-chain` (tracker: this branch). T1 committ
 
 Owner decision (2026-11-27): build this feature without native review (candidates left unreviewed; the global switch is untouched). Substitute check: one independent read-only verifier over the backend after T2.
 
-Next: T2.
+T2 committed: `ce7e31af` (9 cases pass). Independent backend verifier: no blocking defect; open fixes: raw DB message in report 5 service, double-counted "recibidos" for "Sin asignar", compliance rounding that can show a missed target as met, designer filter dropping intake rejections, rejected-proposal percentage denominator (owner question).
+T3 committed (screen tests 8 cases pass; browser not verified).
+Next: T4, then the fixes, then T5.
