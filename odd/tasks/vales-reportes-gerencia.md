@@ -64,4 +64,7 @@ Owner decision (2026-11-27): build this feature without native review (candidate
 
 T2 committed: `ce7e31af` (9 cases pass). Independent backend verifier: no blocking defect; open fixes: raw DB message in report 5 service, double-counted "recibidos" for "Sin asignar", compliance rounding that can show a missed target as met, designer filter dropping intake rejections, rejected-proposal percentage denominator (owner question).
 T3 committed (screen tests 8 cases pass; browser not verified).
-Next: T4, then the fixes, then T5.
+T4 committed: `38d27fab`, `57901099` (12 cases pass; browser not verified).
+Verifier fixes committed: `6b6492cd` (history 11, workshops 18, sellers 10, screen 13 cases pass). Rejected-proposal percentage is over vouchers that ever delivered a proposal (owner decision).
+Known outside scope: `valeReporteEquiposService._acceso` (reports 1-4) can return a raw database message as 403.
+Next: T5 docs; then migration 64 on the local database (owner permission pending) and browser verification.

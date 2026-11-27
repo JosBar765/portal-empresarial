@@ -1,0 +1,41 @@
+# Correcciones 88: reportes 5 «Talleres de Diseño y Cumplimiento» y 6 «Vendedores y Tiendas», con meta de cumplimiento
+
+Fecha: 2026-11-27. Rama `feat/vales-reportes-gerencia`.
+
+## Por qué
+
+A gerencia no le resultan útiles los reportes 1 a 4. Se construyen el 5 y el 6 a su lado; los reportes 1 a 4 **siguen** y se quitarán más adelante, en un trabajo aparte.
+
+## Qué cambia
+
+- **Reporte 5** (`vales.reporte_cumplimiento_talleres`): por taller y diseñador, con tarjetas, tres gráficas (estado, cumplimiento y rechazos) y tabla plegable con búsqueda.
+- **Reporte 6** (`vales.reporte_vendedores_tiendas`): por tienda y asesor, con tarjetas, volumen por tienda, cumplimiento de recepción y tabla plegable.
+- **Meta de cumplimiento** común (90 por defecto), botón «Configuración» con `vales.configurar_reportes`.
+- **Estado a la fecha de corte:** un período terminado se reconstruye desde `vale_historial` al final de su último día; uno en curso, a hoy.
+- **Migración `reportes_gerencia`:** los tres permisos (solo Administrador) y el parámetro `vales.meta_cumplimiento`. No crea tablas.
+- Rutas nuevas en `/api/vales/reportes`: `/cumplimiento-talleres`, `/vendedores-tiendas` (cada una con `/opciones`) y `/configuracion` (`GET` y `PUT`). Mismos límites por minuto y errores con referencia que los demás reportes (`incluirSinVales` también va al log).
+
+Reglas completas: `flujo_vale_de_arte.md` §11.1. Piezas y trampas: `reportes_2_guia.md`.
+
+## Cómo verificar
+
+1. Sin BD ni servidor, en `scripts/reportes/`, con `node`: `probarReporteGerenciaHistorial.mjs`, `probarReporteGerenciaTalleres.mjs`, `probarReporteGerenciaVendedores.mjs` y `probarGerenciaPantalla.mjs`.
+2. En desarrollo: `npm run migrate`, cerrar sesión y volver a entrar (los permisos viajan en el token).
+3. En «Reportes», generar el 5 y el 6 con un período cerrado y otro en curso; comparar tarjetas, gráficas y totales.
+4. Alcance: un Encargado (solo sus talleres), un Supervisor (solo sus tiendas) y alguien sin permiso (403).
+5. Cambiar la meta y comprobar el aviso de resultado viejo y los colores; probar 0, 101 y texto.
+6. Revisar escritorio y celular.
+
+## No verificado
+
+El SQL de las consultas, la migración, los endpoints y la pantalla en el navegador **nunca se ejecutaron**. Las pruebas cubren solo reglas puras y HTML con datos de ejemplo.
+
+## Límites conocidos y aplazados
+
+- PDF y Excel de los reportes 5 y 6: aplazados («Descargar PDF» queda deshabilitado).
+- Fecha de entrega, tienda, asesor y urgente son los actuales, y un vale eliminado desaparece también de un período cerrado, aunque la pantalla diga que sus cifras no cambian.
+- Cambiar la meta recolorea también los períodos cerrados.
+
+## Despliegue
+
+La migración `reportes_gerencia` se aplica **sola al arrancar el servidor en staging y producción** (si falla, el servidor no arranca). Los permisos nuevos se asignan desde «Roles y Permisos» a quien corresponda y cada persona debe cerrar sesión e iniciarla de nuevo.

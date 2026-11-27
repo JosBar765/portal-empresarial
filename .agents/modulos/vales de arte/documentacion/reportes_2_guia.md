@@ -20,6 +20,30 @@ Documento para retomar el trabajo en una sesión nueva sin releer la conversaci�
 
 Los permisos los crean dos migraciones idempotentes, concedidas **solo al Administrador** (el resto se asigna desde «Roles y Permisos»): `reporte_actividad_tienda` (la 49) y `reportes_actividad_equipos` (la 50). Se citan sin correlativo en docs.
 
+### Reportes 5 y 6 (gerencia)
+
+| Reporte | Permiso | Agrupa por | Filtros | Unidad y «entregado» o «recibido» |
+|---|---|---|---|---|
+| 5. Talleres de Diseño y Cumplimiento | `vales.reporte_cumplimiento_talleres` | taller y diseñador | talleres, diseñadores, personal con 0 vales | el vale en un taller; entregado = aprobado en todos sus talleres activos |
+| 6. Vendedores y Tiendas | `vales.reporte_vendedores_tiendas` | tienda y asesor | tiendas, asesores, personal con 0 vales | el vale; recibido = llegó al asesor |
+
+Los reportes 1 a 4 **siguen y se quitarán más adelante**; las secciones 3 y 4 de abajo describen esos cuatro. Los reportes 5 y 6 tienen reglas propias (`flujo_vale_de_arte.md` §11.1) y **no tienen PDF ni Excel**. Permisos y meta: migración `reportes_gerencia`.
+
+**Piezas compartidas por 5 y 6** (nuevas; no usan `armar` ni `actividadReporte.js`):
+
+- Servidor: `controllers/reporteGerenciaController.js`, `repositories/reporteGerenciaRepository.js` (tres lecturas por lote) y en `services/`: `reporteGerenciaService.js` (alcance, opciones, configuración), `reporteGerenciaHistorial.js` (estado a una fecha de corte), `reporteGerenciaReglas.js` (corte, días, porcentajes, meta), `reporteGerenciaTalleres.js` y `reporteGerenciaVendedores.js` (cálculo puro).
+- Pantalla (`views/reportes2/`): `cumplimientoTalleres.js` y `vendedoresTiendas.js` (filtros y consulta), sus `*Vista.js` (HTML), `gerenciaPiezas.js`, `tablaJerarquica.js` (abre expandida, con búsqueda), `gerenciaFormato.js`, `textosGerencia.js`, `modalConfiguracion.js`; estilos en `css/reportesGerencia.css`. En `catalogo.js`, `configurable: true` muestra «Configuración».
+- Pruebas sin BD ni servidor (en `scripts/reportes/`): `probarReporteGerenciaHistorial.mjs`, `probarReporteGerenciaTalleres.mjs`, `probarReporteGerenciaVendedores.mjs` y `probarGerenciaPantalla.mjs`.
+
+**Trampas de 5 y 6:**
+
+- Reconstruir el pasado desde `vale_historial`, no desde `disenador_id`, `fecha_asignacion` ni `atraso_congelado_en`: se limpian al reabrir. Las columnas solo son respaldo cuando el historial no tiene la fila.
+- Un taller quitado se reconoce porque su última fila de historial es la de su baja: si algo escribiera historial después, cambiaría el resultado de cortes anteriores.
+- El corte no cubre todo: fecha de entrega, tienda, asesor, urgente, taller a cargo, nombres y meta son los actuales, y un vale eliminado desaparece. El aviso «las cifras no cambian» no se cumple en esos casos.
+- «Entregado» (aprobación de todos los talleres) y fin del atraso (llegada al asesor) son momentos distintos.
+- En el reporte 5 los totales suman asignaciones (un vale en dos talleres cuenta dos veces; «vales únicos» va aparte), y «Sin asignar» lleva recibidos y rechazos al ingreso nulos para no contarlos dos veces.
+- Si el redondeo alcanzaría la meta o el 100 % sin cumplirlos, el cumplimiento se redondea hacia abajo (`cumplimiento`); los demás porcentajes usan redondeo normal.
+
 ## 3. Reglas de negocio (decisiones del dueño)
 
 - Solo cuentan los vales **autorizados** (`vales.autorizado_en` no nulo). Los que esperan autorización nunca entran.
@@ -139,6 +163,15 @@ El plan se ejecutó: las piezas compartidas que exportaba `views/reportes.js` pa
 - **Límite de 30 por minuto** (`limitarReportes`): reconsiderarlo si la gente lo alcanza con el flujo nuevo (cada «Generar» y cada PDF cuentan).
 - **Más de 5000 vales en el período:** Si el período tiene más de 5000 vales (`MAX_VALES`), el servidor **omite todo el desglose** (`grupos.desgloseOmitido`) y la pantalla muestra en su lugar el aviso «Demasiados vales para listarlos»; los contadores y la gráfica siguen exactos y el PDF imprime una nota equivalente. Los atrasados anteriores tienen su propio tope de 200. Con una barra enfocada la pantalla sigue sin desglose; el PDF de esa barra sí lo imprime. Si el volumen real pide más, el tope es una constante (`MAX_VALES`); la mejora de fondo sería filtrar por fecha en la consulta SQL (hoy cada consulta carga todos los vales).
 - Abrir el PR a `dev` (lo hace el dueño) y avisar los pasos de despliegue: las migraciones 49 y 50 se aplican solas al arrancar en staging y producción.
+
+### Pendientes de los reportes 5 y 6
+
+- **Nada se ejecutó contra una base ni un servidor:** SQL, migración `reportes_gerencia`, endpoints y navegador (escritorio y celular).
+- PDF y Excel: aplazados.
+- Quitar los reportes 1 a 4: trabajo aparte.
+- `reportes_errores.md` no describe todavía la etapa `guardar` ni los reportes nuevos.
+- Fuera de alcance: `valeReporteEquiposService._acceso` (reportes 1 a 4) puede devolver un mensaje crudo de la base como 403.
+- Por decidir con el dueño: si las cifras de un período cerrado deben quedar fijas ante correcciones o eliminaciones posteriores.
 
 ## 10. Prompt sugerido para retomar
 
