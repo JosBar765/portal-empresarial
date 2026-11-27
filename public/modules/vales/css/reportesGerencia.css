@@ -6,6 +6,7 @@
   --rger-coral: color-mix(in srgb, var(--color-danger) 65%, var(--color-surface));
   --rger-granate: color-mix(in srgb, var(--color-danger) 65%, var(--color-text));
   --rger-base: var(--color-primary);
+  --rger-celeste: color-mix(in srgb, var(--color-info) 60%, var(--color-success));
   container: rger / inline-size;
 }
 .rger ul { list-style: none; margin: 0; padding: 0; }
@@ -34,6 +35,8 @@
 .rger .rger-tono--ambar { color: var(--rger-ambar); }
 .rger .rger-tono--rojo { color: var(--rger-rojo); }
 .rger .rger-nulo { color: var(--color-text-muted); }
+.rger .rger-tono--azul { color: var(--rger-base); }
+.rger-tarjetas--cinco { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
 /* Gráficas */
 .rger-par-graficas { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 12px; align-items: start; }
@@ -46,6 +49,7 @@
 .rger-color--granate { background: var(--rger-granate); }
 .rger-color--base { background: var(--rger-base); }
 .rger-color--meta { background: var(--color-text); }
+.rger-color--celeste { background: var(--rger-celeste); }
 .rger-leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 12px; color: var(--color-text-secondary); }
 .rger-punto { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; }
 
@@ -84,6 +88,11 @@
 .rger-par-barra .rger-pila { display: block; width: 100%; height: calc(104px * var(--razon, 0)); min-height: 2px; border-radius: 2px 2px 0 0; }
 .rger .rger-par-rotulo { display: none; }
 .rger-par-nombre { font-size: 12px; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+
+/* Reporte 6: tres series por tienda y recepción */
+.rger-pares--series .rger-par-barras { gap: 4px; }
+.rger-pares--series .rger-par-barra .rger-pila { height: calc(144px * var(--razon, 0)); }
+.rger-metas--recepcion .rger-meta-fila { grid-template-columns: minmax(64px, 20%) minmax(0, 1fr) 10ch; }
 
 /* Tabla jerárquica */
 .rger-jerarquia { margin-top: 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
@@ -131,9 +140,11 @@ button.rger-plegar[aria-expanded="false"] ion-icon { transform: rotate(-90deg); 
 /* Los cortes dependen del ancho del reporte (no de la ventana): la barra lateral lo cambia. */
 @container rger (max-width: 900px) {
   .rger-par-graficas { grid-template-columns: minmax(0, 1fr); }
+  .rger-tarjetas--cinco { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @container rger (max-width: 720px) {
   .rger-tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rger-tarjetas--cinco > :last-child { grid-column: 1 / -1; }
 }
 @container rger (max-width: 640px) {
   .rger-aviso { flex-direction: column; }
@@ -160,6 +171,9 @@ button.rger-plegar[aria-expanded="false"] ion-icon { transform: rotate(-90deg); 
   .rger-par-barra .rger-pila { width: calc(100% * var(--razon, 0)); min-width: 2px; height: 100%; min-height: 0; border-radius: var(--radius-xs); }
   .rger-par-valor { order: 0; grid-area: 1 / 3; text-align: left; }
   .rger-par-nombre { display: none; }
+  .rger-pares--series .rger-par-barras { display: block; }
+  .rger-pares--series .rger-par-barra .rger-pila { height: 100%; }
+  .rger-metas--recepcion .rger-meta-fila { grid-template-columns: minmax(64px, 28%) minmax(0, 1fr) 4ch; }
 
   /* Tabla -> tarjetas */
   .rger-jerarquia { background: transparent; border: 0; box-shadow: none; overflow: visible; }
@@ -181,3 +195,14 @@ button.rger-plegar[aria-expanded="false"] ion-icon { transform: rotate(-90deg); 
   .rger-ficha-resumen { display: block; font-size: 11px; color: var(--color-text-secondary); }
   .rger-sin-coincidencias { padding: 8px; }
 }
+
+
+/* Botones del encabezado con «Configuración» y su modal (fuera de .rger) */
+#rep2-config[hidden], .rger-pdf-corto { display: none; }
+#rep2-config:disabled { opacity: .5; }
+@media (max-width: 640px) {
+  .rger-acciones .btn { flex: 1 1 auto; justify-content: center; min-height: 40px; }
+  .rger-acciones .rger-pdf-largo { display: none; }
+  .rger-acciones .rger-pdf-corto { display: inline; }
+}
+.rger-config .form-field input { width: 100%; min-height: 40px; }
