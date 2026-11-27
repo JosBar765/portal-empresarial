@@ -68,6 +68,13 @@ caso('menos de 1% conserva decimales', () => {
   assert.equal(construir(muchos).totales.porcentajeUrgentes, 0.33);
 });
 
+caso('cumplimiento: un 89.5% no se muestra como la meta de 90', () => {
+  const vales = Array.from({ length: 200 }, (_, i) => vale(i + 1, 1, 7, llego(i < 179 ? '10' : '11')));
+  const r = construir(vales);
+  for (const f of [r.totales, r.tiendas[0], r.tiendas[0].asesores[0]]) assert.equal(f.cumplimiento, 89);
+  assert.equal(r.totales.porcentajeAtrasados, 11);
+});
+
 caso('filtros de tienda y asesor acotan filas y totales', () => {
   assert.equal(construir(VALES, { tiendaSel: new Set([2]) }).totales.creados, 2);
   const r = construir(VALES, { asesorSel: new Set([7]) });

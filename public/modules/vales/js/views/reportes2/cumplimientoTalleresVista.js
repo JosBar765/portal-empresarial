@@ -13,7 +13,7 @@ const SEGMENTOS = [
 ].map(s => ({ ...s, rotulo: T.segmentos[s.clave] }));
 
 // Cómo se leen las dos cifras de cada vista de rechazos en `grafica`.
-const CAMPOS_VISTA = { ingreso: ['recibidos', 'rechazosIngreso'], propuesta: ['entregados', 'propuestasRechazadas'] };
+const CAMPOS_VISTA = { ingreso: ['recibidos', 'rechazosIngreso'], propuesta: ['conPropuesta', 'propuestasRechazadas'] };
 
 function tarjetas(t) {
   return htmlTarjetas([
@@ -34,7 +34,7 @@ function graficaRechazos(grafica, vista) {
   const lista = opciones.map(([clave, v]) => `<option value="${clave}"${clave === vista ? ' selected' : ''}>${escapeHtml(v.boton)}</option>`).join('');
   const paneles = opciones.map(([clave, v]) => {
     const [base, rechazo] = CAMPOS_VISTA[clave];
-    return `<div data-panel-rechazos="${clave}"${clave === vista ? '' : ' hidden'}>${htmlPares(grafica.map(g => ({ nombre: g.nombre, base: g[base], rechazo: g[rechazo] })), v)}</div>`;
+    return `<div data-panel-rechazos="${clave}"${clave === vista ? '' : ' hidden'}>${htmlPares(grafica.filter(g => g[base] !== null).map(g => ({ nombre: g.nombre, base: g[base], rechazo: g[rechazo] })), v)}</div>`;
   }).join('');
   return `<div class="rger-rechazos-cab">
       <p class="rger-sub">${escapeHtml(T.rechazosSub)}</p>

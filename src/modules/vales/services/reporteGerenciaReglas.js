@@ -1,6 +1,6 @@
 // src/modules/vales/services/reporteGerenciaReglas.js
 // Reglas puras (sin acceso a datos) que comparten los reportes 5 y 6: corte, días, porcentajes y meta de cumplimiento.
-const { ErrorDeNegocio } = require('../../../core/utils/erroresHttp');
+const { ErrorDeNegocio, esErrorInterno } = require('../../../core/utils/erroresHttp');
 
 const META_POR_DEFECTO = 90;
 const CLAVE_META = 'vales.meta_cumplimiento';
@@ -17,6 +17,17 @@ function porcentaje(parte, total) {
   const exacto = (parte / total) * 100;
   return exacto > 0 && exacto < 1 ? Math.max(0.01, Math.round(exacto * 100) / 100) : Math.round(exacto);
 }
+
+// Si el redondeo alcanzaría la meta o el 100% sin cumplirlos, se redondea hacia abajo.
+function cumplimiento(aTiempo, total, meta) {
+  const valor = porcentaje(aTiempo, total);
+  if (valor === null || ![meta, 100].some(limite => valor >= limite && aTiempo * 100 < limite * total)) return valor;
+  const exacto = (aTiempo * 100) / total;
+  return exacto < 1 ? Math.floor(exacto * 100) / 100 : Math.floor(exacto);
+}
+
+// Solo el aviso de negocio pasa a 403; un fallo de la base sigue al manejador genérico.
+const errorDeAcceso = (error) => (esErrorInterno(error) ? error : new ErrorDeNegocio(error.message, 403));
 
 // Un período cerrado se fotografía al terminar su último día; uno en curso, hoy.
 function corteDe({ hasta }, hoy) {
@@ -35,4 +46,4 @@ function validarMeta(valor) {
 // Un valor ausente o dañado en la base no deja el reporte sin meta.
 const metaGuardada = (valor) => (enRango(Number(valor)) ? Number(valor) : META_POR_DEFECTO);
 
-module.exports = { META_POR_DEFECTO, CLAVE_META, fechaDe, diasEntre, porcentaje, corteDe, validarMeta, metaGuardada };
+module.exports = { META_POR_DEFECTO, CLAVE_META, fechaDe, diasEntre, porcentaje, cumplimiento, errorDeAcceso, corteDe, validarMeta, metaGuardada };

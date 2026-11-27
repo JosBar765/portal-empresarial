@@ -70,7 +70,8 @@ const datos = {
   totales: { ...cifra(), meta: 90, diferenciaMeta: -40 },
   talleres: [{ id: 1, nombre: '<b>Taller</b>', ...cifra(), disenadores: [{ id: 7, nombre: 'Ana "A"', ...cifra({ recibidos: null, rechazosIngreso: null }) }] }],
   sinAsignar: { id: 0, nombre: 'Sin asignar', ...cifra({ cumplimiento: null, promedioAtraso: null }) },
-  grafica: [{ id: 1, nombre: '<b>Taller</b>', total: 4, aTiempo: 1, atrasados: 1, pendientesEnTiempo: 1, pendientesAtrasados: 1, cumplimiento: 50, recibidos: 5, rechazosIngreso: 1, entregados: 2, propuestasRechazadas: 0 }]
+  grafica: [{ id: 1, nombre: '<b>Taller</b>', total: 4, aTiempo: 1, atrasados: 1, pendientesEnTiempo: 1, pendientesAtrasados: 1, cumplimiento: 50, recibidos: 5, rechazosIngreso: 1, conPropuesta: 2, propuestasRechazadas: 0 },
+    { id: 0, nombre: 'Sin asignar', total: 1, aTiempo: 0, atrasados: 0, pendientesEnTiempo: 1, pendientesAtrasados: 0, cumplimiento: null, recibidos: null, rechazosIngreso: null, conPropuesta: 0, propuestasRechazadas: 0 }]
 };
 const periodo = { tipo: 'mes', fecha: '2026-10-01' };
 
@@ -83,6 +84,14 @@ caso('HTML: ocho tarjetas, texto del servidor escapado, corte y total', () => {
   assert.ok(html.includes('Total general'));
   assert.ok(html.includes('&lt;1%'));
   assert.ok(!/\son[a-z]+=/i.test(html));
+});
+
+caso('HTML: rechazos al ingreso sin «Sin asignar»; la vista de propuestas usa su base', () => {
+  const html = htmlCumplimientoTalleres(datos, periodo);
+  const panel = (clave) => html.split(`data-panel-rechazos="${clave}"`)[1].split('</ul>')[0];
+  assert.ok(!panel('ingreso').includes('Sin asignar'));
+  assert.ok(panel('propuesta').includes('Sin asignar'));
+  assert.ok(panel('propuesta').includes('Vales con propuesta entregada 2'));
 });
 
 caso('HTML: período en curso no anuncia corte cerrado', () => {

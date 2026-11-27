@@ -47,7 +47,7 @@ caso('tarjetas: unidad vale por taller y vales únicos aparte', () => {
 caso('las filas suman los totales y entregados = a tiempo + atrasados', () => {
   const r = construir(VALES);
   const filas = [...r.talleres, r.sinAsignar];
-  for (const clave of ['asignados', 'entregados', 'pendientes', 'pendientesAtrasados', 'aTiempo', 'atrasados', 'rechazosIngreso', 'propuestasRechazadas']) {
+  for (const clave of ['asignados', 'entregados', 'pendientes', 'pendientesAtrasados', 'aTiempo', 'atrasados', 'recibidos', 'rechazosIngreso', 'propuestasRechazadas']) {
     assert.equal(filas.reduce((s, f) => s + f[clave], 0), r.totales[clave], clave);
   }
   for (const f of [...filas, r.totales]) assert.equal(f.entregados, f.aTiempo + f.atrasados);
@@ -61,7 +61,7 @@ caso('las filas suman los totales y entregados = a tiempo + atrasados', () => {
 caso('Sin asignar es un grupo aparte y los rechazos quedan en su taller', () => {
   const r = construir(VALES);
   assert.equal(r.sinAsignar.asignados, 2);
-  assert.equal(r.sinAsignar.rechazosIngreso, 0);
+  assert.deepEqual([r.sinAsignar.recibidos, r.sinAsignar.rechazosIngreso, r.sinAsignar.porcentajeRechazosIngreso], [null, null, null]);
   assert.equal(r.sinAsignar.propuestasRechazadas, 0);
   const protextil = r.talleres.find(t => t.id === 2);
   assert.equal(protextil.asignados, 1);
@@ -76,7 +76,7 @@ caso('Sin asignar es un grupo aparte y los rechazos quedan en su taller', () => 
 caso('gráfica por taller, con Sin asignar al final', () => {
   const { grafica } = construir(VALES);
   assert.deepEqual(grafica.map(g => g.id), [1, 2, 0]);
-  assert.deepEqual(grafica[0], { id: 1, nombre: 'Diseño', total: 3, aTiempo: 1, atrasados: 1, pendientesEnTiempo: 0, pendientesAtrasados: 1, cumplimiento: 50, recibidos: 4, rechazosIngreso: 1, entregados: 2, propuestasRechazadas: 0 });
+  assert.deepEqual(grafica[0], { id: 1, nombre: 'Diseño', total: 3, aTiempo: 1, atrasados: 1, pendientesEnTiempo: 0, pendientesAtrasados: 1, cumplimiento: 50, recibidos: 4, rechazosIngreso: 1, conPropuesta: 2, propuestasRechazadas: 0 });
 });
 
 caso('entregado al taller pero sin llegar al asesor: el atraso sigue hasta el corte', () => {
@@ -109,6 +109,53 @@ caso('filtro de diseñador: sin grupo Sin asignar; el rechazo va a quien hizo la
   assert.equal(r.totales.propuestasRechazadas, 1);
   assert.deepEqual(r.talleres.map(t => t.id), [2]);
   assert.deepEqual(r.talleres[0].disenadores.map(d => d.id), [9]);
+});
+
+const rechazada = (id, taller, disenadorId) => vale(id, '2026-10-20', [fila(taller, null, { propuestasRechazadas: [{ disenadorId }] })]);
+
+caso('% de propuestas rechazadas: sobre los vales que alguna vez entregaron propuesta', () => {
+  const r = construir([rechazada(1, 1, 7), rechazada(2, 1, 7), vale(3, '2026-10-10', [fila(1, 7)], entregado('09'))]);
+  for (const f of [r.totales, r.talleres[0], r.talleres[0].disenadores[0]]) assert.equal(f.porcentajePropuestasRechazadas, 67);
+  assert.deepEqual([r.grafica[0].conPropuesta, r.grafica[0].propuestasRechazadas], [3, 2]);
+});
+
+caso('vale entregado y además rechazado antes cuenta una vez; cada diseñador, el suyo', () => {
+  const r = construir([vale(1, '2026-10-10', [fila(1, 8, { propuestasRechazadas: [{ disenadorId: 7 }] })], entregado('09'))]);
+  const [ana, beto] = r.talleres[0].disenadores;
+  assert.deepEqual([r.totales.porcentajePropuestasRechazadas, r.talleres[0].porcentajePropuestasRechazadas], [100, 100]);
+  assert.deepEqual([ana.porcentajePropuestasRechazadas, beto.porcentajePropuestasRechazadas], [100, 0]);
+  const mismo = construir([vale(1, '2026-10-10', [fila(1, 7, { propuestasRechazadas: [{ disenadorId: 7 }] })], entregado('09'))]);
+  assert.equal(mismo.talleres[0].disenadores[0].porcentajePropuestasRechazadas, 100);
+});
+
+caso('el filtro de diseñador no cambia recibidos ni rechazos al ingreso del taller', () => {
+  const sin = construir(VALES).talleres.find(t => t.id === 2);
+  const r = construir(VALES, { disSel: new Set([9]) });
+  for (const f of [r.talleres[0], r.totales]) {
+    assert.deepEqual([f.recibidos, f.rechazosIngreso, f.porcentajeRechazosIngreso], [sin.recibidos, sin.rechazosIngreso, sin.porcentajeRechazosIngreso]);
+  }
+  const diseno = construir(VALES, { disSel: new Set([8]) });
+  assert.deepEqual(diseno.talleres.map(t => [t.id, t.recibidos, t.rechazosIngreso]), [[1, 4, 1]]);
+});
+
+caso('cumplimiento: el redondeo nunca alcanza la meta ni el 100% sin cumplirlos', () => {
+  assert.equal(R.cumplimiento(179, 200, 90), 89);   // 89.5 no llega a 90
+  assert.equal(R.cumplimiento(9, 10, 90), 90);
+  assert.equal(R.cumplimiento(199, 200, 90), 99);   // 99.5 no es 100
+  assert.equal(R.cumplimiento(200, 200, 90), 100);
+  assert.equal(R.cumplimiento(2, 3, 90), 67);
+  assert.equal(R.cumplimiento(0, 0, 90), null);
+  const vales = Array.from({ length: 200 }, (_, i) => vale(i + 1, '2026-10-10', [fila(1, 7)], entregado(i ? '09' : '13')));
+  const r = construir(vales, { meta: 100 });
+  for (const f of [r.totales, r.talleres[0], r.talleres[0].disenadores[0], r.grafica[0]]) assert.equal(f.cumplimiento, 99);
+  assert.equal(r.totales.diferenciaMeta, -1);
+});
+
+caso('acceso: solo el aviso de negocio pasa a 403; un fallo de la base se conserva', () => {
+  const aviso = R.errorDeAcceso(new Error('El taller no tiene un encargado.'));
+  assert.deepEqual([aviso.name, aviso.status, aviso.message], ['ErrorDeNegocio', 403, 'El taller no tiene un encargado.']);
+  const base = Object.assign(new Error("Table 'x' doesn't exist"), { code: 'ER_NO_SUCH_TABLE', sqlState: '42S02' });
+  assert.equal(R.errorDeAcceso(base), base);
 });
 
 caso('personal con cero vales solo si se pide', () => {

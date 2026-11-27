@@ -10,7 +10,7 @@ const { periodo, etiquetaTalleresFiltro, etiquetaTiendasFiltro } = require('./va
 const { reconstruirVale } = require('./reporteGerenciaHistorial');
 const { construirReporteTalleres } = require('./reporteGerenciaTalleres');
 const { construirReporteVendedores } = require('./reporteGerenciaVendedores');
-const { CLAVE_META, fechaDe, corteDe, validarMeta, metaGuardada } = require('./reporteGerenciaReglas');
+const { CLAVE_META, fechaDe, corteDe, validarMeta, metaGuardada, errorDeAcceso } = require('./reporteGerenciaReglas');
 const { esDeTaller, esSupervisor, esValeDeModificacion, hoyISO } = require('./valeHelpers');
 const { ErrorDeNegocio } = require('../../../core/utils/erroresHttp');
 
@@ -34,7 +34,7 @@ class ReporteGerenciaService {
       const propios = (await tallerRepository.listarActivos()).filter(t => t.encargado_id === idEfectivo);
       return { global: false, talleres: new Set(propios.map(t => t.id)) };
     } catch (error) {
-      throw new ErrorDeNegocio(error.message, 403);
+      throw errorDeAcceso(error);
     }
   }
 

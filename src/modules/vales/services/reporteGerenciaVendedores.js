@@ -1,6 +1,6 @@
 // src/modules/vales/services/reporteGerenciaVendedores.js
 // Reglas puras del reporte 6: la unidad es el vale, bajo la tienda del vale y quien lo creó. «Recibido» = llegó al asesor.
-const { diasEntre, porcentaje } = require('./reporteGerenciaReglas');
+const { diasEntre, porcentaje, cumplimiento } = require('./reporteGerenciaReglas');
 
 const nuevaCuenta = () => ({ creados: 0, aTiempo: 0, atrasados: 0, noRecibidos: 0, urgentes: 0, modificaciones: 0 });
 
@@ -14,11 +14,11 @@ function sumar(cuenta, vale) {
 }
 
 // Cumplimiento y atraso van sobre recibidos; urgentes y modificaciones, sobre creados.
-function cifras(c) {
+function cifras(c, meta) {
   const recibidos = c.aTiempo + c.atrasados;
   return {
     ...c, recibidos,
-    cumplimiento: porcentaje(c.aTiempo, recibidos),
+    cumplimiento: cumplimiento(c.aTiempo, recibidos, meta),
     porcentajeAtrasados: porcentaje(c.atrasados, recibidos),
     porcentajeUrgentes: porcentaje(c.urgentes, c.creados),
     porcentajeModificaciones: porcentaje(c.modificaciones, c.creados)
@@ -54,10 +54,10 @@ function construirReporteVendedores({ vales, meta, tiendaSel = null, asesorSel =
   }
 
   const lista = [...tiendas].map(([id, t]) => ({
-    id, nombre: nombresTienda.get(id) || `Tienda ${id}`, ...cifras(t.cuenta),
-    asesores: [...t.asesores].map(([quien, c]) => ({ id: quien, nombre: nombresPersona.get(quien) || `#${quien}`, ...cifras(c) })).sort(porNombre)
+    id, nombre: nombresTienda.get(id) || `Tienda ${id}`, ...cifras(t.cuenta, meta),
+    asesores: [...t.asesores].map(([quien, c]) => ({ id: quien, nombre: nombresPersona.get(quien) || `#${quien}`, ...cifras(c, meta) })).sort(porNombre)
   })).sort(porNombre);
-  const totales = cifras(total);
+  const totales = cifras(total, meta);
 
   return {
     totales: { ...totales, meta, diferenciaMeta: totales.cumplimiento === null ? null : Math.round(totales.cumplimiento - meta) },
