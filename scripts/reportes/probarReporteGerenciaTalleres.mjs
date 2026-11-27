@@ -1,0 +1,151 @@
+// Reglas del reporte 5 «Talleres de Diseño y Cumplimiento» y de la meta de cumplimiento.
+// Sin base de datos ni servidor:  node scripts/reportes/probarReporteGerenciaTalleres.mjs
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+const require = createRequire(import.meta.url);
+const R = require('../../src/modules/vales/services/reporteGerenciaReglas.js');
+const T = require('../../src/modules/vales/services/reporteGerenciaTalleres.js');
+
+let casos = 0;
+const caso = (nombre, fn) => { try { fn(); casos++; } catch (error) { console.error(`[FALLO] ${nombre}`); throw error; } };
+
+const fila = (tallerId, disenadorId, extra = {}) => ({ tallerId, disenadorId, retirada: false, aprobadaEn: null, rechazosIngreso: 0, propuestasRechazadas: [], ...extra });
+const vale = (id, fechaEntrega, filas, extra = {}) => ({ id, fechaEntrega, filas, entregadoTallerEn: null, llegoAlAsesorEn: null, ...extra });
+const entregado = (dia, llego = dia) => ({ entregadoTallerEn: `2026-10-${dia} 10:00:00`, llegoAlAsesorEn: `2026-10-${llego} 10:00:00` });
+const nombresTaller = new Map([[1, 'Diseño'], [2, 'Protextil']]);
+const nombresPersona = new Map([[7, 'Ana'], [8, 'Beto'], [9, 'Carla']]);
+const construir = (vales, extra = {}) => T.construirReporteTalleres({ vales, corte: '2026-10-31', meta: 90, nombresTaller, nombresPersona, ...extra });
+
+const VALES = [
+  vale(1, '2026-10-10', [fila(1, 7, { rechazosIngreso: 3 })], entregado('09')), // a tiempo
+  vale(2, '2026-10-10', [fila(1, 7), fila(2, 9)], entregado('13')),              // compartido: 3 días tarde en ambos
+  vale(3, '2026-10-20', [fila(1, 8)]),                                           // pendiente atrasado
+  vale(4, '2026-10-31', [fila(1, null)]),                                        // sin asignar, vence el día del corte
+  vale(5, '2026-10-15', [fila(2, null, { rechazosIngreso: 1, propuestasRechazadas: [{ disenadorId: 9 }, { disenadorId: 9 }] })])
+];
+
+caso('tarjetas: unidad vale por taller y vales únicos aparte', () => {
+  const t = construir(VALES).totales;
+  assert.equal(t.asignados, 6);
+  assert.equal(t.valesUnicos, 5);
+  assert.equal(t.entregados, 3);
+  assert.equal(t.efectividad, 50);
+  assert.equal(t.pendientes, 3);
+  assert.equal(t.pendientesAtrasados, 2); // el que vence el día del corte aún no está atrasado
+  assert.equal(t.aTiempo, 1);
+  assert.equal(t.atrasados, 2);
+  assert.equal(t.porcentajeAtrasados, 67);
+  assert.equal(t.cumplimiento, 33);
+  assert.equal(t.meta, 90);
+  assert.equal(t.diferenciaMeta, -57);
+  assert.equal(t.promedioAtraso, 3);
+  assert.equal(t.recibidos, 6);
+  assert.equal(t.rechazosIngreso, 2);  // una vez por vale y taller
+  assert.equal(t.propuestasRechazadas, 1);
+});
+
+caso('las filas suman los totales y entregados = a tiempo + atrasados', () => {
+  const r = construir(VALES);
+  const filas = [...r.talleres, r.sinAsignar];
+  for (const clave of ['asignados', 'entregados', 'pendientes', 'pendientesAtrasados', 'aTiempo', 'atrasados', 'rechazosIngreso', 'propuestasRechazadas']) {
+    assert.equal(filas.reduce((s, f) => s + f[clave], 0), r.totales[clave], clave);
+  }
+  for (const f of [...filas, r.totales]) assert.equal(f.entregados, f.aTiempo + f.atrasados);
+  for (const taller of r.talleres) {
+    for (const clave of ['asignados', 'entregados', 'pendientes', 'aTiempo', 'atrasados']) {
+      assert.equal(taller.disenadores.reduce((s, d) => s + d[clave], 0), taller[clave], `${taller.nombre} ${clave}`);
+    }
+  }
+});
+
+caso('Sin asignar es un grupo aparte y los rechazos quedan en su taller', () => {
+  const r = construir(VALES);
+  assert.equal(r.sinAsignar.asignados, 2);
+  assert.equal(r.sinAsignar.rechazosIngreso, 0);
+  assert.equal(r.sinAsignar.propuestasRechazadas, 0);
+  const protextil = r.talleres.find(t => t.id === 2);
+  assert.equal(protextil.asignados, 1);
+  assert.equal(protextil.recibidos, 2);
+  assert.equal(protextil.rechazosIngreso, 1);
+  assert.equal(protextil.propuestasRechazadas, 1);
+  const carla = protextil.disenadores.find(d => d.id === 9);
+  assert.equal(carla.propuestasRechazadas, 1);
+  assert.equal(carla.rechazosIngreso, null);
+});
+
+caso('gráfica por taller, con Sin asignar al final', () => {
+  const { grafica } = construir(VALES);
+  assert.deepEqual(grafica.map(g => g.id), [1, 2, 0]);
+  assert.deepEqual(grafica[0], { id: 1, nombre: 'Diseño', total: 3, aTiempo: 1, atrasados: 1, pendientesEnTiempo: 0, pendientesAtrasados: 1, cumplimiento: 50, recibidos: 4, rechazosIngreso: 1, entregados: 2, propuestasRechazadas: 0 });
+});
+
+caso('entregado al taller pero sin llegar al asesor: el atraso sigue hasta el corte', () => {
+  const t = construir([vale(1, '2026-10-10', [fila(1, 7)], { entregadoTallerEn: '2026-10-09 10:00:00' })]).totales;
+  assert.equal(t.atrasados, 1);
+  assert.equal(t.promedioAtraso, 21);
+});
+
+caso('taller quitado: solo cuenta como recibido y rechazado al ingreso', () => {
+  const r = construir([vale(1, '2026-10-10', [fila(1, 7), fila(2, null, { retirada: true, rechazosIngreso: 1 })], entregado('09'))]);
+  assert.equal(r.totales.asignados, 1);
+  assert.equal(r.totales.recibidos, 2);
+  assert.equal(r.talleres.find(t => t.id === 2).asignados, 0);
+  assert.equal(r.talleres.find(t => t.id === 2).rechazosIngreso, 1);
+  assert.equal(r.sinAsignar, null);
+});
+
+caso('filtro de taller: acota las filas pero la entrega sigue siendo la del vale completo', () => {
+  const r = construir(VALES, { tallerSel: new Set([2]) });
+  assert.deepEqual(r.talleres.map(t => t.id), [2]);
+  assert.equal(r.totales.asignados, 2);
+  assert.equal(r.totales.atrasados, 1);
+  assert.equal(construir(VALES, { tallerSel: new Set() }).totales.asignados, 0);
+});
+
+caso('filtro de diseñador: sin grupo Sin asignar; el rechazo va a quien hizo la propuesta', () => {
+  const r = construir(VALES, { disSel: new Set([9]) });
+  assert.equal(r.sinAsignar, null);
+  assert.equal(r.totales.asignados, 1);
+  assert.equal(r.totales.propuestasRechazadas, 1);
+  assert.deepEqual(r.talleres.map(t => t.id), [2]);
+  assert.deepEqual(r.talleres[0].disenadores.map(d => d.id), [9]);
+});
+
+caso('personal con cero vales solo si se pide', () => {
+  const personal = [{ id: 8, tallerIds: [2] }];
+  assert.ok(!construir(VALES).talleres.find(t => t.id === 2).disenadores.some(d => d.id === 8));
+  const beto = construir(VALES, { personal }).talleres.find(t => t.id === 2).disenadores.find(d => d.id === 8);
+  assert.equal(beto.asignados, 0);
+  assert.equal(beto.cumplimiento, null);
+  assert.deepEqual(construir([], { personal }).talleres.map(t => t.id), [2]);
+});
+
+caso('sin vales: cifras en cero y porcentajes nulos', () => {
+  const r = construir([]);
+  assert.deepEqual([r.totales.asignados, r.totales.cumplimiento, r.totales.promedioAtraso, r.totales.diferenciaMeta], [0, null, null, null]);
+  assert.deepEqual([r.talleres, r.grafica, r.sinAsignar], [[], [], null]);
+});
+
+caso('porcentajes enteros; entre 0 y 1 se conserva para mostrar «<1%»', () => {
+  assert.equal(R.porcentaje(0, 0), null);
+  assert.equal(R.porcentaje(0, 5), 0);
+  assert.equal(R.porcentaje(2, 3), 67);
+  assert.equal(R.porcentaje(1, 400), 0.25);
+});
+
+caso('corte: último día de un período cerrado; hoy si sigue corriendo', () => {
+  assert.deepEqual(R.corteDe({ desde: '2026-10-01', hasta: '2026-10-31' }, '2026-11-27'), { corte: '2026-10-31', cerrado: true });
+  assert.deepEqual(R.corteDe({ desde: '2026-11-01', hasta: '2026-11-30' }, '2026-11-27'), { corte: '2026-11-27', cerrado: false });
+  assert.deepEqual(R.corteDe({ desde: '2026-11-27', hasta: '2026-11-27' }, '2026-11-27'), { corte: '2026-11-27', cerrado: false });
+});
+
+caso('meta: entero de 1 a 100', () => {
+  assert.equal(R.validarMeta(1), 1);
+  assert.equal(R.validarMeta('100'), 100);
+  for (const mala of [0, 101, 89.5, '', null, undefined, 'abc', true, [90]]) assert.throws(() => R.validarMeta(mala), /1 a 100/, String(mala));
+  assert.equal(R.metaGuardada(null), 90);
+  assert.equal(R.metaGuardada('xx'), 90);
+  assert.equal(R.metaGuardada('85'), 85);
+});
+
+console.log(`Reporte de talleres y meta: ${casos} casos correctos.`);
