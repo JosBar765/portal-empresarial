@@ -24,6 +24,13 @@ export function nivelCumplimiento(porcentaje, meta) {
   return porcentaje >= AMBAR_DESDE ? 'ambar' : 'rojo';
 }
 
+// Meta escrita por la persona: entero de 1 a 100, o null.
+export function leerMeta(texto) {
+  const limpio = String(texto ?? '').trim();
+  const meta = /^\d{1,3}$/.test(limpio) ? Number(limpio) : 0;
+  return meta >= 1 && meta <= 100 ? meta : null;
+}
+
 // Fracción de 0 a 1 para el largo de una barra.
 export const razon = (n, maximo) => (maximo > 0 ? Math.min(Math.max(Number(n) / maximo || 0, 0), 1).toFixed(4) : '0');
 

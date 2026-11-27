@@ -20,6 +20,21 @@ export const TEXTOS_GERENCIA = {
   notasTitulo: 'Cómo funciona este reporte'
 };
 
+// Configuración común (meta de los reportes 5 y 6).
+export const TEXTOS_CONFIGURACION = {
+  boton: 'Configuración',
+  titulo: 'Configuración de reportes',
+  meta: 'Meta de cumplimiento (%)',
+  ayuda: 'Número entero de 1 a 100. Se usa como meta general en los reportes 5 y 6.',
+  invalida: 'La meta debe ser un número entero de 1 a 100. Escribe, por ejemplo, 90.',
+  cancelar: 'Cancelar',
+  guardar: 'Guardar',
+  guardadaTitulo: 'Meta guardada',
+  guardadaTexto: (meta) => `La meta de cumplimiento quedó en ${meta}%.`,
+  errorCargar: 'No se pudo abrir la configuración',
+  obsoleto: 'Cambiaste la meta. Presiona «Generar» para actualizar el reporte.'
+};
+
 // Reporte 5.
 export const TEXTOS_CUMPLIMIENTO = {
   etiqueta: 'Talleres de Diseño y Cumplimiento',
@@ -96,5 +111,63 @@ export const TEXTOS_CUMPLIMIENTO = {
     '<strong>Rechazados al ingreso:</strong> se miden solo por taller. <strong>Propuestas rechazadas:</strong> solo los rechazos del asesor que el taller aceptó, cargados a quien hizo esa propuesta. Un vale cuenta una sola vez aunque se rechace varias veces.',
     '<strong>Diseñadores:</strong> las cifras van al último diseñador asignado a la fecha del corte.',
     '<strong>Alcance:</strong> quien gestiona talleres ve solo los suyos; los demás ven todos.'
+  ]
+};
+
+// Reporte 6.
+export const TEXTOS_VENDEDORES = {
+  etiqueta: 'Vendedores y Tiendas',
+  filtroTienda: 'Tienda',
+  filtroAsesor: 'Asesor',
+  todasTiendas: 'Todas las tiendas',
+  todasMisTiendas: 'Todas mis tiendas',
+  todosAsesores: 'Todos los asesores',
+  todosMisAsesores: 'Todos mis asesores',
+  unidadAsesor: ['asesor', 'asesores'],
+  resumen: (n) => plural(n, 'vale creado', 'vales creados'),
+
+  creados: 'Vales creados',
+  autorizados: 'Autorizados',
+  aTiempo: 'Recibidos a tiempo',
+  deRecibidos: (pct) => `${pct} de los recibidos`,
+  atrasoSinRecibir: 'Con atraso / Sin recibir',
+  deRecibidosConAtraso: (pct) => `${pct} de los recibidos con atraso`,
+  sinRecibidos: 'Sin vales recibidos',
+  urgentes: 'Urgentes',
+  modificaciones: 'Modificaciones',
+  deCreados: (pct) => `${pct} de los creados`,
+  sinCreados: 'Sin vales creados',
+
+  volumenTitulo: 'Volumen comercial por tienda',
+  volumenSub: 'Vales creados, urgentes y modificaciones',
+  series: { creados: 'Creados', urgentes: 'Urgentes', modificaciones: 'Modificaciones' },
+  recepcionTitulo: 'Cumplimiento de recepción',
+  recepcionSub: (n) => (n ? `Porcentaje sobre ${n === 1 ? 'el' : 'los'} ${plural(n, 'vale recibido', 'vales recibidos')}` : 'Sin vales recibidos'),
+  recepcion: { aTiempo: 'A tiempo', atrasados: 'Con atraso', noRecibidos: 'Sin recibir' },
+  vales: (n) => plural(n, 'vale', 'vales'),
+
+  tablaTitulo: 'Tiendas y asesores',
+  tablaSub: 'Presiona una tienda para plegar o desplegar sus asesores',
+  buscar: 'Buscar tienda o asesor…',
+  sinCoincidencias: 'Ninguna tienda ni asesor coincide con la búsqueda.',
+  columnaNombre: 'Tienda / Asesor',
+  columnas: {
+    creados: 'Creados', aTiempo: 'Recibidos sin atraso', atrasados: 'Recibidos con atraso', noRecibidos: 'Sin recibir',
+    cumplimiento: '% a tiempo', urgentes: 'Urgentes', modificaciones: 'Modificaciones'
+  },
+  datos: { aTiempo: 'Sin atraso', atrasados: 'Con atraso' },
+  resumenPersona: (f) => [
+    plural(f.creados, 'creado', 'creados'), `${f.aTiempo} sin atraso`, `${f.atrasados} con atraso`, `${f.noRecibidos} sin recibir`
+  ].join(' · '),
+
+  notas: (meta) => [
+    '<strong>Vales incluidos:</strong> solo los autorizados, también las modificaciones. No se miden borradores, vales eliminados, rechazos del supervisor ni ventas con orden de venta.',
+    '<strong>Período:</strong> se filtra por la <strong>fecha de entrega</strong>. Si ya terminó, las cifras son las del final de su último día; si sigue en curso, las de hoy.',
+    '<strong>Recibido:</strong> el vale ya llegó al asesor. <strong>Sin recibir:</strong> todavía no le había llegado a la fecha del corte.',
+    '<strong>Con atraso:</strong> llegó al asesor después de su fecha de entrega; <strong>sin atraso:</strong> llegó ese día o antes.',
+    `<strong>% a tiempo:</strong> recibidos sin atraso sobre recibidos. Verde desde la meta (${Number(meta)}%), ámbar desde 70% y rojo por debajo.`,
+    '<strong>Urgentes</strong> y <strong>modificaciones:</strong> su porcentaje va sobre los vales creados.',
+    '<strong>Tienda y asesor:</strong> cada vale cuenta en su tienda y a nombre de quien lo creó.',
+    '<strong>Alcance:</strong> quien supervisa ve las tiendas que cubre; los demás ven todas.'
   ]
 };

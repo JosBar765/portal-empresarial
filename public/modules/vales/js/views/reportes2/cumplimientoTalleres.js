@@ -1,6 +1,5 @@
 // Reporte 5 «Talleres de Diseño y Cumplimiento»: sus filtros, la consulta y la conexión de la vista.
 import { state } from '../../state.js';
-import { escapeHtml } from '../../utils/formato.js';
 import { crearFiltroTalleres } from '/js/menuCascada.js';
 import { paramsDeTaller, resolverTallerIds } from '../../utils/filtroTiendas.js';
 import { obtenerReporteActividad } from '../../api/valesApi.js';
@@ -8,8 +7,8 @@ import { aplicarPeriodoAQuery } from '../../components/barraPeriodoReportes.js';
 import { crearSelectorMultiple } from '../../components/selectorMultiple.js';
 import { normalizarValorTalleres } from './valorTalleres.js';
 import { disenadoresDeLosTalleres } from './disenadoresDeTaller.js';
-import { TEXTOS_CUMPLIMIENTO as T, TEXTOS_GERENCIA as G } from './textosGerencia.js';
-import { htmlEsqueletoGerencia, conectarGraficas, conectarVerMes } from './gerenciaPiezas.js';
+import { TEXTOS_CUMPLIMIENTO as T } from './textosGerencia.js';
+import { htmlEsqueletoGerencia, conectarGraficas, conectarVerMes, campoFiltro, casillaSinVales } from './gerenciaPiezas.js';
 import { conectarTablaJerarquica } from './tablaJerarquica.js';
 import { htmlCumplimientoTalleres, gruposDe } from './cumplimientoTalleresVista.js';
 
@@ -27,16 +26,6 @@ function construirQuery(periodo) {
   return qs;
 }
 
-function campo(destino, rotulo) {
-  const caja = document.createElement('div');
-  caja.className = 'rger-filtro';
-  caja.innerHTML = `<span class="rep-filtro-rotulo">${escapeHtml(rotulo)}</span>`;
-  const zona = document.createElement('div');
-  caja.appendChild(zona);
-  destino.appendChild(caja);
-  return zona;
-}
-
 function montarFiltros(destino, data, alCambiar) {
   const r = state.reporte2;
   const acotado = data.alcance === 'acotadas';
@@ -49,8 +38,8 @@ function montarFiltros(destino, data, alCambiar) {
   const fila = document.createElement('div');
   fila.className = 'rger-filtros';
   destino.replaceChildren(fila);
-  const zonaTaller = campo(fila, T.filtroTaller);
-  const zonaDisenador = campo(fila, T.filtroDisenador);
+  const zonaTaller = campoFiltro(fila, T.filtroTaller);
+  const zonaDisenador = campoFiltro(fila, T.filtroDisenador);
 
   // Los talleres elegidos acotan los diseñadores que se ofrecen.
   const pintarDisenadores = () => {
@@ -73,11 +62,7 @@ function montarFiltros(destino, data, alCambiar) {
   }).elemento);
   pintarDisenadores();
 
-  const casilla = document.createElement('label');
-  casilla.className = 'rger-casilla';
-  casilla.innerHTML = `<input type="checkbox" id="rep2-f-cumpl-sinvales"${r.cumplSinVales ? ' checked' : ''}><span>${escapeHtml(G.mostrarSinVales)}</span>`;
-  casilla.querySelector('input').addEventListener('change', (e) => { r.cumplSinVales = e.target.checked; alCambiar(); });
-  fila.appendChild(casilla);
+  fila.appendChild(casillaSinVales('rep2-f-cumpl-sinvales', r.cumplSinVales, (marcada) => { r.cumplSinVales = marcada; alCambiar(); }));
 }
 
 // Cambiar de comparación solo muestra el otro panel: no repinta ni consulta.

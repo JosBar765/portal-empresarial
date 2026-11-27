@@ -1,8 +1,27 @@
-// Piezas visuales que comparten los reportes 5 y 6: aviso de corte, tarjetas, gráficas, notas, vacío y esqueleto.
+// Piezas visuales que comparten los reportes 5 y 6: filtros, aviso de corte, tarjetas, gráficas, notas, vacío y esqueleto.
 import { escapeHtml } from '../../utils/formato.js';
 import { htmlCabeceraPlegable, htmlCuerpoPlegable, clasePlegada, conectarPlegable } from './graficaPlegable.js';
 import { TEXTOS_GERENCIA as T } from './textosGerencia.js';
 import { textoPorcentaje, nivelCumplimiento, razon } from './gerenciaFormato.js';
+
+// Rótulo sobre un selector; devuelve la zona donde se monta.
+export function campoFiltro(destino, rotulo) {
+  const caja = document.createElement('div');
+  caja.className = 'rger-filtro';
+  caja.innerHTML = `<span class="rep-filtro-rotulo">${escapeHtml(rotulo)}</span>`;
+  const zona = document.createElement('div');
+  caja.appendChild(zona);
+  destino.appendChild(caja);
+  return zona;
+}
+
+export function casillaSinVales(id, marcada, alCambiar) {
+  const casilla = document.createElement('label');
+  casilla.className = 'rger-casilla';
+  casilla.innerHTML = `<input type="checkbox" id="${id}"${marcada ? ' checked' : ''}><span>${escapeHtml(T.mostrarSinVales)}</span>`;
+  casilla.querySelector('input').addEventListener('change', (e) => alCambiar(e.target.checked));
+  return casilla;
+}
 
 export function htmlAvisoCorte(periodo, resumen) {
   const [titulo, detalle] = periodo.cerrado
@@ -14,8 +33,8 @@ export function htmlAvisoCorte(periodo, resumen) {
   </div>`;
 }
 
-// `tarjetas`: [{ rotulo, valor, detalle, tono?, tonoDetalle? }]; tono = verde | ambar | rojo.
-export const htmlTarjetas = (tarjetas) => `<div class="rger-tarjetas">${tarjetas.map(t => `
+// `tarjetas`: [{ rotulo, valor, detalle, tono?, tonoDetalle? }]; tono = verde | ambar | rojo | azul.
+export const htmlTarjetas = (tarjetas, variante = '') => `<div class="rger-tarjetas${variante ? ` rger-tarjetas--${variante}` : ''}">${tarjetas.map(t => `
   <div class="rger-tarjeta">
     <span class="rger-tarjeta-rotulo">${escapeHtml(t.rotulo)}</span>
     <span class="rger-tarjeta-valor${t.tono ? ` rger-tono--${t.tono}` : ''}">${escapeHtml(t.valor)}</span>
@@ -78,6 +97,24 @@ export function htmlPares(grupos, rotulos) {
   return `<ul class="rger-pares">${grupos.map(grupo).join('')}</ul>${htmlLeyenda([{ color: 'base', rotulo: rotulos.base }, { color: 'ambar', rotulo: rotulos.rechazo }])}`;
 }
 
+// Una barra por serie en cada grupo; en celular el nombre del grupo va junto a la primera. `series`: [{ clave, color, rotulo }].
+export function htmlSeries(grupos, series) {
+  const maximo = Math.max(0, ...grupos.flatMap(g => series.map(s => g[s.clave])));
+  const barra = (g, s, i) => `<span class="rger-par-barra">
+      <span class="rger-par-rotulo">${i === 0 ? escapeHtml(g.nombre) : ''}</span>
+      <span class="rger-pista" aria-hidden="true"><span class="rger-pila rger-color--${s.color}" style="--razon:${razon(g[s.clave], maximo)}"></span></span>
+      <strong class="rger-par-valor">${g[s.clave]}</strong>
+    </span>`;
+  const grupo = (g) => {
+    const detalle = `${g.nombre}: ${series.map(s => `${s.rotulo} ${g[s.clave]}`).join(', ')}`;
+    return `<li class="rger-par" title="${escapeHtml(detalle)}" aria-label="${escapeHtml(detalle)}">
+      <span class="rger-par-barras">${series.map((s, i) => barra(g, s, i)).join('')}</span>
+      <span class="rger-par-nombre">${escapeHtml(g.nombre)}</span>
+    </li>`;
+  };
+  return `<ul class="rger-pares rger-pares--series">${grupos.map(grupo).join('')}</ul>${htmlLeyenda(series)}`;
+}
+
 export const htmlNotas = (notas) => `<details class="rend-notas">
     <summary>${escapeHtml(T.notasTitulo)}</summary>
     <ul>${notas.map(n => `<li>${n}</li>`).join('')}</ul>
@@ -96,11 +133,11 @@ export function conectarVerMes(raiz, periodo, verMes) {
   raiz.querySelector('#rep2-ver-mes')?.addEventListener('click', () => verMes({ tipo: 'mes', fecha: periodo.tipo === 'rango' ? periodo.hasta : periodo.fecha }));
 }
 
-export function htmlEsqueletoGerencia() {
+export function htmlEsqueletoGerencia(tarjetas = 8) {
   const bloques = (n, clase) => `<span class="rger-esq-bloque ${clase}"></span>`.repeat(n);
   return `<div class="rger rger-esq" role="status">
     <p>${escapeHtml(T.cargando)}</p>
-    <div class="rger-tarjetas">${bloques(8, 'rger-esq-bloque--tarjeta')}</div>
+    <div class="rger-tarjetas">${bloques(tarjetas, 'rger-esq-bloque--tarjeta')}</div>
     ${bloques(1, 'rger-esq-bloque--grafica')}
     ${bloques(4, 'rger-esq-bloque--fila')}
   </div>`;
