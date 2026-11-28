@@ -117,11 +117,13 @@
 /* Alto y ancho mínimos: con pocos datos o una serie oculta la gráfica no se encoge (en celular las barras van apiladas). */
 @container rger (min-width: 641px) {
   .rger .rger-columnas, .rger .rger-pares { min-height: 220px; }
-  .rger .rger-metas { display: flex; flex-direction: column; justify-content: center; min-height: 220px; }
+  .rger .rger-metas { min-height: 220px; }
   .rger-meta-pista { min-width: 120px; }
   /* Rechazos: la tarjeta mide lo mismo con o sin la nota y con títulos de una o dos líneas. */
   .rger [data-panel-rechazos] { display: flex; flex-direction: column; min-height: 400px; }
-  .rger [data-panel-rechazos] > .rger-leyenda { margin-top: auto; padding-top: 12px; }
+  /* Las barras ocupan el espacio libre: barras y leyenda quedan ancladas al pie. */
+  .rger [data-panel-rechazos] > .rger-graf { display: flex; flex: 1 0 auto; flex-direction: column; }
+  .rger [data-panel-rechazos] .rger-pares { flex: 1 0 auto; }
 }
 
 /* Tabla jerárquica */
