@@ -63,5 +63,9 @@ function conectarLeyendas(raiz) {
 export function conectarInteracciones(raiz, { limpiar }) {
   conectarEmergentes(raiz);
   conectarLeyendas(raiz);
-  raiz.querySelector('[data-limpiar]')?.addEventListener('click', limpiar);
+  // Limpiar repinta el reporte: el foco pasa al botón nuevo.
+  raiz.querySelector('[data-limpiar]')?.addEventListener('click', () => {
+    limpiar();
+    if (!raiz.isConnected) document.querySelector('.rger [data-limpiar]')?.focus({ preventScroll: true });
+  });
 }

@@ -1,21 +1,9 @@
 // src/modules/vales/controllers/reporteGerenciaController.js
 const reporteGerenciaService = require('../services/reporteGerenciaService');
-const { idObligatorio, idOpcional } = require('../../../core/utils/validar');
 const { responderErrorReporte } = require('../utils/reporteErrores');
 
-const lista = (valor, etiqueta) => String(valor ?? '').split(',').filter(t => t.trim() !== '').map(t => idObligatorio(t.trim(), etiqueta));
-
-const filtrosTalleres = (query) => ({
-  ventana: query.ventana, fecha: query.fecha, desde: query.desde, hasta: query.hasta,
-  tallerId: idOpcional(query.tallerId, 'Taller'), tallerIds: lista(query.tallerIds, 'Taller'),
-  disenadorIds: lista(query.disenadorIds, 'Diseñador'), incluirSinVales: query.incluirSinVales === '1'
-});
-
-const filtrosVendedores = (query) => ({
-  ventana: query.ventana, fecha: query.fecha, desde: query.desde, hasta: query.hasta,
-  tiendaId: idOpcional(query.tiendaId, 'Tienda'), tiendaIds: lista(query.tiendaIds, 'Tienda'),
-  asesorIds: lista(query.asesorIds, 'Asesor'), incluirSinVales: query.incluirSinVales === '1'
-});
+// Solo el período: los filtros de taller, tienda y persona se aplican en el navegador.
+const ventana = ({ ventana, fecha, desde, hasta }) => ({ ventana, fecha, desde, hasta });
 
 async function responder(req, res, contexto, accion) {
   try {
@@ -28,7 +16,7 @@ async function responder(req, res, contexto, accion) {
 class ReporteGerenciaController {
   cumplimientoTalleres(req, res) {
     return responder(req, res, { reporte: 'cumplimiento-talleres', etapa: 'generar' },
-      () => reporteGerenciaService.obtenerReporteTalleres(req.user, filtrosTalleres(req.query)));
+      () => reporteGerenciaService.obtenerReporteTalleres(req.user, ventana(req.query)));
   }
 
   opcionesCumplimientoTalleres(req, res) {
@@ -38,7 +26,7 @@ class ReporteGerenciaController {
 
   vendedoresTiendas(req, res) {
     return responder(req, res, { reporte: 'vendedores-tiendas', etapa: 'generar' },
-      () => reporteGerenciaService.obtenerReporteVendedores(req.user, filtrosVendedores(req.query)));
+      () => reporteGerenciaService.obtenerReporteVendedores(req.user, ventana(req.query)));
   }
 
   opcionesVendedoresTiendas(req, res) {

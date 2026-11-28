@@ -16,6 +16,7 @@ import { restaurarFiltrosReportes2, guardarFiltrosReportes2, reiniciarFiltrosRep
 // Reportes: contenedor de reportes. Un combo elige el reporte, cuyos filtros propios se piden al servidor; con la ventana de tiempo
 // se llega a «Generar», el único botón que consulta el reporte (más «Ver el mes completo» y el salto a otro reporte, que generan al instante).
 // Cambiar un filtro o la ventana solo marca el resultado como viejo. Los reportes se registran en reportes2/catalogo.js.
+// Excepción, `filtroLocal` (reportes 5 y 6): su consulta lleva solo el período y sus filtros repintan al instante lo ya generado.
 // -----------------------------------------------------------------------
 // Los filtros guardados son por usuario: se restauran al abrir la pestaña (y antes de que «Ver reporte de este día» fije su ventana), cuando ya se conoce al usuario.
 
@@ -65,6 +66,11 @@ function cambiarVentana(ventana) {
 function alCambiarFiltro() {
   guardarFiltrosReportes2();
   sincronizarControles();
+}
+
+function alCambiarFiltroLocal() {
+  alCambiarFiltro();
+  repintar();
 }
 
 // Un reporte puede llevar a otro (p. ej. del de tiendas al de asesores de una tienda): solo a los que la persona puede ver; conserva el período y genera.
@@ -204,7 +210,7 @@ function mostrarVacio() {
 // Rehace los selectores del reporte elegido con las opciones ya recibidas.
 function montarFiltrosActuales() {
   const reporte = reporteElegido();
-  if (reporte && opciones) reporte.montarFiltros($('#rep2-filtros', vista()), opciones, alCambiarFiltro);
+  if (reporte && opciones) reporte.montarFiltros($('#rep2-filtros', vista()), opciones, reporte.filtroLocal ? alCambiarFiltroLocal : alCambiarFiltro);
 }
 
 function pintarErrorFiltros(zona, e) {
@@ -352,6 +358,12 @@ async function ejecutarGeneracion(reporte, instantanea) {
   try {
     const datos = await reporte.generar(periodo);
     if (pedido !== pedidoVigente) return;
+    // Lo generado trae su propio catálogo: si cambió, se rehacen los selectores y se descarta lo elegido que ya no está.
+    if (reporte.filtroLocal && JSON.stringify(datos.filtros) !== JSON.stringify(opciones.filtros)) {
+      opciones = datos;
+      montarFiltrosActuales();
+      guardarFiltrosReportes2();
+    }
     pintar(reporte, destino, periodo, datos);
     cuerpo.replaceChildren(...destino.childNodes);
     cuerpo.dataset.reporte = reporte.id;

@@ -1,6 +1,5 @@
-// src/modules/vales/services/reporteGerenciaVendedores.js
 // Reglas puras del reporte 6: la unidad es el vale, bajo la tienda del vale y quien lo creó. «Recibido» = llegó al asesor.
-const { diasEntre, lunesDe, semanasDelPeriodo, nivelGrafica, porcentaje, cumplimiento } = require('./reporteGerenciaReglas');
+import { diasEntre, lunesDe, semanasDelPeriodo, nivelGrafica, porcentaje, cumplimiento } from './gerenciaReglas.js';
 
 const nuevaCuenta = () => ({ creados: 0, aTiempo: 0, atrasados: 0, noRecibidos: 0, urgentes: 0, modificaciones: 0 });
 
@@ -31,7 +30,7 @@ const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.id - b.i
 // `tiendaSel`: null = todas; un Set (aunque vacío) acota. `asesorSel`: Set de asesores (vacío = todos).
 // `personal`: [{ id, tiendaId }] solo si se pide mostrar a quien no tiene vales.
 // `plantilla`: [{ id, nombre, tiendaId }] asesores del filtro; la gráfica de una tienda los muestra todos. `periodo`: { desde, hasta }.
-function construirReporteVendedores({ vales, meta, tiendaSel = null, asesorSel = new Set(), personal = [], plantilla = [], periodo, nombresTienda, nombresPersona }) {
+export function construirReporteVendedores({ vales, meta, tiendaSel = null, asesorSel = new Set(), personal = [], plantilla = [], periodo, nombresTienda, nombresPersona }) {
   const tiendas = new Map();
   const total = nuevaCuenta();
   const contados = [];
@@ -94,5 +93,3 @@ function construirReporteVendedores({ vales, meta, tiendaSel = null, asesorSel =
     }
   };
 }
-
-module.exports = { construirReporteVendedores };

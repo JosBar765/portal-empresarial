@@ -1,7 +1,7 @@
-// Reporte 5 «Talleres de Diseño y Cumplimiento»: sus filtros, la consulta y la conexión de la vista.
+// Reporte 5 «Talleres de Diseño y Cumplimiento»: «Generar» trae el período y sus filtros acotan en el navegador.
 import { state } from '../../state.js';
 import { crearFiltroTalleres } from '/js/menuCascada.js';
-import { paramsDeTaller, resolverTallerIds } from '../../utils/filtroTiendas.js';
+import { resolverTallerIds } from '../../utils/filtroTiendas.js';
 import { obtenerReporteActividad } from '../../api/valesApi.js';
 import { aplicarPeriodoAQuery } from '../../components/barraPeriodoReportes.js';
 import { crearSelectorMultiple } from '../../components/selectorMultiple.js';
@@ -12,20 +12,24 @@ import { htmlEsqueletoGerencia, conectarGraficas, conectarVerMes, campoFiltro, c
 import { conectarTablaJerarquica } from './tablaJerarquica.js';
 import { htmlCumplimientoTalleres, gruposDe } from './cumplimientoTalleresVista.js';
 import { conectarInteracciones } from './gerenciaInteracciones.js';
+import { filtrarTalleres } from './gerenciaFiltrado.js';
 
 const RUTA = 'cumplimiento-talleres';
 let talleresDelFiltro = [];
 let vistaRechazos = 'ingreso';
 
+// La consulta lleva solo el período: cambiar taller, diseñador o la casilla no deja viejo lo generado.
 function construirQuery(periodo) {
-  const r = state.reporte2;
   const qs = new URLSearchParams();
   aplicarPeriodoAQuery(qs, periodo);
-  Object.entries(paramsDeTaller(r.cumplTallerId, talleresDelFiltro)).forEach(([clave, valor]) => qs.set(clave, valor));
-  if (r.cumplDisenadorIds.length) qs.set('disenadorIds', r.cumplDisenadorIds.join(','));
-  if (r.cumplSinVales) qs.set('incluirSinVales', '1');
   return qs;
 }
+
+const seleccionDe = (data) => ({
+  tallerIds: resolverTallerIds(state.reporte2.cumplTallerId, data.filtros.talleres),
+  disenadorIds: state.reporte2.cumplDisenadorIds,
+  incluirSinVales: state.reporte2.cumplSinVales
+});
 
 function montarFiltros(destino, data, alCambiar) {
   const r = state.reporte2;
@@ -50,7 +54,7 @@ function montarFiltros(destino, data, alCambiar) {
     crearSelectorMultiple(zonaDisenador, {
       uid: 'rep2-f-cumpl-disenador', vacio: acotado ? T.todosMisDisenadores : T.todosDisenadores, plural: T.unidadDisenador,
       opciones, seleccion: r.cumplDisenadorIds,
-      alAplicar: (ids) => { r.cumplDisenadorIds = ids; alCambiar(); }
+      alAplicar: (ids) => { r.cumplDisenadorIds = ids; alCambiar(); zonaDisenador.querySelector('.rep-selector-btn').focus(); }
     });
   };
   zonaTaller.appendChild(crearFiltroTalleres({
@@ -79,25 +83,28 @@ function conectarVistaRechazos(raiz) {
   raiz.querySelector('.rger-vistas-lista')?.addEventListener('change', (e) => mostrar(e.target.value));
 }
 
-function render(cont, periodo, data, { verMes, alCambiar, remontarFiltros }) {
-  cont.innerHTML = htmlCumplimientoTalleres(data, periodo, { vista: vistaRechazos });
+function render(cont, periodo, data, { verMes, alCambiar, repintar, remontarFiltros }) {
+  const reporte = filtrarTalleres(data, seleccionDe(data));
+  cont.innerHTML = htmlCumplimientoTalleres(reporte, periodo, { vista: vistaRechazos });
   const raiz = cont.querySelector('.rger'); // `cont` es temporal: lo que escuche después va en la raíz
   conectarGraficas(cont);
   conectarVistaRechazos(raiz);
-  // El período no se toca; el resultado queda viejo hasta «Generar».
+  // El período no se toca.
   conectarInteracciones(raiz, {
     limpiar: () => {
       Object.assign(state.reporte2, { cumplTallerId: '', cumplDisenadorIds: [], cumplSinVales: false });
       remontarFiltros();
       alCambiar();
+      repintar();
     }
   });
-  conectarTablaJerarquica(cont, gruposDe(data));
+  conectarTablaJerarquica(cont, gruposDe(reporte));
   conectarVerMes(cont, periodo, verMes);
 }
 
 export const reporteCumplimientoTalleres = {
   ruta: RUTA,
+  filtroLocal: true,
   montarFiltros,
   consulta: (periodo) => construirQuery(periodo).toString(),
   generar: (periodo) => obtenerReporteActividad(RUTA, construirQuery(periodo)),

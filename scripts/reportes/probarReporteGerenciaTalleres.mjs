@@ -3,8 +3,9 @@
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 const require = createRequire(import.meta.url);
-const R = require('../../src/modules/vales/services/reporteGerenciaReglas.js');
-const T = require('../../src/modules/vales/services/reporteGerenciaTalleres.js');
+// Corte y meta viven en el servidor; el cálculo, en el navegador.
+const R = { ...require('../../src/modules/vales/services/reporteGerenciaReglas.js'), ...await import('../../public/modules/vales/js/views/reportes2/gerenciaReglas.js') };
+const T = await import('../../public/modules/vales/js/views/reportes2/gerenciaTalleres.js');
 
 let casos = 0;
 const caso = (nombre, fn) => { try { fn(); casos++; } catch (error) { console.error(`[FALLO] ${nombre}`); throw error; } };

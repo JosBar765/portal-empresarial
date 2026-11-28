@@ -1,9 +1,7 @@
 // Reglas del reporte 6 «Vendedores y Tiendas».
 // Sin base de datos ni servidor:  node scripts/reportes/probarReporteGerenciaVendedores.mjs
-import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-const require = createRequire(import.meta.url);
-const V = require('../../src/modules/vales/services/reporteGerenciaVendedores.js');
+const V = await import('../../public/modules/vales/js/views/reportes2/gerenciaVendedores.js');
 
 let casos = 0;
 const caso = (nombre, fn) => { try { fn(); casos++; } catch (error) { console.error(`[FALLO] ${nombre}`); throw error; } };

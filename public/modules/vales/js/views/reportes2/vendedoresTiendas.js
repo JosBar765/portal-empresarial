@@ -1,7 +1,7 @@
-// Reporte 6 «Vendedores y Tiendas»: sus filtros, la consulta y la conexión de la vista.
+// Reporte 6 «Vendedores y Tiendas»: «Generar» trae el período y sus filtros acotan en el navegador.
 import { state } from '../../state.js';
 import { crearFiltroTiendas } from '/js/menuCascada.js';
-import { paramsDeTienda, resolverTiendaIds } from '../../utils/filtroTiendas.js';
+import { resolverTiendaIds } from '../../utils/filtroTiendas.js';
 import { obtenerReporteActividad } from '../../api/valesApi.js';
 import { aplicarPeriodoAQuery } from '../../components/barraPeriodoReportes.js';
 import { crearSelectorMultiple } from '../../components/selectorMultiple.js';
@@ -12,19 +12,23 @@ import { htmlEsqueletoGerencia, conectarGraficas, conectarVerMes, campoFiltro, c
 import { conectarTablaJerarquica } from './tablaJerarquica.js';
 import { htmlVendedoresTiendas, gruposDe } from './vendedoresTiendasVista.js';
 import { conectarInteracciones } from './gerenciaInteracciones.js';
+import { filtrarVendedores } from './gerenciaFiltrado.js';
 
 const RUTA = 'vendedores-tiendas';
 let tiendasDelFiltro = [];
 
+// La consulta lleva solo el período: cambiar tienda, asesor o la casilla no deja viejo lo generado.
 function construirQuery(periodo) {
-  const r = state.reporte2;
   const qs = new URLSearchParams();
   aplicarPeriodoAQuery(qs, periodo);
-  Object.entries(paramsDeTienda(r.vendTiendaId, tiendasDelFiltro)).forEach(([clave, valor]) => qs.set(clave, valor));
-  if (r.vendAsesorIds.length) qs.set('asesorIds', r.vendAsesorIds.join(','));
-  if (r.vendSinVales) qs.set('incluirSinVales', '1');
   return qs;
 }
+
+const seleccionDe = (data) => ({
+  tiendaIds: resolverTiendaIds(state.reporte2.vendTiendaId, data.filtros.tiendas),
+  asesorIds: state.reporte2.vendAsesorIds,
+  incluirSinVales: state.reporte2.vendSinVales
+});
 
 function montarFiltros(destino, data, alCambiar) {
   const r = state.reporte2;
@@ -49,7 +53,7 @@ function montarFiltros(destino, data, alCambiar) {
     crearSelectorMultiple(zonaAsesor, {
       uid: 'rep2-f-vend-asesor', vacio: acotado ? T.todosMisAsesores : T.todosAsesores, plural: T.unidadAsesor,
       opciones, seleccion: r.vendAsesorIds,
-      alAplicar: (ids) => { r.vendAsesorIds = ids; alCambiar(); }
+      alAplicar: (ids) => { r.vendAsesorIds = ids; alCambiar(); zonaAsesor.querySelector('.rep-selector-btn').focus(); }
     });
   };
   zonaTienda.appendChild(crearFiltroTiendas({
@@ -64,23 +68,26 @@ function montarFiltros(destino, data, alCambiar) {
   fila.appendChild(casillaSinVales('rep2-f-vend-sinvales', r.vendSinVales, (marcada) => { r.vendSinVales = marcada; alCambiar(); }));
 }
 
-function render(cont, periodo, data, { verMes, alCambiar, remontarFiltros }) {
-  cont.innerHTML = htmlVendedoresTiendas(data, periodo);
+function render(cont, periodo, data, { verMes, alCambiar, repintar, remontarFiltros }) {
+  const reporte = filtrarVendedores(data, seleccionDe(data));
+  cont.innerHTML = htmlVendedoresTiendas(reporte, periodo);
   conectarGraficas(cont);
-  // El período no se toca; el resultado queda viejo hasta «Generar».
+  // El período no se toca.
   conectarInteracciones(cont.querySelector('.rger'), {
     limpiar: () => {
       Object.assign(state.reporte2, { vendTiendaId: '', vendAsesorIds: [], vendSinVales: false });
       remontarFiltros();
       alCambiar();
+      repintar();
     }
   });
-  conectarTablaJerarquica(cont, gruposDe(data));
+  conectarTablaJerarquica(cont, gruposDe(reporte));
   conectarVerMes(cont, periodo, verMes);
 }
 
 export const reporteVendedoresTiendas = {
   ruta: RUTA,
+  filtroLocal: true,
   montarFiltros,
   consulta: (periodo) => construirQuery(periodo).toString(),
   generar: (periodo) => obtenerReporteActividad(RUTA, construirQuery(periodo)),

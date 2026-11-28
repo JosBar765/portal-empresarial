@@ -1,4 +1,4 @@
-// HTML del reporte 6 «Vendedores y Tiendas» a partir de la respuesta del servidor (sin DOM ni estado).
+// HTML del reporte 6 «Vendedores y Tiendas» a partir del resultado ya filtrado (sin DOM ni estado).
 import { escapeHtml } from '../../utils/formato.js';
 import { TEXTOS_VENDEDORES as T } from './textosGerencia.js';
 import { RAYA, textoPorcentaje, nivelCumplimiento, razon, nombreSemana } from './gerenciaFormato.js';

@@ -1,29 +1,24 @@
 // src/modules/vales/services/reporteGerenciaService.js
 // Reportes 5 «Talleres de Diseño y Cumplimiento» y 6 «Vendedores y Tiendas», y su configuración. Alcance por permiso, no por rol.
+// Devuelve los hechos del período ya acotados al alcance; los filtros y las cifras se resuelven en el navegador.
 const repositorio = require('../repositories/reporteGerenciaRepository');
 const reporteRepository = require('../repositories/reporteRepository');
 const tallerRepository = require('../repositories/tallerRepository');
 const valeCatalogoService = require('./valeCatalogoService');
 const valeReporteEquiposService = require('./valeReporteEquiposService');
 const valeReporteGruposService = require('./valeReporteGruposService');
-const { periodo, etiquetaTalleresFiltro, etiquetaTiendasFiltro } = require('./valeReportePeriodo');
+const { periodo } = require('./valeReportePeriodo');
 const { reconstruirVale } = require('./reporteGerenciaHistorial');
-const { construirReporteTalleres } = require('./reporteGerenciaTalleres');
-const { construirReporteVendedores } = require('./reporteGerenciaVendedores');
 const { CLAVE_META, fechaDe, corteDe, validarMeta, metaGuardada, errorDeAcceso } = require('./reporteGerenciaReglas');
 const { esDeTaller, esSupervisor, esValeDeModificacion, hoyISO } = require('./valeHelpers');
-const { ErrorDeNegocio } = require('../../../core/utils/erroresHttp');
 
-const MAX_ELEGIDOS = 500;
 const TITULO = 'Talleres de Diseño y Cumplimiento';
-const SELECCION_AJENA = 'Esa selección no existe o no está a tu cargo.';
 const TITULO_VENDEDORES = 'Vendedores y Tiendas';
-const TIENDA_AJENA = 'Esa tienda no existe o no está a tu cargo.';
 const PERMISO_CONFIGURAR = 'vales.configurar_reportes';
 
-const unicos = (ids) => [...new Set(ids.filter(Boolean))].slice(0, MAX_ELEGIDOS);
 const agrupar = (filas) => filas.reduce((mapa, f) => mapa.set(f.vale_id, [...(mapa.get(f.vale_id) || []), f]), new Map());
 const fechaCorta = (iso) => iso.split('-').reverse().join('/');
+const fechaONulo = (momento) => (momento ? fechaDe(momento) : null);
 
 class ReporteGerenciaService {
   // Quien gestiona un taller ve solo los suyos; cualquier otro con el permiso del reporte, todo.
@@ -54,46 +49,40 @@ class ReporteGerenciaService {
     return { alcance: acceso.global ? 'todas' : 'acotadas', filtros: await this._opciones(acceso) };
   }
 
-  // `filtros`: ventana, fecha, desde, hasta, tallerId, tallerIds, disenadorIds e incluirSinVales (ids ya validados).
+  // `filtros`: ventana, fecha, desde y hasta.
   async obtenerReporteTalleres(usuario, filtros = {}) {
     const rango = periodo.rangoDe(periodo.resolverVentanaReporte(filtros));
     const { corte, cerrado } = corteDe(rango, hoyISO());
     const acceso = await this._acceso(usuario);
     const opciones = await this._opciones(acceso);
-    const tallerIds = unicos([filtros.tallerId, ...(filtros.tallerIds || [])]);
-    const disenadorIds = unicos(filtros.disenadorIds || []);
-    const ajena = (ids, lista) => ids.some(id => !lista.some(o => o.id === id));
-    // Fuera de lo visible no se filtra en silencio ni se revela si existe.
-    if (ajena(tallerIds, opciones.talleres) || ajena(disenadorIds, opciones.disenadores)) throw new ErrorDeNegocio(SELECCION_AJENA, 400);
-
-    const vales = await this._valesAlCorte(rango, corte);
-    const tallerSel = tallerIds.length ? new Set(tallerIds) : (acceso.global ? null : new Set(opciones.talleres.map(t => t.id)));
+    const visibles = new Set(opciones.talleres.map(t => t.id));
+    const enAlcance = (id) => acceso.global || visibles.has(id);
+    // De un vale solo viajan las filas de los talleres visibles; su entrega y llegada ya son las del vale completo.
+    const vales = (await this._valesAlCorte(rango, corte))
+      .map(v => ({
+        id: v.id, fechaEntrega: v.fechaEntrega, entregadoTallerEn: fechaONulo(v.entregadoTallerEn), llegoAlAsesorEn: fechaONulo(v.llegoAlAsesorEn),
+        filas: v.filas.filter(f => enAlcance(f.tallerId)).map(f => ({
+          tallerId: f.tallerId, disenadorId: f.disenadorId, retirada: f.retirada, rechazosIngreso: f.rechazosIngreso,
+          propuestasRechazadas: f.propuestasRechazadas.map(p => ({ disenadorId: p.disenadorId }))
+        }))
+      }))
+      .filter(v => v.filas.length);
     const activos = new Set((await tallerRepository.listarActivos()).map(t => t.id));
-    const personal = filtros.incluirSinVales
-      ? opciones.disenadores.map(d => ({ id: d.id, tallerIds: d.tallerIds.filter(id => activos.has(id)) })) : [];
-    const idsPersonas = new Set([...personal.map(p => p.id), ...disenadorIds]);
+    // Para «Mostrar personal con 0 vales»: solo en talleres activos y visibles.
+    const personal = opciones.disenadores.map(d => ({ id: d.id, tallerIds: d.tallerIds.filter(id => activos.has(id) && enAlcance(id)) }));
+    const idsPersonas = new Set(personal.map(p => p.id));
     vales.forEach(v => v.filas.forEach(f => [f.disenadorId, ...f.propuestasRechazadas.map(p => p.disenadorId)]
       .filter(Boolean).forEach(id => idsPersonas.add(id))));
 
-    const datos = construirReporteTalleres({
-      vales, corte, tallerSel, disSel: new Set(disenadorIds), personal, periodo: rango,
-      meta: await this._meta(),
-      nombresTaller: new Map(opciones.talleres.map(t => [t.id, t.nombre])),
-      nombresPersona: new Map((await reporteRepository.listarNombres([...idsPersonas])).map(u => [u.id, u.nombre]))
-    });
     return {
       titulo: TITULO,
       alcance: acceso.global ? 'todas' : 'acotadas',
       periodo: this._periodo(rango, corte, cerrado),
-      tallerIds,
-      disenadorIds,
-      incluirSinVales: !!filtros.incluirSinVales,
-      resumenFiltros: [
-        tallerIds.length ? etiquetaTalleresFiltro(tallerIds, opciones.talleres) : 'Talleres: Todos',
-        this._resumenPersonas(disenadorIds, opciones.disenadores, 'Diseñador', 'Diseñadores')
-      ],
-      ...datos,
-      filtros: opciones
+      meta: await this._meta(),
+      filtros: opciones,
+      personal,
+      personas: await this._personas([...idsPersonas]),
+      vales
     };
   }
 
@@ -116,42 +105,28 @@ class ReporteGerenciaService {
     return { alcance: acotado ? 'acotadas' : 'todas', filtros };
   }
 
-  // `filtros`: ventana, fecha, desde, hasta, tiendaId, tiendaIds, asesorIds e incluirSinVales (ids ya validados).
+  // `filtros`: ventana, fecha, desde y hasta.
   async obtenerReporteVendedores(usuario, filtros = {}) {
     const rango = periodo.rangoDe(periodo.resolverVentanaReporte(filtros));
     const { corte, cerrado } = corteDe(rango, hoyISO());
     const { acotado, filtros: opciones } = await this._opcionesTiendas(usuario);
-    const tiendaIds = unicos([filtros.tiendaId, ...(filtros.tiendaIds || [])]);
-    const asesorIds = unicos(filtros.asesorIds || []);
-    const ajena = (ids, lista) => ids.some(id => !lista.some(o => o.id === id));
-    if (ajena(tiendaIds, opciones.tiendas)) throw new ErrorDeNegocio(TIENDA_AJENA, 400);
-    if (ajena(asesorIds, opciones.asesores)) throw new ErrorDeNegocio(SELECCION_AJENA, 400);
-
-    const vales = await this._valesAlCorte(rango, corte);
+    const visibles = new Set(opciones.tiendas.map(t => t.id));
     // Un supervisor sin tiendas queda con un conjunto vacío: no ve nada.
-    const tiendaSel = tiendaIds.length ? new Set(tiendaIds) : (acotado ? new Set(opciones.tiendas.map(t => t.id)) : null);
-    const personal = filtros.incluirSinVales ? opciones.asesores : [];
-    const idsPersonas = [...new Set([...personal.map(p => p.id), ...asesorIds, ...vales.map(v => v.asesorId)])];
+    const vales = (await this._valesAlCorte(rango, corte))
+      .filter(v => !acotado || visibles.has(v.tiendaId))
+      .map(v => ({
+        id: v.id, tiendaId: v.tiendaId, asesorId: v.asesorId, fechaEntrega: v.fechaEntrega,
+        llegoAlAsesorEn: fechaONulo(v.llegoAlAsesorEn), urgente: v.urgente, esMod: v.esMod
+      }));
 
-    const datos = construirReporteVendedores({
-      vales, tiendaSel, asesorSel: new Set(asesorIds), personal, plantilla: opciones.asesores, periodo: rango,
-      meta: await this._meta(),
-      nombresTienda: new Map(opciones.tiendas.map(t => [t.id, t.nombre])),
-      nombresPersona: new Map((await reporteRepository.listarNombres(idsPersonas)).map(u => [u.id, u.nombre]))
-    });
     return {
       titulo: TITULO_VENDEDORES,
       alcance: acotado ? 'acotadas' : 'todas',
       periodo: this._periodo(rango, corte, cerrado),
-      tiendaIds,
-      asesorIds,
-      incluirSinVales: !!filtros.incluirSinVales,
-      resumenFiltros: [
-        tiendaIds.length ? etiquetaTiendasFiltro(tiendaIds, opciones.tiendas) : 'Tiendas: Todas',
-        this._resumenPersonas(asesorIds, opciones.asesores, 'Asesor', 'Asesores')
-      ],
-      ...datos,
-      filtros: opciones
+      meta: await this._meta(),
+      filtros: opciones,
+      personas: await this._personas([...new Set([...opciones.asesores.map(a => a.id), ...vales.map(v => v.asesorId)])]),
+      vales
     };
   }
 
@@ -160,10 +135,9 @@ class ReporteGerenciaService {
     return { ...rango, corte, cerrado, etiqueta, titulo: `Fecha de entrega: ${etiqueta}`, etiquetaCorte: `Datos al ${fechaCorta(corte)}` };
   }
 
-  _resumenPersonas(ids, opciones, uno, varios) {
-    if (!ids.length) return `${varios}: Todos`;
-    if (ids.length === 1) return `${uno}: ${(opciones.find(o => o.id === ids[0]) || {}).nombre || ids[0]}`;
-    return `${varios}: ${ids.length} seleccionados`;
+  // Nombres sin el sufijo de rol que llevan las opciones de los filtros.
+  async _personas(ids) {
+    return (await reporteRepository.listarNombres(ids)).map(u => ({ id: u.id, nombre: u.nombre }));
   }
 
   // Vales del período reconstruidos al corte; tres lecturas por lote, sin consultas por vale.

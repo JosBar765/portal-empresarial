@@ -1,7 +1,6 @@
-// src/modules/vales/services/reporteGerenciaTalleres.js
 // Reglas puras del reporte 5: la unidad es el vale en un taller. Un taller suma los vales con diseñador; los que no lo
 // tienen van a «Sin asignar»; recibidos y rechazos se quedan siempre en su taller, aun con filtro de diseñador.
-const { fechaDe, diasEntre, lunesDe, semanasDelPeriodo, nivelGrafica, porcentaje, cumplimiento } = require('./reporteGerenciaReglas');
+import { fechaDe, diasEntre, lunesDe, semanasDelPeriodo, nivelGrafica, porcentaje, cumplimiento } from './gerenciaReglas.js';
 
 const SIN_ASIGNAR = { id: 0, nombre: 'Sin asignar' };
 
@@ -140,7 +139,7 @@ function acumular({ vales, corte, meta, tallerSel = null, disSel = new Set(), pe
 }
 
 // Además de lo anterior, las barras de las gráficas según lo filtrado. `periodo`: { desde, hasta } para las semanas.
-function construirReporteTalleres(datos) {
+export function construirReporteTalleres(datos) {
   const { meta, tallerSel = null, disSel = new Set(), periodo, nombresTaller, nombresPersona } = datos;
   const { totales, talleres, sinAsignar } = acumular(datos);
   const nivel = nivelGrafica(tallerSel, disSel);
@@ -171,5 +170,3 @@ function construirReporteTalleres(datos) {
     ingreso: talleres.map(barra) // El rechazo al ingreso ocurre antes de asignar: siempre por taller.
   };
 }
-
-module.exports = { construirReporteTalleres };

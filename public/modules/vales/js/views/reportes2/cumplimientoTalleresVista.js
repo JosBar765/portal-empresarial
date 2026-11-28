@@ -1,4 +1,4 @@
-// HTML del reporte 5 «Talleres de Diseño y Cumplimiento» a partir de la respuesta del servidor (sin DOM ni estado).
+// HTML del reporte 5 «Talleres de Diseño y Cumplimiento» a partir del resultado ya filtrado (sin DOM ni estado).
 import { escapeHtml } from '../../utils/formato.js';
 import { TEXTOS_CUMPLIMIENTO as T } from './textosGerencia.js';
 import { RAYA, textoPorcentaje, textoDias, textoDiferencia, nivelCumplimiento, razon, nombreSemana, textoTasa, tipCumplimiento } from './gerenciaFormato.js';
