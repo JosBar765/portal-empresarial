@@ -119,6 +119,10 @@
   .rger .rger-columnas, .rger .rger-pares { min-height: 220px; }
   .rger .rger-metas { min-height: 220px; }
   .rger-meta-pista { min-width: 120px; }
+  /* Gráficas en pareja: mismo alto base, barras y leyenda ancladas al pie (cada tarjeta crece sola si tiene muchas filas). */
+  .rger .rger-par-graficas > .rger-grafica:not(.rep2-gt--plegada) { display: flex; flex-direction: column; min-height: 400px; }
+  .rger .rger-par-graficas .rep2-gt-cuerpo, .rger .rger-par-graficas .rger-graf { display: flex; flex: 1 0 auto; flex-direction: column; }
+  .rger .rger-par-graficas .rger-columnas, .rger .rger-par-graficas .rger-pares, .rger .rger-par-graficas .rger-metas { flex: 1 0 auto; }
   /* Rechazos: la tarjeta mide lo mismo con o sin la nota y con títulos de una o dos líneas. */
   .rger [data-panel-rechazos] { display: flex; flex-direction: column; min-height: 400px; }
   /* Las barras ocupan el espacio libre: barras y leyenda quedan ancladas al pie. */
