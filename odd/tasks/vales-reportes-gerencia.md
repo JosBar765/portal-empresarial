@@ -45,6 +45,7 @@ All tasks are delegated direct (writer trigger: 2+ non-trivial files). Test-firs
 - [ ] T5 Docs (flow §11.1, README, permisos_por_permiso, new correcciones file) and verification (CI syntax check, tests, browser desktop and mobile; applying the migration locally needs the owner's permission).
 
 - [ ] T6 Board interactions for both reports (owner, 2026-11-28; mockup dispensed): charts drill down by filter (R5 workshop → designer → week; R6 store → advisor → week), each rejections view with its own title, subtitle, rate badge and colours, hover tooltips, legend toggles series, "Mostrando:" line and "Limpiar filtros". Intake rejections stay per workshop at every level.
+- [ ] T7 Instant secondary filters (owner, 2026-11-28): «Generar» fetches the period once (scoped by permission on the server); workshop/designer/staff-with-zero (R5) and store/advisor/staff-with-zero (R6) filter in the browser without querying. Period or report changes still require «Generar».
 
 ## Acceptance
 
@@ -74,3 +75,5 @@ T5 docs committed: `5c7b3fda`. Migration 64 applied to the local dev database on
 Next: browser verification (owner restarts the server). Open: wording of the closed-period banner.
 
 T6 committed (history 11, workshops 23, sellers 12, screen 18 cases pass). Fixed a toggle wiring bug in the rejections chart. Not verified in the running portal.
+
+T7 committed as one unit (moving the aggregation to the browser is atomic; above the 400-line heuristic). Old versus new results identical on random fixtures (writer: 15000 R5, 7500 R6 comparisons). Not verified in the running portal.

@@ -31,14 +31,17 @@ Los reportes 1 a 4 **siguen y se quitarán más adelante**; las secciones 3 y 4 
 
 **Piezas compartidas por 5 y 6** (nuevas; no usan `armar` ni `actividadReporte.js`):
 
-- Servidor: `controllers/reporteGerenciaController.js`, `repositories/reporteGerenciaRepository.js` (tres lecturas por lote) y en `services/`: `reporteGerenciaService.js` (alcance, opciones, configuración), `reporteGerenciaHistorial.js` (estado a una fecha de corte), `reporteGerenciaReglas.js` (corte, días, porcentajes, meta), `reporteGerenciaTalleres.js` y `reporteGerenciaVendedores.js` (cálculo puro).
-- Pantalla (`views/reportes2/`): `cumplimientoTalleres.js` y `vendedoresTiendas.js` (filtros y consulta), sus `*Vista.js` (HTML), `gerenciaPiezas.js`, `tablaJerarquica.js` (abre expandida, con búsqueda), `gerenciaFormato.js`, `gerenciaInteracciones.js` (texto emergente, leyenda y «Limpiar filtros»), `textosGerencia.js`, `modalConfiguracion.js`; estilos en `css/reportesGerencia.css`. En `catalogo.js`, `configurable: true` muestra «Configuración».
-- Pruebas sin BD ni servidor (en `scripts/reportes/`): `probarReporteGerenciaHistorial.mjs`, `probarReporteGerenciaTalleres.mjs`, `probarReporteGerenciaVendedores.mjs` y `probarGerenciaPantalla.mjs`.
+- Servidor: `controllers/reporteGerenciaController.js`, `repositories/reporteGerenciaRepository.js` (tres lecturas por lote) y en `services/`: `reporteGerenciaService.js` (alcance, opciones, configuración), `reporteGerenciaHistorial.js` (estado a una fecha de corte), `reporteGerenciaReglas.js` (acceso, corte y meta). El servidor no suma: devuelve los hechos por vale acotados al alcance, con catálogos, nombres y meta.
+- Pantalla (`views/reportes2/`): `cumplimientoTalleres.js` y `vendedoresTiendas.js` (filtros y consulta), sus `*Vista.js` (HTML), `gerenciaPiezas.js`, `tablaJerarquica.js` (abre expandida, con búsqueda), `gerenciaFormato.js`, `gerenciaInteracciones.js` (texto emergente, leyenda y «Limpiar filtros»), `textosGerencia.js`, `modalConfiguracion.js`; cálculo puro en `gerenciaFiltrado.js` (filtros secundarios y rótulos), `gerenciaTalleres.js`, `gerenciaVendedores.js` y `gerenciaReglas.js` (días, semanas, nivel, porcentajes); estilos en `css/reportesGerencia.css`. En `catalogo.js`, `configurable: true` muestra «Configuración».
+- Pruebas sin BD ni servidor (en `scripts/reportes/`): `probarReporteGerenciaHistorial.mjs`, `probarReporteGerenciaTalleres.mjs`, `probarReporteGerenciaVendedores.mjs`, `probarGerenciaFiltrado.mjs` y `probarGerenciaPantalla.mjs`.
 
 **Trampas de 5 y 6:**
 
 - `render` pinta en un nodo temporal que luego se vacía: lo que escuche eventos va en `.rger` o en sus hijos, nunca en el contenedor recibido.
-- El nivel de las gráficas (grupo, persona o semana) lo decide el servidor (`nivelGrafica`); las cifras semanales se calculan con las mismas reglas que las tarjetas.
+- El nivel de las gráficas (grupo, persona o semana) lo decide `nivelGrafica` en el navegador; las cifras semanales se calculan con las mismas reglas que las tarjetas.
+- `filtroLocal: true` en el reporte: `consulta` lleva solo el período (así un filtro no deja viejo el resultado), sus selectores llaman a `repintar` y, al generar, si el catálogo recibido cambió se rehacen. `render` recibe la respuesta sin filtrar y filtra ahí, sin modificarla.
+- El alcance se acota en el servidor: lo que no es del usuario no viaja, porque el navegador solo reduce.
+- Los rótulos de «Mostrando:» repiten los de `services/valeReportePeriodo.js`; si cambian allá, cambiar `gerenciaFiltrado.js`.
 
 - Reconstruir el pasado desde `vale_historial`, no desde `disenador_id`, `fecha_asignacion` ni `atraso_congelado_en`: se limpian al reabrir. Las columnas solo son respaldo cuando el historial no tiene la fila.
 - Un taller quitado se reconoce porque su última fila de historial es la de su baja: si algo escribiera historial después, cambiaría el resultado de cortes anteriores.

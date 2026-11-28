@@ -13,7 +13,7 @@ A gerencia no le resultan útiles los reportes 1 a 4. Se construyen el 5 y el 6 
 - **Meta de cumplimiento** común (90 por defecto), botón «Configuración» con `vales.configurar_reportes`.
 - **Estado a la fecha de corte:** un período terminado se reconstruye desde `vale_historial` al final de su último día; uno en curso, a hoy.
 - **Migración `reportes_gerencia`:** los tres permisos (solo Administrador) y el parámetro `vales.meta_cumplimiento`. No crea tablas.
-- Rutas nuevas en `/api/vales/reportes`: `/cumplimiento-talleres`, `/vendedores-tiendas` (cada una con `/opciones`) y `/configuracion` (`GET` y `PUT`). Mismos límites por minuto y errores con referencia que los demás reportes (`incluirSinVales` también va al log).
+- Rutas nuevas en `/api/vales/reportes`: `/cumplimiento-talleres`, `/vendedores-tiendas` (cada una con `/opciones`) y `/configuracion` (`GET` y `PUT`). Mismos límites por minuto y errores con referencia que los demás reportes.
 
 Reglas completas: `flujo_vale_de_arte.md` §11.1. Piezas y trampas: `reportes_2_guia.md`.
 
@@ -21,9 +21,17 @@ Reglas completas: `flujo_vale_de_arte.md` §11.1. Piezas y trampas: `reportes_2_
 
 A pedido del dueño (sin mockup nuevo): las gráficas bajan de nivel según lo generado (reporte 5: taller, diseñador, semana; reporte 6: tienda, asesor, semana), cada vista de rechazos tiene título, subtítulo, tasa y colores propios, y hay texto emergente, leyenda que oculta series, línea «Mostrando:» y «Limpiar filtros». Reglas: `flujo_vale_de_arte.md` §11.1. De paso se corrigió el cambio de vista de «Rechazos», que no respondía porque buscaba en el nodo temporal ya vacío. Probado con datos inventados en una página estática (Chrome sin ventana, 1280 y 390 px), no en el portal.
 
+## Filtros al instante (2026-11-28)
+
+A pedido del dueño: presionar «Generar» tras cada selector era incómodo. «Generar» trae el período una vez; taller o tienda, persona, «Mostrar personal con 0 vales» y «Limpiar filtros» actúan al instante. El período, el reporte y la meta siguen exigiendo «Generar».
+
+- `/cumplimiento-talleres` y `/vendedores-tiendas` ya no reciben filtros de taller, tienda, persona ni `incluirSinVales`: devuelven los hechos por vale dentro del alcance. Ya no hay 400 por una selección ajena, porque no se envía ninguna.
+- El cálculo pasó del servidor a módulos puros del navegador. Se comparó contra las reglas anteriores del servidor con datos aleatorios (22 500 combinaciones, sin diferencias).
+- Probado en Chrome sin ventana con datos inventados (1280 y 390 px), no en el portal.
+
 ## Cómo verificar
 
-1. Sin BD ni servidor, en `scripts/reportes/`, con `node`: `probarReporteGerenciaHistorial.mjs`, `probarReporteGerenciaTalleres.mjs`, `probarReporteGerenciaVendedores.mjs` y `probarGerenciaPantalla.mjs`.
+1. Sin BD ni servidor, en `scripts/reportes/`, con `node`: `probarReporteGerenciaHistorial.mjs`, `probarReporteGerenciaTalleres.mjs`, `probarReporteGerenciaVendedores.mjs`, `probarGerenciaFiltrado.mjs` y `probarGerenciaPantalla.mjs`. Además, en el portal, cambiar taller o tienda, persona y la casilla: las cifras cambian al instante, sin consultas.
 2. En desarrollo: `npm run migrate`, cerrar sesión y volver a entrar (los permisos viajan en el token).
 3. En «Reportes», generar el 5 y el 6 con un período cerrado y otro en curso; comparar tarjetas, gráficas y totales.
 4. Alcance: un Encargado (solo sus talleres), un Supervisor (solo sus tiendas) y alguien sin permiso (403).
