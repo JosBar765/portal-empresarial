@@ -119,6 +119,9 @@
   .rger .rger-columnas, .rger .rger-pares { min-height: 220px; }
   .rger .rger-metas { display: flex; flex-direction: column; justify-content: center; min-height: 220px; }
   .rger-meta-pista { min-width: 120px; }
+  /* Rechazos: la tarjeta mide lo mismo con o sin la nota y con títulos de una o dos líneas. */
+  .rger [data-panel-rechazos] { display: flex; flex-direction: column; min-height: 400px; }
+  .rger [data-panel-rechazos] > .rger-leyenda { margin-top: auto; padding-top: 12px; }
 }
 
 /* Tabla jerárquica */
