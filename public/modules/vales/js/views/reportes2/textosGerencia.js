@@ -66,9 +66,9 @@ export const TEXTOS_CUMPLIMIENTO = {
   meta: (meta, diferencia) => `Meta ${meta}%${diferencia ? ` · ${diferencia}` : ''}`,
   promedio: 'Atraso promedio',
   promedioDetalle: 'En atrasadas',
-  rechazos: 'Rechazos',
-  rechazosDetalle: (ingreso, propuesta) => `Ingreso ${ingreso} · Propuesta ${propuesta}`,
-  ingresoDeTaller: 'Ingreso del taller',
+  rechazos: 'Propuestas rechazadas',
+  rechazosDetalle: (pct) => `${pct} de las propuestas`,
+  sinPropuestas: 'Sin propuestas entregadas',
 
   // Títulos según el nivel de las gráficas: por taller, por diseñador (un taller) o por semana (un diseñador).
   titulos: {
@@ -109,7 +109,7 @@ export const TEXTOS_CUMPLIMIENTO = {
   columnas: {
     asignados: 'Asignados', entregados: 'Entregados', pendientes: 'Pendientes', pendientesAtrasados: 'Pendientes atrasados',
     progreso: 'Progreso %', aTiempo: 'A tiempo', atrasados: 'Atrasados', promedio: 'Promedio de atraso', cumplimiento: '% Cumplimiento',
-    rechazosIngreso: 'Rechazados al ingreso', propuestasRechazadas: 'Propuestas rechazadas'
+    propuestasRechazadas: 'Propuestas rechazadas'
   },
   pendientesConAtrasados: (n, atrasados) => (atrasados ? `${n} (${plural(atrasados, 'atrasado', 'atrasados')})` : String(n)),
   resumenPersona: (f, promedio) => [
@@ -124,10 +124,9 @@ export const TEXTOS_CUMPLIMIENTO = {
     '<strong>Atraso:</strong> en días de calendario, desde la fecha de entrega hasta que el vale llega al asesor; un vale aprobado a tiempo que llegó tarde cuenta como atrasado.',
     '<strong>% Cumplimiento:</strong> entregados a tiempo sobre entregados. Verde desde la meta, ámbar desde 70% y rojo por debajo. <strong>Efectividad</strong> y <strong>Progreso:</strong> entregados sobre asignados.',
     '<strong>Asignaciones y vales únicos:</strong> un vale que pasa por varios talleres cuenta una vez en cada uno.',
-    '<strong>Sin asignar:</strong> vales que todavía no tienen diseñador. Sus recibidos y rechazos al ingreso ya cuentan en su taller, por eso aquí se muestran con «—».',
-    '<strong>Rechazados al ingreso:</strong> se miden solo por taller. <strong>Propuestas rechazadas:</strong> solo los rechazos del asesor que el taller aceptó, cargados a quien hizo esa propuesta. Un vale cuenta una sola vez aunque se rechace varias veces.',
+    '<strong>Sin asignar:</strong> vales que todavía no tienen diseñador.',
+    '<strong>Propuestas rechazadas:</strong> solo los rechazos del asesor que el taller aceptó, cargados a quien hizo esa propuesta. Un vale cuenta una sola vez aunque se rechace varias veces.',
     '<strong>% de propuestas rechazadas:</strong> sobre los vales que alguna vez entregaron propuesta (entregados o con propuesta rechazada), cada uno una vez.',
-    '<strong>Filtro de diseñador:</strong> no cambia los recibidos ni los rechazados al ingreso del taller, porque ocurren antes de asignar.',
     '<strong>Diseñadores:</strong> las cifras van al último diseñador asignado a la fecha del corte.',
     '<strong>Alcance:</strong> quien gestiona talleres ve solo los suyos; los demás ven todos.'
   ]

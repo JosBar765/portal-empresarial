@@ -84,7 +84,9 @@ caso('HTML: ocho tarjetas, texto del servidor escapado, corte y total', () => {
   assert.ok(html.includes('&lt;b&gt;Taller&lt;/b&gt;'));
   assert.ok(html.includes('Datos al 31/10/2026'));
   assert.ok(html.includes('Total general'));
-  assert.ok(html.includes('&lt;1%'));
+  // Los rechazos al ingreso no se muestran en ninguna parte.
+  assert.ok(!/rechazados al ingreso|rechazo al ingreso/i.test(html));
+  assert.ok(html.includes('Propuestas rechazadas'));
   assert.ok(!/\son[a-z]+=/i.test(html));
 });
 
@@ -185,7 +187,7 @@ caso('R5: títulos por nivel, nota de ingreso y semanas rotuladas', () => {
   for (const t of ['Estado de vales por diseñador', '% Cumplimiento por diseñador', 'Rechazos por diseñador · Taller &lt;A&gt;']) assert.ok(persona.includes(t), t);
   const lunes = { ...datos.grafica[0], id: '2026-09-28', nombre: null };
   const semana = enNivel('semana', 'Ana', [lunes], { ingreso: [lunes], disenadorIds: [7] });
-  assert.ok(semana.includes('Ingreso del taller'));
+  assert.ok(!/ingreso (del|de todo)/i.test(semana));
   assert.ok(enNivel('persona', null).includes('Rechazos por diseñador<'));
   for (const t of ['Evolución semanal — Ana', '% Cumplimiento semanal', 'Semanal · Ana', 'Sem 28/09']) assert.ok(semana.includes(t), t);
 });

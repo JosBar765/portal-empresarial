@@ -18,8 +18,7 @@ const CAMPOS_VISTA = {
   propuesta: { campos: ['conPropuesta', 'propuestasRechazadas'], porcentaje: 'porcentajePropuestasRechazadas', colores: { base: 'verde', rechazo: 'rojo' } }
 };
 
-// `conDisenador`: con ese filtro, el ingreso sigue siendo del taller y la tarjeta lo dice.
-function tarjetas(t, conDisenador) {
+function tarjetas(t) {
   return htmlTarjetas([
     { rotulo: T.asignados, valor: t.asignados, detalle: T.valesUnicos(t.valesUnicos) },
     { rotulo: T.entregados, valor: t.entregados, detalle: t.efectividad === null ? T.sinAsignados : T.efectividad(textoPorcentaje(t.efectividad)) },
@@ -28,7 +27,7 @@ function tarjetas(t, conDisenador) {
     { rotulo: T.atrasados, valor: t.atrasados, tono: 'rojo', detalle: t.porcentajeAtrasados === null ? T.sinEntregados : T.porcentajeDeEntregados(textoPorcentaje(t.porcentajeAtrasados)) },
     { rotulo: T.cumplimiento, valor: textoPorcentaje(t.cumplimiento), tono: nivelCumplimiento(t.cumplimiento, t.meta), detalle: T.meta(t.meta, textoDiferencia(t.diferenciaMeta)) },
     { rotulo: T.promedio, valor: textoDias(t.promedioAtraso), detalle: T.promedioDetalle },
-    { rotulo: T.rechazos, valor: `${t.rechazosIngreso} / ${t.propuestasRechazadas}`, detalle: [T.rechazosDetalle(textoPorcentaje(t.porcentajeRechazosIngreso), textoPorcentaje(t.porcentajePropuestasRechazadas)), ...(conDisenador ? [T.ingresoDeTaller] : [])].join(' · ') }
+    { rotulo: T.rechazos, valor: t.propuestasRechazadas, detalle: t.porcentajePropuestasRechazadas === null ? T.sinPropuestas : T.rechazosDetalle(textoPorcentaje(t.porcentajePropuestasRechazadas)) }
   ]);
 }
 
@@ -88,7 +87,6 @@ function tabla(data, grupos) {
     { titulo: C.atrasados, celda: numero('atrasados', rojoSiHay('atrasados')) },
     { titulo: C.promedio, celda: (f) => ({ texto: textoDias(f.promedioAtraso) }) },
     { titulo: C.cumplimiento, celda: (f) => ({ texto: textoPorcentaje(f.cumplimiento), clase: tono(f) }) },
-    { titulo: C.rechazosIngreso, celda: numero('rechazosIngreso') },
     { titulo: C.propuestasRechazadas, celda: numero('propuestasRechazadas') }
   ];
   const dato = (rotulo, texto, clase = '') => ({ rotulo, texto, clase });
@@ -101,7 +99,6 @@ function tabla(data, grupos) {
       dato(C.aTiempo, f.aTiempo, f.aTiempo > 0 ? 'rger-tono--verde' : ''),
       dato(C.atrasados, f.atrasados, rojoSiHay('atrasados')(f)),
       dato(C.promedio, textoDias(f.promedioAtraso)),
-      dato(C.rechazosIngreso, f.rechazosIngreso ?? RAYA),
       dato(C.propuestasRechazadas, f.propuestasRechazadas)
     ],
     resumen: (f) => T.resumenPersona(f, textoDias(f.promedioAtraso))
@@ -129,7 +126,7 @@ export function htmlCumplimientoTalleres(data, periodo, { vista = 'ingreso' } = 
   return `<div class="rger">
     ${htmlAvisoCorte(data.periodo)}
     ${mostrando}
-    ${tarjetas(t, !!data.disenadorIds?.length)}
+    ${tarjetas(t)}
     <div class="rger-par-graficas">
       ${htmlSeccionGrafica(titulos.estado, 'cumpl-estado', `<p class="rger-sub">${escapeHtml(estadoSub)}</p>${htmlApiladas(barras, SEGMENTOS, T.total)}`)}
       ${htmlSeccionGrafica(titulos.cumplimiento, 'cumpl-meta', `<p class="rger-sub">${escapeHtml(T.cumplimientoSub(t.meta))}</p>${htmlBarrasMeta(conEntregas, t.meta, T.lineaMeta(t.meta))}`)}

@@ -62,3 +62,4 @@ La migración `reportes_gerencia` se aplica **sola al arrancar el servidor en st
 - El aviso de período cerrado ya no promete que las cifras no cambian.
 - En celular las tarjetas se ven como los contadores del Buzón.
 - La gráfica de rechazos ya no muestra la barra «Sin asignar».
+- Los rechazos al ingreso tampoco se muestran en la tarjeta (ahora «Propuestas rechazadas») ni en la tabla; el cálculo se conserva.
