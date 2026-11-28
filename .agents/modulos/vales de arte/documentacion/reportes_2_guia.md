@@ -45,7 +45,7 @@ Los reportes 1 a 4 **siguen y se quitarán más adelante**; las secciones 3 y 4 
 
 - Reconstruir el pasado desde `vale_historial`, no desde `disenador_id`, `fecha_asignacion` ni `atraso_congelado_en`: se limpian al reabrir. Las columnas solo son respaldo cuando el historial no tiene la fila.
 - Un taller quitado se reconoce porque su última fila de historial es la de su baja: si algo escribiera historial después, cambiaría el resultado de cortes anteriores.
-- El corte no cubre todo: fecha de entrega, tienda, asesor, urgente, taller a cargo, nombres y meta son los actuales, y un vale eliminado desaparece. El aviso «las cifras no cambian» no se cumple en esos casos.
+- El corte no cubre todo: fecha de entrega, tienda, asesor, urgente, taller a cargo, nombres y meta son los actuales, y un vale eliminado desaparece. Por eso el aviso de un período cerrado solo dice la fecha de los datos.
 - «Entregado» (aprobación de todos los talleres) y fin del atraso (llegada al asesor) son momentos distintos.
 - En el reporte 5 los totales suman asignaciones (un vale en dos talleres cuenta dos veces; «vales únicos» va aparte), y «Sin asignar» lleva recibidos y rechazos al ingreso nulos para no contarlos dos veces.
 - Si el redondeo alcanzaría la meta o el 100 % sin cumplirlos, el cumplimiento se redondea hacia abajo (`cumplimiento`); los demás porcentajes usan redondeo normal.

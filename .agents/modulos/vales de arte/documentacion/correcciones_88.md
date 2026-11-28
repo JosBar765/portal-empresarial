@@ -59,3 +59,5 @@ La migración `reportes_gerencia` se aplica **sola al arrancar el servidor en st
 - Pendiente de decisión: «Mostrar personal con 0 vales» incluye a quien figura en un taller solo por vales pasados.
 - La comparación «Recibidos vs. rechazados al ingreso» de la gráfica queda oculta por decisión del dueño (`VISTAS_VISIBLES` en `cumplimientoTalleresVista.js`); el cálculo, la tarjeta y la columna siguen.
 - Reporte 5: los talleres generales van primero y los de Diseño Local después (el menú del filtro mantiene su orden propio).
+- El aviso de período cerrado ya no promete que las cifras no cambian.
+- En celular las tarjetas se ven como los contadores del Buzón.

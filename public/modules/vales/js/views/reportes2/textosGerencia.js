@@ -6,7 +6,6 @@ export const TEXTOS_GERENCIA = {
   dias: (n) => plural(n, 'día', 'días'),
   puntos: (n) => (Math.abs(n) === 1 ? 'punto' : 'puntos'),
   corteCerrado: 'Período cerrado',
-  corteCerradoDetalle: 'las cifras no cambian',
   corteEnCurso: 'Período en curso',
   corteEnCursoDetalle: 'las cifras pueden cambiar',
   mostrarSinVales: 'Mostrar personal con 0 vales',

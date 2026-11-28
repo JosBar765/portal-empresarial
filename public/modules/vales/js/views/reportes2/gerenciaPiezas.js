@@ -25,10 +25,10 @@ export function casillaSinVales(id, marcada, alCambiar) {
 
 export function htmlAvisoCorte(periodo) {
   const [titulo, detalle] = periodo.cerrado
-    ? [`${periodo.etiquetaCorte} · ${T.corteCerrado}`, T.corteCerradoDetalle]
+    ? [`${periodo.etiquetaCorte} · ${T.corteCerrado}`] // Sin prometer que no cambian: un vale eliminado desaparece.
     : [T.corteEnCurso, T.corteEnCursoDetalle];
   return `<div class="rger-aviso">
-    <p class="rger-aviso-corte">${escapeHtml(titulo)}<span class="rger-aviso-detalle">: ${escapeHtml(detalle)}.</span></p>
+    <p class="rger-aviso-corte">${escapeHtml(titulo)}${detalle ? `<span class="rger-aviso-detalle">: ${escapeHtml(detalle)}.</span>` : ''}</p>
   </div>`;
 }
 
@@ -42,7 +42,7 @@ export const htmlMostrando = (filtros = [], periodo, totales) => `<div class="rg
 export const htmlTarjetas = (tarjetas, variante = '') => `<div class="rger-tarjetas${variante ? ` rger-tarjetas--${variante}` : ''}">${tarjetas.map(t => `
   <div class="rger-tarjeta">
     <span class="rger-tarjeta-rotulo">${escapeHtml(t.rotulo)}</span>
-    <span class="rger-tarjeta-valor${t.tono ? ` rger-tono--${t.tono}` : ''}">${escapeHtml(t.valor)}</span>
+    <span class="rger-tarjeta-valor${String(t.valor).length > 5 ? ' rger-tarjeta-valor--largo' : ''}${t.tono ? ` rger-tono--${t.tono}` : ''}">${escapeHtml(t.valor)}</span>
     <span class="rger-tarjeta-detalle${t.tonoDetalle ? ` rger-tono--${t.tonoDetalle}` : ''}">${escapeHtml(t.detalle)}</span>
   </div>`).join('')}</div>`;
 

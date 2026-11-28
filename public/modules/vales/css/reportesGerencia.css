@@ -187,6 +187,14 @@ button.rger-plegar[aria-expanded="false"] ion-icon { transform: rotate(-90deg); 
 }
 @container rger (max-width: 640px) {
   .rger-aviso { flex-direction: column; }
+  /* Tarjetas como los contadores del Buzón y de Trabajo realizado: cifra a la izquierda, texto a la derecha. */
+  .rger-tarjetas, .rger-tarjetas--cinco { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .rger-tarjetas--cinco > :last-child { grid-column: auto; }
+  .rger-tarjeta { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; column-gap: 8px; row-gap: 1px; min-height: 48px; padding: 8px 10px; }
+  .rger-tarjeta-valor { grid-column: 1; grid-row: 1 / span 2; font-size: 18px; font-weight: 800; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .rger-tarjeta-valor--largo { font-size: 14px; }
+  .rger-tarjeta-rotulo { grid-column: 2; grid-row: 1; font-size: 12px; font-weight: 500; line-height: 1.25; }
+  .rger-tarjeta-detalle { grid-column: 2; grid-row: 2; font-size: 11px; line-height: 1.25; }
   .rger-mostrando .btn, .rger-leyenda button { min-height: 40px; }
   /* La primera barra lleva el nombre del grupo: al ocultar su serie, el nombre se queda. */
   .rger .rger-par-barra.rger-oculta:first-child { display: grid; }
