@@ -70,8 +70,9 @@ class ReporteGerenciaService {
       }))
       .filter(v => v.filas.length);
     const activos = new Set((await tallerRepository.listarActivos()).map(t => t.id));
-    // Para «Mostrar personal con 0 vales»: solo en talleres activos y visibles.
-    const personal = opciones.disenadores.map(d => ({ id: d.id, tallerIds: d.tallerIds.filter(id => activos.has(id) && enAlcance(id)) }));
+    // Para «Mostrar personal con 0 vales»: solo el personal actual, en talleres activos y visibles (el filtro sí ofrece a quien tuvo vales).
+    const actuales = (await repositorio.listarPersonalActual()).reduce((mapa, f) => mapa.set(f.usuario_id, [...(mapa.get(f.usuario_id) || []), f.taller_id]), new Map());
+    const personal = opciones.disenadores.map(d => ({ id: d.id, tallerIds: (actuales.get(d.id) || []).filter(id => activos.has(id) && enAlcance(id)) }));
     const idsPersonas = new Set(personal.map(p => p.id));
     vales.forEach(v => v.filas.forEach(f => [f.disenadorId, ...f.propuestasRechazadas.map(p => p.disenadorId)]
       .filter(Boolean).forEach(id => idsPersonas.add(id))));

@@ -63,3 +63,4 @@ La migración `reportes_gerencia` se aplica **sola al arrancar el servidor en st
 - En celular las tarjetas se ven como los contadores del Buzón.
 - La gráfica de rechazos ya no muestra la barra «Sin asignar».
 - Los rechazos al ingreso tampoco se muestran en la tarjeta (ahora «Propuestas rechazadas») ni en la tabla; el cálculo se conserva.
+- «Mostrar personal con 0 vales» (reporte 5) solo agrega al personal actual de cada taller.

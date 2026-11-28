@@ -38,6 +38,15 @@ class ReporteGerenciaRepository {
     );
   }
 
+  // Quién pertenece hoy a cada taller: sus diseñadores y asistentes, más su encargado (sin contar vales pasados).
+  async listarPersonalActual() {
+    return db.query(
+      `SELECT usuario_id, taller_id FROM taller_disenadores
+       UNION SELECT encargado_id, id FROM talleres WHERE encargado_id IS NOT NULL AND activo = 1`,
+      [], 'reporte_gerencia:personal_actual'
+    );
+  }
+
   async obtenerParametro(clave) {
     const rows = await db.query('SELECT valor FROM parametros_sistema WHERE clave = ?', [clave], 'reporte_gerencia:parametro');
     return rows[0] ? rows[0].valor : null;
