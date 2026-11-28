@@ -53,7 +53,7 @@ const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.id - b.i
 // `vales`: [{ id, fechaEntrega, filas, entregadoTallerEn, llegoAlAsesorEn }] (reconstruidos al corte, solo autorizados).
 // `tallerSel`: null = todos; un Set (aunque vacío) acota. `disSel`: Set de diseñadores (vacío = todos).
 // `personal`: [{ id, tallerIds }] solo si se pide mostrar a quien no tiene vales.
-function acumular({ vales, corte, meta, tallerSel = null, disSel = new Set(), personal = [], nombresTaller, nombresPersona }) {
+function acumular({ vales, corte, meta, tallerSel = null, disSel = new Set(), personal = [], nombresTaller, nombresPersona, locales = new Set() }) {
   const talleres = new Map();
   const total = nuevaCuenta();
   const sinAsignar = nuevaCuenta();
@@ -129,7 +129,7 @@ function acumular({ vales, corte, meta, tallerSel = null, disSel = new Set(), pe
   const lista = [...talleres].map(([id, t]) => ({
     id, nombre: nombresTaller.get(id) || `Taller ${id}`, ...cifras(t.cuenta, meta),
     disenadores: [...t.disenadores].map(([dis, c]) => ({ id: dis, nombre: nombresPersona.get(dis) || `#${dis}`, ...cifras(c, meta, false) })).sort(porNombre)
-  })).sort(porNombre);
+  })).sort((a, b) => Number(locales.has(a.id)) - Number(locales.has(b.id)) || porNombre(a, b)); // Generales antes que Diseño Local.
 
   // Los recibidos de «Sin asignar» ya están en su taller: van nulos para no contarlos dos veces.
   const grupoSinAsignar = sinAsignar.asignados ? { ...SIN_ASIGNAR, ...cifras(sinAsignar, meta, false) } : null;

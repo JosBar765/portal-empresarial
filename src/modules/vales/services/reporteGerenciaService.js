@@ -34,7 +34,9 @@ class ReporteGerenciaService {
   }
 
   async _opciones(acceso) {
-    const talleres = await valeReporteEquiposService._opcionesTalleres(acceso);
+    // Un Diseño Local tiene tienda sede; los generales, no.
+    const locales = new Set((await tallerRepository.listarTodos()).filter(t => t.tienda_id != null).map(t => t.id));
+    const talleres = (await valeReporteEquiposService._opcionesTalleres(acceso)).map(t => ({ ...t, local: locales.has(t.id) }));
     const disenadores = (await reporteRepository.listarDisenadores())
       .map(d => ({
         id: d.id, nombre: valeReporteGruposService.etiquetaNombre(d.nombre, d.rol_id, d.hereda_de_rol_id),

@@ -256,4 +256,10 @@ caso('varios diseñadores sin elegir taller: gráficas por diseñador que suman 
   assert.deepEqual(r.ingreso.map(g => g.id), [1, 2]);
 });
 
+caso('los talleres generales van primero y los de Diseño Local después', () => {
+  const r = construir(VALES, { locales: new Set([1]) });
+  assert.deepEqual(r.talleres.map(t => t.id), [2, 1]);
+  assert.deepEqual(r.grafica.map(g => g.id), [2, 1, 0]);
+});
+
 console.log(`Reporte de talleres y meta: ${casos} casos correctos.`);

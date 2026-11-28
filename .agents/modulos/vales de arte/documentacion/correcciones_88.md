@@ -58,3 +58,4 @@ La migración `reportes_gerencia` se aplica **sola al arrancar el servidor en st
 - Con dos o más personas elegidas, las gráficas van por persona, sumando sus talleres o tiendas (reportes 5 y 6).
 - Pendiente de decisión: «Mostrar personal con 0 vales» incluye a quien figura en un taller solo por vales pasados.
 - La comparación «Recibidos vs. rechazados al ingreso» de la gráfica queda oculta por decisión del dueño (`VISTAS_VISIBLES` en `cumplimientoTalleresVista.js`); el cálculo, la tarjeta y la columna siguen.
+- Reporte 5: los talleres generales van primero y los de Diseño Local después (el menú del filtro mantiene su orden propio).

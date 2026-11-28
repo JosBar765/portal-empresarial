@@ -63,7 +63,7 @@ export function filtrarTalleres(data, { tallerIds = [], disenadorIds = [], inclu
       vales: data.vales, corte: data.periodo.corte, meta: data.meta, periodo: data.periodo,
       tallerSel: gruposElegidos(grupos, data.alcance, talleres), disSel: new Set(personas),
       personal: incluirSinVales ? data.personal : [],
-      nombresTaller: nombresDe(talleres), nombresPersona: nombresDe(data.personas)
+      nombresTaller: nombresDe(talleres), nombresPersona: nombresDe(data.personas), locales: new Set(talleres.filter(t => t.local).map(t => t.id))
     })
   };
 }
