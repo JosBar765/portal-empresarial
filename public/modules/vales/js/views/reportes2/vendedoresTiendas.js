@@ -11,6 +11,7 @@ import { TEXTOS_VENDEDORES as T } from './textosGerencia.js';
 import { htmlEsqueletoGerencia, conectarGraficas, conectarVerMes, campoFiltro, casillaSinVales } from './gerenciaPiezas.js';
 import { conectarTablaJerarquica } from './tablaJerarquica.js';
 import { htmlVendedoresTiendas, gruposDe } from './vendedoresTiendasVista.js';
+import { conectarInteracciones } from './gerenciaInteracciones.js';
 
 const RUTA = 'vendedores-tiendas';
 let tiendasDelFiltro = [];
@@ -63,9 +64,17 @@ function montarFiltros(destino, data, alCambiar) {
   fila.appendChild(casillaSinVales('rep2-f-vend-sinvales', r.vendSinVales, (marcada) => { r.vendSinVales = marcada; alCambiar(); }));
 }
 
-function render(cont, periodo, data, { verMes }) {
+function render(cont, periodo, data, { verMes, alCambiar, remontarFiltros }) {
   cont.innerHTML = htmlVendedoresTiendas(data, periodo);
   conectarGraficas(cont);
+  // El período no se toca; el resultado queda viejo hasta «Generar».
+  conectarInteracciones(cont.querySelector('.rger'), {
+    limpiar: () => {
+      Object.assign(state.reporte2, { vendTiendaId: '', vendAsesorIds: [], vendSinVales: false });
+      remontarFiltros();
+      alCambiar();
+    }
+  });
   conectarTablaJerarquica(cont, gruposDe(data));
   conectarVerMes(cont, periodo, verMes);
 }

@@ -1,8 +1,8 @@
 // HTML del reporte 6 «Vendedores y Tiendas» a partir de la respuesta del servidor (sin DOM ni estado).
 import { escapeHtml } from '../../utils/formato.js';
 import { TEXTOS_VENDEDORES as T } from './textosGerencia.js';
-import { RAYA, textoPorcentaje, nivelCumplimiento, razon } from './gerenciaFormato.js';
-import { htmlAvisoCorte, htmlTarjetas, htmlSeccionGrafica, htmlSeries, htmlNotas, htmlSinVales } from './gerenciaPiezas.js';
+import { RAYA, textoPorcentaje, nivelCumplimiento, razon, nombreSemana } from './gerenciaFormato.js';
+import { htmlAvisoCorte, htmlMostrando, htmlTarjetas, htmlSeccionGrafica, htmlSeries, htmlNotas, htmlSinVales } from './gerenciaPiezas.js';
 import { htmlTablaJerarquica } from './tablaJerarquica.js';
 
 const SERIES = [
@@ -23,7 +23,7 @@ function tarjetas(t) {
 // A tiempo y con atraso van sobre los recibidos; sin recibir es un conteo (su barra, sobre los creados).
 function recepcion(r, totales) {
   const recibidos = r.aTiempo + r.atrasados;
-  const fila = (clave, fondo, maximo, ancho, angosto) => `<li class="rger-meta-fila">
+  const fila = (clave, fondo, maximo, ancho, angosto) => `<li class="rger-meta-fila" tabindex="0" data-tip="${escapeHtml(`${T.recepcion[clave]}\n${ancho}`)}" aria-label="${escapeHtml(`${T.recepcion[clave]}. ${ancho}`)}">
       <span class="rger-meta-nombre">${escapeHtml(T.recepcion[clave])}</span>
       <span class="rger-meta-pista" aria-hidden="true"><span class="rger-meta-barra ${fondo}" style="--razon:${razon(r[clave], maximo)}"></span></span>
       <strong class="rger-meta-valor"><span class="rger-solo-ancho">${escapeHtml(ancho)}</span><span class="rger-solo-angosto">${escapeHtml(angosto)}</span></strong>
@@ -78,13 +78,17 @@ function tabla(data, grupos) {
 
 export function htmlVendedoresTiendas(data, periodo) {
   const grupos = gruposDe(data);
-  if (!grupos.length) return `<div class="rger">${htmlSinVales(periodo)}</div>`;
   const t = data.totales;
+  const mostrando = htmlMostrando(data.resumenFiltros, data.periodo, T.resumen(t.creados));
+  if (!grupos.length) return `<div class="rger">${mostrando}${htmlSinVales(periodo)}</div>`;
+  const { nivel = 'grupo', sujeto, items } = data.grafica;
+  const barras = nivel === 'semana' ? items.map(g => ({ ...g, nombre: nombreSemana(g.id) })) : items;
   return `<div class="rger">
-    ${htmlAvisoCorte(data.periodo, T.resumen(t.creados))}
+    ${htmlAvisoCorte(data.periodo)}
+    ${mostrando}
     ${tarjetas(t)}
     <div class="rger-par-graficas">
-      ${htmlSeccionGrafica(T.volumenTitulo, 'vend-volumen', `<p class="rger-sub">${escapeHtml(T.volumenSub)}</p>${htmlSeries(data.grafica.tiendas, SERIES)}`)}
+      ${htmlSeccionGrafica(T.volumenTitulos[nivel](sujeto), 'vend-volumen', `<p class="rger-sub">${escapeHtml(T.volumenSub)}</p>${htmlSeries(barras, SERIES)}`)}
       ${htmlSeccionGrafica(T.recepcionTitulo, 'vend-recepcion', recepcion(data.grafica.recepcion, t))}
     </div>
     ${tabla(data, grupos)}

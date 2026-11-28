@@ -1,9 +1,9 @@
 // HTML del reporte 5 «Talleres de Diseño y Cumplimiento» a partir de la respuesta del servidor (sin DOM ni estado).
 import { escapeHtml } from '../../utils/formato.js';
 import { TEXTOS_CUMPLIMIENTO as T } from './textosGerencia.js';
-import { RAYA, textoPorcentaje, textoDias, textoDiferencia, nivelCumplimiento, razon } from './gerenciaFormato.js';
+import { RAYA, textoPorcentaje, textoDias, textoDiferencia, nivelCumplimiento, razon, nombreSemana, textoTasa, tipCumplimiento } from './gerenciaFormato.js';
 import {
-  htmlAvisoCorte, htmlTarjetas, htmlSeccionGrafica, htmlApiladas, htmlBarrasMeta, htmlPares, htmlNotas, htmlSinVales
+  htmlAvisoCorte, htmlMostrando, htmlTarjetas, htmlSeccionGrafica, htmlApiladas, htmlBarrasMeta, htmlPares, htmlNotas, htmlSinVales
 } from './gerenciaPiezas.js';
 import { htmlTablaJerarquica } from './tablaJerarquica.js';
 
@@ -12,8 +12,11 @@ const SEGMENTOS = [
   { clave: 'pendientesEnTiempo', color: 'ambar' }, { clave: 'pendientesAtrasados', color: 'granate' }
 ].map(s => ({ ...s, rotulo: T.segmentos[s.clave] }));
 
-// Cómo se leen las dos cifras de cada vista de rechazos en `grafica`.
-const CAMPOS_VISTA = { ingreso: ['recibidos', 'rechazosIngreso'], propuesta: ['conPropuesta', 'propuestasRechazadas'] };
+// Cifras, porcentaje de los totales y colores de cada vista de rechazos.
+const CAMPOS_VISTA = {
+  ingreso: { campos: ['recibidos', 'rechazosIngreso'], porcentaje: 'porcentajeRechazosIngreso', colores: { base: 'base', rechazo: 'ambar' } },
+  propuesta: { campos: ['conPropuesta', 'propuestasRechazadas'], porcentaje: 'porcentajePropuestasRechazadas', colores: { base: 'verde', rechazo: 'rojo' } }
+};
 
 function tarjetas(t) {
   return htmlTarjetas([
@@ -28,16 +31,25 @@ function tarjetas(t) {
   ]);
 }
 
-function graficaRechazos(grafica, vista) {
+// `barras`: por vista (el ingreso no se puede medir por diseñador y va siempre por taller).
+function graficaRechazos(barras, totales, nivel, vista) {
   const opciones = Object.entries(T.vistas);
-  const botones = opciones.map(([clave, v]) => `<button type="button" data-vista-rechazos="${clave}" aria-pressed="${clave === vista}">${escapeHtml(v.boton)}</button>`).join('');
-  const lista = opciones.map(([clave, v]) => `<option value="${clave}"${clave === vista ? ' selected' : ''}>${escapeHtml(v.boton)}</option>`).join('');
+  const botones = opciones.map(([clave, v]) => `<button type="button" data-vista-rechazos="${clave}" aria-pressed="${clave === vista}">${escapeHtml(v.titulo)}</button>`).join('');
+  const lista = opciones.map(([clave, v]) => `<option value="${clave}"${clave === vista ? ' selected' : ''}>${escapeHtml(v.titulo)}</option>`).join('');
   const paneles = opciones.map(([clave, v]) => {
-    const [base, rechazo] = CAMPOS_VISTA[clave];
-    return `<div data-panel-rechazos="${clave}"${clave === vista ? '' : ' hidden'}>${htmlPares(grafica.filter(g => g[base] !== null).map(g => ({ nombre: g.nombre, base: g[base], rechazo: g[rechazo] })), v)}</div>`;
+    const { campos: [base, rechazo], porcentaje, colores } = CAMPOS_VISTA[clave];
+    const grupos = barras[clave].filter(g => g[base] !== null).map(g => ({ nombre: g.nombre, base: g[base], rechazo: g[rechazo] }));
+    const tasa = T.textoTasa(v.tasa, textoPorcentaje(totales[porcentaje]), totales[rechazo], totales[base]);
+    return `<div data-panel-rechazos="${clave}"${clave === vista ? '' : ' hidden'}>
+      <div class="rger-panel-cab">
+        <div><h4>${escapeHtml(v.titulo)}</h4><p class="rger-sub">${escapeHtml(v.sub)}</p></div>
+        <p class="rger-tasa rger-tasa--${colores.rechazo}">${escapeHtml(tasa)}</p>
+      </div>${clave === 'ingreso' && nivel !== 'grupo' ? `
+      <p class="rger-nota">${escapeHtml(T.notaIngreso)}</p>` : ''}
+      ${htmlPares(grupos, v, colores, (g) => T.tipTasa(textoTasa(g.rechazo, g.base)))}
+    </div>`;
   }).join('');
   return `<div class="rger-rechazos-cab">
-      <p class="rger-sub">${escapeHtml(T.rechazosSub)}</p>
       <div class="rger-vistas" role="group" aria-label="${escapeHtml(T.rechazosVista)}">${botones}</div>
       <select class="rger-vistas-lista" aria-label="${escapeHtml(T.rechazosVista)}">${lista}</select>
     </div>${paneles}`;
@@ -95,18 +107,24 @@ function tabla(data, grupos) {
 // `vista`: comparación elegida en «Rechazos por taller» (ingreso | propuesta).
 export function htmlCumplimientoTalleres(data, periodo, { vista = 'ingreso' } = {}) {
   const grupos = gruposDe(data);
-  if (!grupos.length) return `<div class="rger">${htmlSinVales(periodo)}</div>`;
   const t = data.totales;
+  const mostrando = htmlMostrando(data.resumenFiltros, data.periodo, T.resumen(t.asignados, t.valesUnicos));
+  if (!grupos.length) return `<div class="rger">${mostrando}${htmlSinVales(periodo)}</div>`;
+  const nivel = data.nivel || 'grupo';
+  const titulos = T.titulos[nivel](data.sujeto);
+  const barras = nivel === 'semana' ? data.grafica.map(g => ({ ...g, nombre: nombreSemana(g.id) })) : data.grafica;
   // «Sin asignar» no puede entregar: no entra en la gráfica de cumplimiento.
-  const conEntregas = data.grafica.filter(g => g.id !== 0).map(g => ({ nombre: g.nombre, valor: g.cumplimiento }));
+  const conEntregas = barras.filter(g => g.id !== 0).map(g => ({ nombre: g.nombre, valor: g.cumplimiento, detalle: tipCumplimiento(g) }));
+  const estadoSub = nivel === 'semana' ? T.estadoSubSemana : T.estadoSub;
   return `<div class="rger">
-    ${htmlAvisoCorte(data.periodo, T.resumen(t.asignados, t.valesUnicos))}
+    ${htmlAvisoCorte(data.periodo)}
+    ${mostrando}
     ${tarjetas(t)}
     <div class="rger-par-graficas">
-      ${htmlSeccionGrafica(T.estadoTitulo, 'cumpl-estado', `<p class="rger-sub">${escapeHtml(T.estadoSub)}</p>${htmlApiladas(data.grafica, SEGMENTOS, T.total)}`)}
-      ${htmlSeccionGrafica(T.cumplimientoTitulo, 'cumpl-meta', `<p class="rger-sub">${escapeHtml(T.cumplimientoSub(t.meta))}</p>${htmlBarrasMeta(conEntregas, t.meta, T.lineaMeta(t.meta))}`)}
+      ${htmlSeccionGrafica(titulos.estado, 'cumpl-estado', `<p class="rger-sub">${escapeHtml(estadoSub)}</p>${htmlApiladas(barras, SEGMENTOS, T.total)}`)}
+      ${htmlSeccionGrafica(titulos.cumplimiento, 'cumpl-meta', `<p class="rger-sub">${escapeHtml(T.cumplimientoSub(t.meta))}</p>${htmlBarrasMeta(conEntregas, t.meta, T.lineaMeta(t.meta))}`)}
     </div>
-    ${htmlSeccionGrafica(T.rechazosTitulo, 'cumpl-rechazos', graficaRechazos(data.grafica, vista))}
+    ${htmlSeccionGrafica(titulos.rechazos, 'cumpl-rechazos', graficaRechazos({ ingreso: data.ingreso, propuesta: barras }, t, nivel, vista))}
     ${tabla(data, grupos)}
     ${htmlNotas(T.notas)}
   </div>`;

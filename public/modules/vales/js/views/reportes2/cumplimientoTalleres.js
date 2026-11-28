@@ -11,6 +11,7 @@ import { TEXTOS_CUMPLIMIENTO as T } from './textosGerencia.js';
 import { htmlEsqueletoGerencia, conectarGraficas, conectarVerMes, campoFiltro, casillaSinVales } from './gerenciaPiezas.js';
 import { conectarTablaJerarquica } from './tablaJerarquica.js';
 import { htmlCumplimientoTalleres, gruposDe } from './cumplimientoTalleresVista.js';
+import { conectarInteracciones } from './gerenciaInteracciones.js';
 
 const RUTA = 'cumplimiento-talleres';
 let talleresDelFiltro = [];
@@ -78,10 +79,19 @@ function conectarVistaRechazos(raiz) {
   raiz.querySelector('.rger-vistas-lista')?.addEventListener('change', (e) => mostrar(e.target.value));
 }
 
-function render(cont, periodo, data, { verMes }) {
+function render(cont, periodo, data, { verMes, alCambiar, remontarFiltros }) {
   cont.innerHTML = htmlCumplimientoTalleres(data, periodo, { vista: vistaRechazos });
+  const raiz = cont.querySelector('.rger'); // `cont` es temporal: lo que escuche después va en la raíz
   conectarGraficas(cont);
-  conectarVistaRechazos(cont);
+  conectarVistaRechazos(raiz);
+  // El período no se toca; el resultado queda viejo hasta «Generar».
+  conectarInteracciones(raiz, {
+    limpiar: () => {
+      Object.assign(state.reporte2, { cumplTallerId: '', cumplDisenadorIds: [], cumplSinVales: false });
+      remontarFiltros();
+      alCambiar();
+    }
+  });
   conectarTablaJerarquica(cont, gruposDe(data));
   conectarVerMes(cont, periodo, verMes);
 }

@@ -70,6 +70,8 @@ const datos = {
   totales: { ...cifra(), meta: 90, diferenciaMeta: -40 },
   talleres: [{ id: 1, nombre: '<b>Taller</b>', ...cifra(), disenadores: [{ id: 7, nombre: 'Ana "A"', ...cifra({ recibidos: null, rechazosIngreso: null }) }] }],
   sinAsignar: { id: 0, nombre: 'Sin asignar', ...cifra({ cumplimiento: null, promedioAtraso: null }) },
+  nivel: 'grupo', sujeto: null, resumenFiltros: ['Talleres: Todos', 'Diseñadores: <Todos>'],
+  ingreso: [{ id: 1, nombre: '<b>Taller</b>', recibidos: 5, rechazosIngreso: 1 }],
   grafica: [{ id: 1, nombre: '<b>Taller</b>', total: 4, aTiempo: 1, atrasados: 1, pendientesEnTiempo: 1, pendientesAtrasados: 1, cumplimiento: 50, recibidos: 5, rechazosIngreso: 1, conPropuesta: 2, propuestasRechazadas: 0 },
     { id: 0, nombre: 'Sin asignar', total: 1, aTiempo: 0, atrasados: 0, pendientesEnTiempo: 1, pendientesAtrasados: 0, cumplimiento: null, recibidos: null, rechazosIngreso: null, conPropuesta: 0, propuestasRechazadas: 0 }]
 };
@@ -91,7 +93,7 @@ caso('HTML: rechazos al ingreso sin «Sin asignar»; la vista de propuestas usa 
   const panel = (clave) => html.split(`data-panel-rechazos="${clave}"`)[1].split('</ul>')[0];
   assert.ok(!panel('ingreso').includes('Sin asignar'));
   assert.ok(panel('propuesta').includes('Sin asignar'));
-  assert.ok(panel('propuesta').includes('Vales con propuesta entregada 2'));
+  assert.ok(panel('propuesta').includes('Vales con propuesta entregada: 2'));
 });
 
 caso('HTML: período en curso no anuncia corte cerrado', () => {
@@ -119,8 +121,10 @@ const datosVend = {
   periodo: { cerrado: true, etiquetaCorte: 'Datos al 31/10/2026' },
   totales: { ...totalesVend, meta: 90, diferenciaMeta: -13 },
   tiendas: [{ id: 1, nombre: '<i>MTC</i>', ...vendedor({ cumplimiento: 81 }), asesores: [{ id: 5, nombre: 'Asesor "2"', ...vendedor({ cumplimiento: 96 }) }, { id: 6, nombre: 'Asesor 1', ...vendedor() }] }],
+  resumenFiltros: ['Tiendas: Todas', 'Asesores: Todos'],
   grafica: {
-    tiendas: [{ id: 1, nombre: '<i>MTC</i>', creados: 73, urgentes: 19, modificaciones: 18 }],
+    nivel: 'grupo', sujeto: null,
+    items: [{ id: 1, nombre: '<i>MTC</i>', creados: 73, urgentes: 19, modificaciones: 18 }],
     recepcion: { total: 236, aTiempo: 173, atrasados: 52, noRecibidos: 11 }
   }
 };
@@ -147,7 +151,7 @@ caso('R6: la columna a tiempo se colorea con la meta general', () => {
 
 caso('R6: sin recibidos muestra raya y lo dice; sin tiendas es el estado vacío', () => {
   const nada = vendedor({ creados: 0, aTiempo: 0, atrasados: 0, recibidos: 0, urgentes: 0, modificaciones: 0, cumplimiento: null, porcentajeAtrasados: null, porcentajeUrgentes: null, porcentajeModificaciones: null });
-  const html = htmlVendedoresTiendas({ ...datosVend, totales: { ...nada, meta: 90 }, grafica: { tiendas: [], recepcion: { total: 0, aTiempo: 0, atrasados: 0, noRecibidos: 0 } } }, periodo);
+  const html = htmlVendedoresTiendas({ ...datosVend, totales: { ...nada, meta: 90 }, grafica: { nivel: 'grupo', items: [], recepcion: { total: 0, aTiempo: 0, atrasados: 0, noRecibidos: 0 } } }, periodo);
   assert.ok(html.includes('Sin vales recibidos'));
   assert.ok(html.includes('Sin vales creados'));
   assert.ok(html.includes('0 · —'));
@@ -160,6 +164,62 @@ caso('meta: solo un entero de 1 a 100', () => {
   assert.equal(F.leerMeta('1'), 1);
   assert.equal(F.leerMeta('100'), 100);
   for (const malo of ['', '0', '101', '90.5', '-5', '1e2', 'abc', null]) assert.equal(F.leerMeta(malo), null, String(malo));
+});
+
+caso('semana, tasa y cumplimiento para los textos emergentes', () => {
+  assert.equal(F.nombreSemana('2026-09-28'), 'Sem 28/09');
+  assert.equal(F.textoTasa(1, 5), '20%');
+  assert.equal(F.textoTasa(2, 3), '67%');
+  assert.equal(F.textoTasa(1, 400), '<1%');
+  assert.equal(F.textoTasa(0, 0), '—');
+  assert.equal(F.tipCumplimiento({ cumplimiento: 85, aTiempo: 17, atrasados: 3 }), '85% (17 a tiempo de 20 entregados)');
+  assert.equal(F.tipCumplimiento({ cumplimiento: null, aTiempo: 0, atrasados: 0 }), '— (0 a tiempo de 0 entregados)');
+});
+
+const enNivel = (nivel, sujeto, grafica = datos.grafica) => htmlCumplimientoTalleres({ ...datos, nivel, sujeto, grafica }, periodo);
+
+caso('R5: títulos por nivel, nota de ingreso y semanas rotuladas', () => {
+  const grupo = enNivel('grupo', null);
+  for (const t of ['Estado de vales por taller', '% Cumplimiento por taller', 'Rechazos por taller']) assert.ok(grupo.includes(t), t);
+  assert.ok(!grupo.includes('rger-nota'));
+  const persona = enNivel('persona', 'Taller <A>');
+  for (const t of ['Estado de vales por diseñador', '% Cumplimiento por diseñador', 'Rechazos por diseñador · Taller &lt;A&gt;']) assert.ok(persona.includes(t), t);
+  assert.ok(persona.includes('rger-nota'));
+  const semana = enNivel('semana', 'Ana', [{ ...datos.grafica[0], id: '2026-09-28', nombre: null }]);
+  for (const t of ['Evolución semanal — Ana', '% Cumplimiento semanal', 'Semanal · Ana', 'Sem 28/09', 'rger-nota']) assert.ok(semana.includes(t), t);
+});
+
+caso('R5: cada vista de rechazos con su título, su tasa y sus colores', () => {
+  const html = htmlCumplimientoTalleres({ ...datos, totales: { ...datos.totales, porcentajePropuestasRechazadas: 0, propuestasRechazadas: 0, conPropuesta: 2 } }, periodo);
+  const panel = (clave) => html.split(`data-panel-rechazos="${clave}"`)[1].split('</ul>')[0];
+  assert.ok(panel('ingreso').includes('Tasa de rechazo al ingreso: &lt;1% (1 de 5)'));
+  assert.ok(panel('ingreso').includes('rger-color--base') && panel('ingreso').includes('rger-color--ambar'));
+  assert.ok(panel('propuesta').includes('Tasa de propuestas rechazadas: 0% (0 de 2)'));
+  assert.ok(panel('propuesta').includes('rger-color--verde') && panel('propuesta').includes('rger-color--rojo'));
+  for (const clave of ['ingreso', 'propuesta']) assert.ok(panel(clave).includes('<h4'), clave);
+});
+
+caso('interacciones: emergentes sin title, leyendas como botones, «Mostrando» y «Limpiar filtros»', () => {
+  const html = htmlCumplimientoTalleres(datos, periodo);
+  assert.ok(html.includes('data-tip="&lt;b&gt;Taller&lt;/b&gt;\nEntregados a tiempo: 1\nEntregados atrasados: 1\nPendientes en tiempo: 1\nPendientes atrasados: 1"'));
+  assert.ok(html.includes('50% (1 a tiempo de 2 entregados)'));
+  assert.ok(html.includes('Tasa: 20%'));
+  assert.ok(!/<li[^>]*\stitle=/.test(html));
+  assert.ok(/<button type="button" data-serie="verde" aria-pressed="true"/.test(html));
+  assert.ok(html.includes('Mostrando:') && html.includes('Diseñadores: &lt;Todos&gt;') && html.includes('4 asignaciones · 3 vales únicos'));
+  assert.ok(html.includes('data-limpiar') && html.includes('Limpiar filtros'));
+  const vacio = htmlCumplimientoTalleres({ ...datos, talleres: [], sinAsignar: null, grafica: [] }, periodo);
+  assert.ok(vacio.includes('data-limpiar'));
+});
+
+caso('R6: título del volumen por nivel y línea «Mostrando»', () => {
+  const con = (nivel, sujeto, items) => htmlVendedoresTiendas({ ...datosVend, grafica: { ...datosVend.grafica, nivel, sujeto, items } }, periodo);
+  assert.ok(con('grupo', null, datosVend.grafica.items).includes('Volumen comercial por tienda'));
+  assert.ok(con('persona', 'MTC', datosVend.grafica.items).includes('Asesores — MTC'));
+  const semana = con('semana', 'Ana', [{ id: '2026-10-05', creados: 2, urgentes: 0, modificaciones: 1 }]);
+  assert.ok(semana.includes('Evolución semanal — Ana') && semana.includes('Sem 05/10'));
+  assert.ok(semana.includes('Mostrando:') && semana.includes('Tiendas: Todas') && semana.includes('data-limpiar'));
+  assert.ok(semana.includes('data-tip="Sem 05/10\nCreados: 2\nUrgentes: 0\nModificaciones: 1"'));
 });
 
 console.log(`${casos} casos correctos`);
