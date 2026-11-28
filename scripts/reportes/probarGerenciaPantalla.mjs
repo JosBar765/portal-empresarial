@@ -88,12 +88,12 @@ caso('HTML: ocho tarjetas, texto del servidor escapado, corte y total', () => {
   assert.ok(!/\son[a-z]+=/i.test(html));
 });
 
-caso('HTML: rechazos al ingreso sin «Sin asignar»; la vista de propuestas usa su base', () => {
-  const html = htmlCumplimientoTalleres(datos, periodo);
-  const panel = (clave) => html.split(`data-panel-rechazos="${clave}"`)[1].split('</ul>')[0];
-  assert.ok(!panel('ingreso').includes('Sin asignar'));
-  assert.ok(panel('propuesta').includes('Sin asignar'));
-  assert.ok(panel('propuesta').includes('Vales con propuesta entregada: 2'));
+caso('HTML: la comparación al ingreso está oculta; la de propuestas usa su base y no hay selector', () => {
+  const html = htmlCumplimientoTalleres(datos, periodo, { vista: 'ingreso' });
+  assert.ok(!html.includes('data-panel-rechazos="ingreso"') && !html.includes('data-vista-rechazos'));
+  assert.ok(html.includes('data-panel-rechazos="propuesta">'));
+  const panel = html.split('data-panel-rechazos="propuesta"')[1].split('</ul>')[0];
+  assert.ok(panel.includes('Sin asignar') && panel.includes('Vales con propuesta entregada: 2'));
 });
 
 caso('HTML: período en curso no anuncia corte cerrado', () => {
@@ -181,32 +181,28 @@ const enNivel = (nivel, sujeto, grafica = datos.grafica, extra = {}) => htmlCump
 caso('R5: títulos por nivel, nota de ingreso y semanas rotuladas', () => {
   const grupo = enNivel('grupo', null);
   for (const t of ['Estado de vales por taller', '% Cumplimiento por taller', 'Rechazos por taller']) assert.ok(grupo.includes(t), t);
-  assert.ok(!grupo.includes('rger-nota'));
   const persona = enNivel('persona', 'Taller <A>');
   for (const t of ['Estado de vales por diseñador', '% Cumplimiento por diseñador', 'Rechazos por diseñador · Taller &lt;A&gt;']) assert.ok(persona.includes(t), t);
-  assert.ok(persona.includes('rger-nota'));
   const lunes = { ...datos.grafica[0], id: '2026-09-28', nombre: null };
   const semana = enNivel('semana', 'Ana', [lunes], { ingreso: [lunes], disenadorIds: [7] });
-  assert.ok(semana.includes('cifras semanales de todo el taller') && semana.includes('Ingreso: de todo el taller'));
+  assert.ok(semana.includes('Ingreso: de todo el taller'));
   assert.ok(enNivel('persona', null).includes('Rechazos por diseñador<'));
-  for (const t of ['Evolución semanal — Ana', '% Cumplimiento semanal', 'Semanal · Ana', 'Sem 28/09', 'rger-nota']) assert.ok(semana.includes(t), t);
+  for (const t of ['Evolución semanal — Ana', '% Cumplimiento semanal', 'Semanal · Ana', 'Sem 28/09']) assert.ok(semana.includes(t), t);
 });
 
-caso('R5: cada vista de rechazos con su título, su tasa y sus colores', () => {
+caso('R5: la vista de rechazos con su título, su tasa y sus colores', () => {
   const html = htmlCumplimientoTalleres({ ...datos, totales: { ...datos.totales, porcentajePropuestasRechazadas: 0, propuestasRechazadas: 0, conPropuesta: 2 } }, periodo);
   const panel = (clave) => html.split(`data-panel-rechazos="${clave}"`)[1].split('</ul>')[0];
-  assert.ok(panel('ingreso').includes('Tasa de rechazo al ingreso: &lt;1% (1 de 5)'));
-  assert.ok(panel('ingreso').includes('rger-color--base') && panel('ingreso').includes('rger-color--ambar'));
   assert.ok(panel('propuesta').includes('Tasa de propuestas rechazadas: 0% (0 de 2)'));
   assert.ok(panel('propuesta').includes('rger-color--verde') && panel('propuesta').includes('rger-color--rojo'));
-  for (const clave of ['ingreso', 'propuesta']) assert.ok(panel(clave).includes('<h4'), clave);
+  assert.ok(panel('propuesta').includes('<h4'));
 });
 
 caso('interacciones: emergentes sin title, leyendas como botones, «Mostrando» y «Limpiar filtros»', () => {
   const html = htmlCumplimientoTalleres(datos, periodo);
   assert.ok(html.includes('data-tip="&lt;b&gt;Taller&lt;/b&gt;\nEntregados a tiempo: 1\nEntregados atrasados: 1\nPendientes en tiempo: 1\nPendientes atrasados: 1"'));
   assert.ok(html.includes('50% (1 a tiempo de 2 entregados)'));
-  assert.ok(html.includes('Tasa: 20%'));
+  assert.ok(html.includes('Tasa: 0%'));
   assert.ok(!/<li[^>]*\stitle=/.test(html));
   assert.ok(/<button type="button" data-serie="verde" aria-pressed="true"/.test(html));
   assert.ok(html.includes('Mostrando:') && html.includes('Diseñadores: &lt;Todos&gt;') && html.includes('4 asignaciones · 3 vales únicos'));

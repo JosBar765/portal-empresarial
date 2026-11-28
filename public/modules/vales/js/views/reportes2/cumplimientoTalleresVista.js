@@ -32,16 +32,20 @@ function tarjetas(t, conDisenador) {
   ]);
 }
 
+// La comparación de rechazos al ingreso está oculta por decisión del dueño; para mostrarla, agregar 'ingreso' aquí.
+const VISTAS_VISIBLES = ['propuesta'];
+
 // `barras`: por vista (el ingreso no se puede medir por diseñador y va siempre por taller).
 function graficaRechazos(barras, totales, nota, vista) {
-  const opciones = Object.entries(T.vistas);
-  const botones = opciones.map(([clave, v]) => `<button type="button" data-vista-rechazos="${clave}" aria-pressed="${clave === vista}">${escapeHtml(v.titulo)}</button>`).join('');
-  const lista = opciones.map(([clave, v]) => `<option value="${clave}"${clave === vista ? ' selected' : ''}>${escapeHtml(v.titulo)}</option>`).join('');
+  const opciones = Object.entries(T.vistas).filter(([clave]) => VISTAS_VISIBLES.includes(clave));
+  const activa = VISTAS_VISIBLES.includes(vista) ? vista : VISTAS_VISIBLES[0];
+  const botones = opciones.map(([clave, v]) => `<button type="button" data-vista-rechazos="${clave}" aria-pressed="${clave === activa}">${escapeHtml(v.titulo)}</button>`).join('');
+  const lista = opciones.map(([clave, v]) => `<option value="${clave}"${clave === activa ? ' selected' : ''}>${escapeHtml(v.titulo)}</option>`).join('');
   const paneles = opciones.map(([clave, v]) => {
     const { campos: [base, rechazo], porcentaje, colores } = CAMPOS_VISTA[clave];
     const grupos = barras[clave].filter(g => g[base] !== null).map(g => ({ nombre: g.nombre, base: g[base], rechazo: g[rechazo] }));
     const tasa = T.textoTasa(v.tasa, textoPorcentaje(totales[porcentaje]), totales[rechazo], totales[base]);
-    return `<div data-panel-rechazos="${clave}"${clave === vista ? '' : ' hidden'}>
+    return `<div data-panel-rechazos="${clave}"${clave === activa ? '' : ' hidden'}>
       <div class="rger-panel-cab">
         <div><h4>${escapeHtml(v.titulo)}</h4><p class="rger-sub">${escapeHtml(v.sub)}</p></div>
         <p class="rger-tasa rger-tasa--${colores.rechazo}">${escapeHtml(tasa)}</p>
@@ -50,10 +54,12 @@ function graficaRechazos(barras, totales, nota, vista) {
       ${htmlPares(grupos, v, colores, (g) => T.tipTasa(textoTasa(g.rechazo, g.base)))}
     </div>`;
   }).join('');
-  return `<div class="rger-rechazos-cab">
+  // Con una sola comparación no hay nada que elegir.
+  const selector = opciones.length < 2 ? '' : `<div class="rger-rechazos-cab">
       <div class="rger-vistas" role="group" aria-label="${escapeHtml(T.rechazosVista)}">${botones}</div>
       <select class="rger-vistas-lista" aria-label="${escapeHtml(T.rechazosVista)}">${lista}</select>
-    </div>${paneles}`;
+    </div>`;
+  return `${selector}${paneles}`;
 }
 
 // Los grupos de la tabla: los talleres y, al final, «Sin asignar» (sin personas).
