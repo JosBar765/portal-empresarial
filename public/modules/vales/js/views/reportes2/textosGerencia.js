@@ -17,6 +17,10 @@ export const TEXTOS_GERENCIA = {
   vacioTexto: 'Cambia el período o los filtros para ver otros vales.',
   verMes: 'Ver el mes completo',
   cargando: 'Cargando el reporte…',
+  mostrando: 'Mostrando:',
+  limpiarFiltros: 'Limpiar filtros',
+  semana: (diaMes) => `Sem ${diaMes}`,
+  tipCumplimiento: (pct, aTiempo, entregados) => `${pct} (${aTiempo} a tiempo de ${plural(entregados, 'entregado', 'entregados')})`,
   notasTitulo: 'Cómo funciona este reporte'
 };
 
@@ -66,23 +70,35 @@ export const TEXTOS_CUMPLIMIENTO = {
   rechazos: 'Rechazos (ingreso / propuesta)',
   rechazosDetalle: (ingreso, propuesta) => `Vales: ${ingreso} ingreso · ${propuesta} propuesta`,
 
-  estadoTitulo: 'Estado de vales por taller',
+  // Títulos según el nivel de las gráficas: por taller, por diseñador (un taller) o por semana (un diseñador).
+  titulos: {
+    grupo: () => ({ estado: 'Estado de vales por taller', cumplimiento: '% Cumplimiento por taller', rechazos: 'Rechazos por taller' }),
+    persona: (taller) => ({ estado: 'Estado de vales por diseñador', cumplimiento: '% Cumplimiento por diseñador', rechazos: `Rechazos por diseñador · ${taller}` }),
+    semana: (nombre) => ({ estado: `Evolución semanal — ${nombre}`, cumplimiento: '% Cumplimiento semanal', rechazos: `Rechazos · Semanal · ${nombre}` })
+  },
   estadoSub: 'A tiempo, atrasados y pendientes',
+  estadoSubSemana: 'A tiempo, atrasados y pendientes por semana de entrega',
   segmentos: {
     aTiempo: 'Entregados a tiempo', atrasados: 'Entregados atrasados',
     pendientesEnTiempo: 'Pendientes en tiempo', pendientesAtrasados: 'Pendientes atrasados'
   },
   total: (n) => `Total: ${n}`,
-  cumplimientoTitulo: '% Cumplimiento por taller',
   cumplimientoSub: (meta) => `Entregas a tiempo sobre entregados · Meta ${meta}%`,
   lineaMeta: (meta) => `Línea de meta: ${meta}%`,
-  rechazosTitulo: 'Rechazos por taller',
-  rechazosSub: 'Cada vale cuenta una sola vez, aunque se rechace varias veces',
   rechazosVista: 'Comparación de rechazos',
   vistas: {
-    ingreso: { boton: 'Recibidos vs. rechazados al ingreso', base: 'Vales recibidos', rechazo: 'Rechazados al ingreso', corto: 'Rechazados' },
-    propuesta: { boton: 'Con propuesta vs. propuestas rechazadas', base: 'Vales con propuesta entregada', rechazo: 'Propuestas rechazadas', corto: 'Rechazadas' }
+    ingreso: {
+      titulo: 'Recibidos vs. rechazados al ingreso', sub: 'Vales que recibió el taller; cada vale cuenta una vez aunque se rechace varias veces',
+      tasa: 'Tasa de rechazo al ingreso', base: 'Vales recibidos', rechazo: 'Rechazados al ingreso', corto: 'Rechazados'
+    },
+    propuesta: {
+      titulo: 'Con propuesta vs. propuestas rechazadas', sub: 'Rechazos del asesor que el taller aceptó; cada vale cuenta una vez aunque se rechace varias veces',
+      tasa: 'Tasa de propuestas rechazadas', base: 'Vales con propuesta entregada', rechazo: 'Propuestas rechazadas', corto: 'Rechazadas'
+    }
   },
+  textoTasa: (rotulo, pct, n, total) => `${rotulo}: ${pct} (${n} de ${total})`,
+  tipTasa: (pct) => `Tasa: ${pct}`,
+  notaIngreso: 'El rechazo al ingreso ocurre antes de asignar diseñador: esta vista se muestra por taller.',
 
   tablaTitulo: 'Talleres de diseño y diseñadores',
   tablaSub: 'Presiona un taller para plegar o desplegar sus diseñadores',
@@ -140,7 +156,11 @@ export const TEXTOS_VENDEDORES = {
   deCreados: (pct) => `${pct} de los creados`,
   sinCreados: 'Sin vales creados',
 
-  volumenTitulo: 'Volumen comercial por tienda',
+  volumenTitulos: {
+    grupo: () => 'Volumen comercial por tienda',
+    persona: (tienda) => `Asesores — ${tienda}`,
+    semana: (nombre) => `Evolución semanal — ${nombre}`
+  },
   volumenSub: 'Vales creados, urgentes y modificaciones',
   series: { creados: 'Creados', urgentes: 'Urgentes', modificaciones: 'Modificaciones' },
   recepcionTitulo: 'Cumplimiento de recepción',

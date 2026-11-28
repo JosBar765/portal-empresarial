@@ -24,6 +24,14 @@ export function nivelCumplimiento(porcentaje, meta) {
   return porcentaje >= AMBAR_DESDE ? 'ambar' : 'rojo';
 }
 
+export const nombreSemana = (lunes) => T.semana(`${lunes.slice(8, 10)}/${lunes.slice(5, 7)}`);
+
+export const textoTasa = (parte, total) => textoPorcentaje(total ? (parte / total) * 100 : null);
+
+export function tipCumplimiento({ cumplimiento, aTiempo, atrasados }) {
+  return T.tipCumplimiento(textoPorcentaje(cumplimiento), aTiempo, aTiempo + atrasados);
+}
+
 // Meta escrita por la persona: entero de 1 a 100, o null.
 export function leerMeta(texto) {
   const limpio = String(texto ?? '').trim();
