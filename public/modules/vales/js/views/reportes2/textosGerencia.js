@@ -64,11 +64,11 @@ export const TEXTOS_CUMPLIMIENTO = {
   sinEntregados: 'Sin vales entregados',
   cumplimiento: '% Cumplimiento',
   meta: (meta, diferencia) => `Meta ${meta}%${diferencia ? ` · ${diferencia}` : ''}`,
-  promedio: 'Promedio de atraso',
-  promedioDetalle: 'En entregas atrasadas',
-  rechazos: 'Rechazos (ingreso / propuesta)',
-  rechazosDetalle: (ingreso, propuesta) => `Vales: ${ingreso} ingreso · ${propuesta} propuesta`,
-  ingresoDeTaller: 'Ingreso: de todo el taller',
+  promedio: 'Atraso promedio',
+  promedioDetalle: 'En atrasadas',
+  rechazos: 'Rechazos',
+  rechazosDetalle: (ingreso, propuesta) => `Ingreso ${ingreso} · Propuesta ${propuesta}`,
+  ingresoDeTaller: 'Ingreso del taller',
 
   // Títulos según el nivel de las gráficas: por taller, por diseñador (un taller) o por semana (un diseñador).
   titulos: {

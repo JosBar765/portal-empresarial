@@ -185,7 +185,7 @@ caso('R5: títulos por nivel, nota de ingreso y semanas rotuladas', () => {
   for (const t of ['Estado de vales por diseñador', '% Cumplimiento por diseñador', 'Rechazos por diseñador · Taller &lt;A&gt;']) assert.ok(persona.includes(t), t);
   const lunes = { ...datos.grafica[0], id: '2026-09-28', nombre: null };
   const semana = enNivel('semana', 'Ana', [lunes], { ingreso: [lunes], disenadorIds: [7] });
-  assert.ok(semana.includes('Ingreso: de todo el taller'));
+  assert.ok(semana.includes('Ingreso del taller'));
   assert.ok(enNivel('persona', null).includes('Rechazos por diseñador<'));
   for (const t of ['Evolución semanal — Ana', '% Cumplimiento semanal', 'Semanal · Ana', 'Sem 28/09']) assert.ok(semana.includes(t), t);
 });
