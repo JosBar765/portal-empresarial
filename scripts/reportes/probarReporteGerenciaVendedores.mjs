@@ -12,7 +12,7 @@ const vale = (id, tiendaId, asesorId, extra = {}) => ({ id, tiendaId, asesorId, 
 const llego = (dia) => ({ llegoAlAsesorEn: `2026-10-${dia} 23:00:00` });
 const nombresTienda = new Map([[1, 'Zona 10'], [2, 'Antigua']]);
 const nombresPersona = new Map([[7, 'Beto'], [8, 'Ana'], [9, 'Carla'], [10, 'Dora']]);
-const construir = (vales, extra = {}) => V.construirReporteVendedores({ vales, meta: 90, nombresTienda, nombresPersona, ...extra });
+const construir = (vales, extra = {}) => V.construirReporteVendedores({ vales, meta: 90, periodo: { desde: '2026-10-01', hasta: '2026-10-31' }, nombresTienda, nombresPersona, ...extra });
 
 const VALES = [
   vale(1, 1, 7, llego('10')),                                  // el mismo día de entrega: a tiempo
@@ -99,11 +99,37 @@ caso('personal sin vales: respeta filtros y no duplica', () => {
 
 caso('gráficas: por tienda y recepción global', () => {
   const r = construir(VALES);
-  assert.deepEqual(r.grafica.tiendas, [
+  assert.deepEqual([r.grafica.nivel, r.grafica.sujeto], ['grupo', null]);
+  assert.deepEqual(r.grafica.items, [
     { id: 2, nombre: 'Antigua', creados: 2, urgentes: 1, modificaciones: 1 },
     { id: 1, nombre: 'Zona 10', creados: 3, urgentes: 1, modificaciones: 1 }
   ]);
   assert.deepEqual(r.grafica.recepcion, { total: 5, aTiempo: 2, atrasados: 1, noRecibidos: 2 });
+});
+
+const PLANTILLA = [
+  { id: 7, nombre: 'Beto', tiendaId: 1 }, { id: 8, nombre: 'Ana', tiendaId: 1 }, { id: 10, nombre: 'Dora', tiendaId: 1 },
+  { id: 9, nombre: 'Carla', tiendaId: 2 }
+];
+const barras = (items) => items.map(i => [i.nombre, i.creados, i.urgentes, i.modificaciones]);
+
+caso('una sola tienda: gráfica por asesor, todos, que suma las tarjetas; la tabla no cambia', () => {
+  const r = construir(VALES, { tiendaSel: new Set([1]), plantilla: PLANTILLA });
+  assert.deepEqual([r.grafica.nivel, r.grafica.sujeto], ['persona', 'Zona 10']);
+  assert.deepEqual(barras(r.grafica.items), [['Ana', 1, 0, 1], ['Beto', 2, 1, 0], ['Dora', 0, 0, 0]]);
+  assert.deepEqual(r.tiendas[0].asesores.map(a => a.id), [8, 7]);
+  for (const clave of ['creados', 'urgentes', 'modificaciones']) assert.equal(sumar(r.grafica.items, clave), r.totales[clave], clave);
+  const elegidos = construir(VALES, { tiendaSel: new Set([1]), asesorSel: new Set([7, 10]), plantilla: PLANTILLA });
+  assert.deepEqual(elegidos.grafica.items.map(i => i.nombre), ['Beto', 'Dora']);
+});
+
+caso('un solo asesor: evolución semanal que suma las tarjetas y cruza de mes', () => {
+  const vales = [...VALES, vale(6, 1, 7, { fechaEntrega: '2026-10-01', urgente: true })];
+  const r = construir(vales, { asesorSel: new Set([7]), periodo: { desde: '2026-10-01', hasta: '2026-10-14' } });
+  assert.deepEqual([r.grafica.nivel, r.grafica.sujeto], ['semana', 'Beto']);
+  assert.deepEqual(r.grafica.items.map(i => [i.id, i.creados, i.urgentes]), [['2026-09-28', 1, 1], ['2026-10-05', 3, 2], ['2026-10-12', 0, 0]]);
+  for (const clave of ['creados', 'urgentes', 'modificaciones']) assert.equal(sumar(r.grafica.items, clave), r.totales[clave], clave);
+  assert.equal(r.grafica.recepcion.total, r.totales.creados);
 });
 
 console.log(`OK: ${casos} casos`);

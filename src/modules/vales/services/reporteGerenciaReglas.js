@@ -11,6 +11,22 @@ const fechaDe = (valor) => String(valor || '').slice(0, 10);
 // Atraso por día calendario: solo cuentan las fechas, nunca la hora.
 const diasEntre = (desde, hasta) => Math.max(0, Math.round((Date.parse(`${fechaDe(hasta)}T00:00:00Z`) - Date.parse(`${fechaDe(desde)}T00:00:00Z`)) / 864e5));
 
+const sumarDias = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+const lunesDe = (valor) => sumarDias(fechaDe(valor), -((new Date(`${fechaDe(valor)}T00:00:00Z`).getUTCDay() + 6) % 7));
+
+// Lunes de cada semana que toca el período, en orden (también las semanas sin vales).
+function semanasDelPeriodo({ desde, hasta }) {
+  const semanas = [];
+  for (let lunes = lunesDe(desde); lunes <= fechaDe(hasta); lunes = sumarDias(lunes, 7)) semanas.push(lunes);
+  return semanas;
+}
+
+// Una sola persona elegida: sus semanas; un solo taller o tienda: sus personas; si no, por grupo.
+function nivelGrafica(gruposSel, personasSel) {
+  if (personasSel.size === 1) return 'semana';
+  return gruposSel?.size === 1 ? 'persona' : 'grupo';
+}
+
 // Entero; entre 0 y 1 conserva decimales para que la pantalla pueda mostrar «<1%».
 function porcentaje(parte, total) {
   if (!total) return null;
@@ -46,4 +62,4 @@ function validarMeta(valor) {
 // Un valor ausente o dañado en la base no deja el reporte sin meta.
 const metaGuardada = (valor) => (enRango(Number(valor)) ? Number(valor) : META_POR_DEFECTO);
 
-module.exports = { META_POR_DEFECTO, CLAVE_META, fechaDe, diasEntre, porcentaje, cumplimiento, errorDeAcceso, corteDe, validarMeta, metaGuardada };
+module.exports = { META_POR_DEFECTO, CLAVE_META, fechaDe, diasEntre, lunesDe, semanasDelPeriodo, nivelGrafica, porcentaje, cumplimiento, errorDeAcceso, corteDe, validarMeta, metaGuardada };

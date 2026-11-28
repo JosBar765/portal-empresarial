@@ -14,7 +14,7 @@ const vale = (id, fechaEntrega, filas, extra = {}) => ({ id, fechaEntrega, filas
 const entregado = (dia, llego = dia) => ({ entregadoTallerEn: `2026-10-${dia} 10:00:00`, llegoAlAsesorEn: `2026-10-${llego} 10:00:00` });
 const nombresTaller = new Map([[1, 'Diseño'], [2, 'Protextil']]);
 const nombresPersona = new Map([[7, 'Ana'], [8, 'Beto'], [9, 'Carla']]);
-const construir = (vales, extra = {}) => T.construirReporteTalleres({ vales, corte: '2026-10-31', meta: 90, nombresTaller, nombresPersona, ...extra });
+const construir = (vales, extra = {}) => T.construirReporteTalleres({ vales, corte: '2026-10-31', meta: 90, periodo: { desde: '2026-10-01', hasta: '2026-10-31' }, nombresTaller, nombresPersona, ...extra });
 
 const VALES = [
   vale(1, '2026-10-10', [fila(1, 7, { rechazosIngreso: 3 })], entregado('09')), // a tiempo
@@ -193,6 +193,53 @@ caso('meta: entero de 1 a 100', () => {
   assert.equal(R.metaGuardada(null), 90);
   assert.equal(R.metaGuardada('xx'), 90);
   assert.equal(R.metaGuardada('85'), 85);
+});
+
+const OCTUBRE = { desde: '2026-10-01', hasta: '2026-10-31' };
+const suma = (items, clave) => items.reduce((s, i) => s + i[clave], 0);
+const CLAVES_BARRA = [['total', 'asignados'], ['aTiempo', 'aTiempo'], ['atrasados', 'atrasados'], ['conPropuesta', 'conPropuesta'], ['propuestasRechazadas', 'propuestasRechazadas']];
+
+caso('semanas: de lunes a domingo, cubren el período aunque crucen mes o año', () => {
+  assert.equal(R.lunesDe('2026-11-01'), '2026-10-26');
+  assert.equal(R.lunesDe('2027-01-01'), '2026-12-28');
+  assert.equal(R.lunesDe('2026-10-05 23:00:00'), '2026-10-05');
+  assert.deepEqual(R.semanasDelPeriodo(OCTUBRE), ['2026-09-28', '2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26']);
+  assert.deepEqual(R.semanasDelPeriodo({ desde: '2026-10-10', hasta: '2026-10-10' }), ['2026-10-05']);
+});
+
+caso('nivel de las gráficas: una persona manda sobre un solo grupo', () => {
+  assert.equal(R.nivelGrafica(null, new Set()), 'grupo');
+  assert.equal(R.nivelGrafica(new Set([1, 2]), new Set([7, 8])), 'grupo');
+  assert.equal(R.nivelGrafica(new Set([1]), new Set()), 'persona');
+  assert.equal(R.nivelGrafica(new Set([1]), new Set([7, 8])), 'persona');
+  assert.equal(R.nivelGrafica(null, new Set([7])), 'semana');
+});
+
+caso('sin acotar: gráficas por taller y rechazos al ingreso por taller', () => {
+  const r = construir(VALES);
+  assert.deepEqual([r.nivel, r.sujeto], ['grupo', null]);
+  assert.deepEqual(r.ingreso.map(g => g.id), [1, 2]);
+});
+
+caso('un solo taller: gráficas por diseñador (con Sin asignar) que suman las tarjetas', () => {
+  const r = construir(VALES, { tallerSel: new Set([1]) });
+  assert.deepEqual([r.nivel, r.sujeto], ['persona', 'Diseño']);
+  assert.deepEqual(r.grafica.map(g => g.nombre), ['Ana', 'Beto', 'Sin asignar']);
+  for (const [barra, total] of CLAVES_BARRA) assert.equal(suma(r.grafica, barra), r.totales[total], barra);
+  assert.deepEqual(r.ingreso.map(g => [g.id, g.recibidos, g.rechazosIngreso]), [[1, 4, 1]]);
+});
+
+caso('un solo diseñador: evolución semanal que suma las tarjetas; ingreso sigue por taller', () => {
+  const r = construir(VALES, { disSel: new Set([7]), periodo: OCTUBRE });
+  assert.deepEqual([r.nivel, r.sujeto], ['semana', 'Ana']);
+  assert.deepEqual(r.grafica.map(g => g.id), ['2026-09-28', '2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26']);
+  assert.deepEqual(r.grafica.map(g => g.total), [0, 2, 0, 0, 0]);
+  assert.equal(r.grafica[1].cumplimiento, 50);
+  assert.equal(r.grafica[0].cumplimiento, null);
+  for (const [barra, total] of CLAVES_BARRA) assert.equal(suma(r.grafica, barra), r.totales[total], barra);
+  assert.deepEqual(r.ingreso.map(g => [g.id, g.recibidos]), [[1, 4]]);
+  const carla = construir(VALES, { disSel: new Set([9]), periodo: OCTUBRE });
+  for (const [barra, total] of CLAVES_BARRA) assert.equal(suma(carla.grafica, barra), carla.totales[total], barra);
 });
 
 console.log(`Reporte de talleres y meta: ${casos} casos correctos.`);

@@ -1,6 +1,6 @@
 // src/modules/vales/services/reporteGerenciaVendedores.js
 // Reglas puras del reporte 6: la unidad es el vale, bajo la tienda del vale y quien lo creó. «Recibido» = llegó al asesor.
-const { diasEntre, porcentaje, cumplimiento } = require('./reporteGerenciaReglas');
+const { diasEntre, lunesDe, semanasDelPeriodo, nivelGrafica, porcentaje, cumplimiento } = require('./reporteGerenciaReglas');
 
 const nuevaCuenta = () => ({ creados: 0, aTiempo: 0, atrasados: 0, noRecibidos: 0, urgentes: 0, modificaciones: 0 });
 
@@ -30,9 +30,11 @@ const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.id - b.i
 // `vales`: [{ id, tiendaId, asesorId, fechaEntrega, llegoAlAsesorEn, urgente, esMod }] (reconstruidos al corte, solo autorizados).
 // `tiendaSel`: null = todas; un Set (aunque vacío) acota. `asesorSel`: Set de asesores (vacío = todos).
 // `personal`: [{ id, tiendaId }] solo si se pide mostrar a quien no tiene vales.
-function construirReporteVendedores({ vales, meta, tiendaSel = null, asesorSel = new Set(), personal = [], nombresTienda, nombresPersona }) {
+// `plantilla`: [{ id, nombre, tiendaId }] asesores del filtro; la gráfica de una tienda los muestra todos. `periodo`: { desde, hasta }.
+function construirReporteVendedores({ vales, meta, tiendaSel = null, asesorSel = new Set(), personal = [], plantilla = [], periodo, nombresTienda, nombresPersona }) {
   const tiendas = new Map();
   const total = nuevaCuenta();
+  const contados = [];
   const enTienda = (id) => !tiendaSel || tiendaSel.has(id);
   const elegido = (id) => !asesorSel.size || asesorSel.has(id);
   const tienda = (id) => {
@@ -48,6 +50,7 @@ function construirReporteVendedores({ vales, meta, tiendaSel = null, asesorSel =
     if (!enTienda(vale.tiendaId) || !elegido(vale.asesorId)) continue;
     const t = tienda(vale.tiendaId);
     for (const cuenta of [total, t.cuenta, asesor(t, vale.asesorId)]) sumar(cuenta, vale);
+    contados.push(vale);
   }
   for (const p of personal) {
     if (p.tiendaId && enTienda(p.tiendaId) && elegido(p.id)) asesor(tienda(p.tiendaId), p.id);
@@ -59,11 +62,34 @@ function construirReporteVendedores({ vales, meta, tiendaSel = null, asesorSel =
   })).sort(porNombre);
   const totales = cifras(total, meta);
 
+  const barra = (id, nombre, c) => ({ id, nombre, creados: c.creados, urgentes: c.urgentes, modificaciones: c.modificaciones });
+  const nivel = nivelGrafica(tiendaSel, asesorSel);
+  let sujeto = null;
+  let items = lista.map(t => barra(t.id, t.nombre, t));
+  if (nivel === 'persona') {
+    const [id] = tiendaSel;
+    sujeto = nombresTienda.get(id) || `Tienda ${id}`;
+    const todos = new Map(plantilla.filter(p => p.tiendaId === id && elegido(p.id))
+      .map(p => [p.id, barra(p.id, nombresPersona.get(p.id) || p.nombre, nuevaCuenta())]));
+    lista.forEach(t => t.asesores.forEach(a => todos.set(a.id, barra(a.id, a.nombre, a))));
+    items = [...todos.values()].sort(porNombre);
+  } else if (nivel === 'semana') {
+    const [id] = asesorSel;
+    sujeto = nombresPersona.get(id) || `#${id}`;
+    items = semanasDelPeriodo(periodo).map(lunes => {
+      const cuenta = nuevaCuenta();
+      contados.filter(v => lunesDe(v.fechaEntrega) === lunes).forEach(v => sumar(cuenta, v));
+      return barra(lunes, null, cuenta);
+    });
+  }
+
   return {
     totales: { ...totales, meta, diferenciaMeta: totales.cumplimiento === null ? null : Math.round(totales.cumplimiento - meta) },
     tiendas: lista,
     grafica: {
-      tiendas: lista.map(t => ({ id: t.id, nombre: t.nombre, creados: t.creados, urgentes: t.urgentes, modificaciones: t.modificaciones })),
+      nivel,
+      sujeto,
+      items,
       recepcion: { total: totales.creados, aTiempo: totales.aTiempo, atrasados: totales.atrasados, noRecibidos: totales.noRecibidos }
     }
   };

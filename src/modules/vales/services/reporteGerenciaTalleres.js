@@ -1,7 +1,7 @@
 // src/modules/vales/services/reporteGerenciaTalleres.js
 // Reglas puras del reporte 5: la unidad es el vale en un taller. Un taller suma los vales con diseñador; los que no lo
 // tienen van a «Sin asignar»; recibidos y rechazos se quedan siempre en su taller, aun con filtro de diseñador.
-const { fechaDe, diasEntre, porcentaje, cumplimiento } = require('./reporteGerenciaReglas');
+const { fechaDe, diasEntre, lunesDe, semanasDelPeriodo, nivelGrafica, porcentaje, cumplimiento } = require('./reporteGerenciaReglas');
 
 const SIN_ASIGNAR = { id: 0, nombre: 'Sin asignar' };
 
@@ -50,10 +50,11 @@ const barra = (g) => ({
 
 const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.id - b.id;
 
+// Cifras por taller, sus diseñadores y totales del conjunto de vales recibido.
 // `vales`: [{ id, fechaEntrega, filas, entregadoTallerEn, llegoAlAsesorEn }] (reconstruidos al corte, solo autorizados).
 // `tallerSel`: null = todos; un Set (aunque vacío) acota. `disSel`: Set de diseñadores (vacío = todos).
 // `personal`: [{ id, tallerIds }] solo si se pide mostrar a quien no tiene vales.
-function construirReporteTalleres({ vales, corte, meta, tallerSel = null, disSel = new Set(), personal = [], nombresTaller, nombresPersona }) {
+function acumular({ vales, corte, meta, tallerSel = null, disSel = new Set(), personal = [], nombresTaller, nombresPersona }) {
   const talleres = new Map();
   const total = nuevaCuenta();
   const sinAsignar = nuevaCuenta();
@@ -135,11 +136,39 @@ function construirReporteTalleres({ vales, corte, meta, tallerSel = null, disSel
   const grupoSinAsignar = sinAsignar.asignados ? { ...SIN_ASIGNAR, ...cifras(sinAsignar, meta, false) } : null;
   const totales = cifras(total, meta);
 
+  return { totales, talleres: lista, sinAsignar: grupoSinAsignar };
+}
+
+// Además de lo anterior, las barras de las gráficas según lo filtrado. `periodo`: { desde, hasta } para las semanas.
+function construirReporteTalleres(datos) {
+  const { meta, tallerSel = null, disSel = new Set(), periodo, nombresTaller, nombresPersona } = datos;
+  const { totales, talleres, sinAsignar } = acumular(datos);
+  const nivel = nivelGrafica(tallerSel, disSel);
+  const extra = sinAsignar ? [sinAsignar] : [];
+  let sujeto = null;
+  let barras = [...talleres, ...extra];
+  if (nivel === 'persona') {
+    const [id] = tallerSel;
+    sujeto = nombresTaller.get(id) || `Taller ${id}`;
+    barras = [...talleres.flatMap(t => t.disenadores), ...extra];
+  } else if (nivel === 'semana') {
+    const [id] = disSel;
+    sujeto = nombresPersona.get(id) || `#${id}`;
+    // Cada semana se calcula con las mismas reglas que las tarjetas, para que sumen igual.
+    barras = semanasDelPeriodo(periodo).map(lunes => ({
+      ...acumular({ ...datos, personal: [], vales: datos.vales.filter(v => lunesDe(v.fechaEntrega) === lunes) }).totales,
+      id: lunes, nombre: null
+    }));
+  }
+
   return {
     totales: { ...totales, meta, diferenciaMeta: totales.cumplimiento === null ? null : Math.round(totales.cumplimiento - meta) },
-    talleres: lista,
-    sinAsignar: grupoSinAsignar,
-    grafica: [...lista, ...(grupoSinAsignar ? [grupoSinAsignar] : [])].map(barra)
+    talleres,
+    sinAsignar,
+    nivel,
+    sujeto,
+    grafica: barras.map(barra),
+    ingreso: talleres.map(barra) // El rechazo al ingreso ocurre antes de asignar: siempre por taller.
   };
 }
 

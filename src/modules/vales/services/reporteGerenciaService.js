@@ -71,12 +71,12 @@ class ReporteGerenciaService {
     const activos = new Set((await tallerRepository.listarActivos()).map(t => t.id));
     const personal = filtros.incluirSinVales
       ? opciones.disenadores.map(d => ({ id: d.id, tallerIds: d.tallerIds.filter(id => activos.has(id)) })) : [];
-    const idsPersonas = new Set(personal.map(p => p.id));
+    const idsPersonas = new Set([...personal.map(p => p.id), ...disenadorIds]);
     vales.forEach(v => v.filas.forEach(f => [f.disenadorId, ...f.propuestasRechazadas.map(p => p.disenadorId)]
       .filter(Boolean).forEach(id => idsPersonas.add(id))));
 
     const datos = construirReporteTalleres({
-      vales, corte, tallerSel, disSel: new Set(disenadorIds), personal,
+      vales, corte, tallerSel, disSel: new Set(disenadorIds), personal, periodo: rango,
       meta: await this._meta(),
       nombresTaller: new Map(opciones.talleres.map(t => [t.id, t.nombre])),
       nombresPersona: new Map((await reporteRepository.listarNombres([...idsPersonas])).map(u => [u.id, u.nombre]))
@@ -131,10 +131,10 @@ class ReporteGerenciaService {
     // Un supervisor sin tiendas queda con un conjunto vacío: no ve nada.
     const tiendaSel = tiendaIds.length ? new Set(tiendaIds) : (acotado ? new Set(opciones.tiendas.map(t => t.id)) : null);
     const personal = filtros.incluirSinVales ? opciones.asesores : [];
-    const idsPersonas = [...new Set([...personal.map(p => p.id), ...vales.map(v => v.asesorId)])];
+    const idsPersonas = [...new Set([...personal.map(p => p.id), ...asesorIds, ...vales.map(v => v.asesorId)])];
 
     const datos = construirReporteVendedores({
-      vales, tiendaSel, asesorSel: new Set(asesorIds), personal,
+      vales, tiendaSel, asesorSel: new Set(asesorIds), personal, plantilla: opciones.asesores, periodo: rango,
       meta: await this._meta(),
       nombresTienda: new Map(opciones.tiendas.map(t => [t.id, t.nombre])),
       nombresPersona: new Map((await reporteRepository.listarNombres(idsPersonas)).map(u => [u.id, u.nombre]))
