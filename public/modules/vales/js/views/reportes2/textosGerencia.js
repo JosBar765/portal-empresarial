@@ -69,11 +69,12 @@ export const TEXTOS_CUMPLIMIENTO = {
   promedioDetalle: 'En entregas atrasadas',
   rechazos: 'Rechazos (ingreso / propuesta)',
   rechazosDetalle: (ingreso, propuesta) => `Vales: ${ingreso} ingreso · ${propuesta} propuesta`,
+  ingresoDeTaller: 'Ingreso: de todo el taller',
 
   // Títulos según el nivel de las gráficas: por taller, por diseñador (un taller) o por semana (un diseñador).
   titulos: {
     grupo: () => ({ estado: 'Estado de vales por taller', cumplimiento: '% Cumplimiento por taller', rechazos: 'Rechazos por taller' }),
-    persona: (taller) => ({ estado: 'Estado de vales por diseñador', cumplimiento: '% Cumplimiento por diseñador', rechazos: `Rechazos por diseñador · ${taller}` }),
+    persona: (taller) => ({ estado: 'Estado de vales por diseñador', cumplimiento: '% Cumplimiento por diseñador', rechazos: taller ? `Rechazos por diseñador · ${taller}` : 'Rechazos por diseñador' }),
     semana: (nombre) => ({ estado: `Evolución semanal — ${nombre}`, cumplimiento: '% Cumplimiento semanal', rechazos: `Rechazos · Semanal · ${nombre}` })
   },
   estadoSub: 'A tiempo, atrasados y pendientes',
@@ -99,6 +100,7 @@ export const TEXTOS_CUMPLIMIENTO = {
   textoTasa: (rotulo, pct, n, total) => `${rotulo}: ${pct} (${n} de ${total})`,
   tipTasa: (pct) => `Tasa: ${pct}`,
   notaIngreso: 'El rechazo al ingreso ocurre antes de asignar diseñador: esta vista se muestra por taller.',
+  notaIngresoSemana: (talleres) => `El rechazo al ingreso ocurre antes de asignar diseñador: son las cifras semanales de todo el taller (${talleres}).`,
 
   tablaTitulo: 'Talleres de diseño y diseñadores',
   tablaSub: 'Presiona un taller para plegar o desplegar sus diseñadores',
@@ -158,7 +160,7 @@ export const TEXTOS_VENDEDORES = {
 
   volumenTitulos: {
     grupo: () => 'Volumen comercial por tienda',
-    persona: (tienda) => `Asesores — ${tienda}`,
+    persona: (tienda) => (tienda ? `Asesores — ${tienda}` : 'Asesores seleccionados'),
     semana: (nombre) => `Evolución semanal — ${nombre}`
   },
   volumenSub: 'Vales creados, urgentes y modificaciones',

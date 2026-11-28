@@ -51,3 +51,10 @@ El SQL de las consultas, la migración, los endpoints y la pantalla en el navega
 ## Despliegue
 
 La migración `reportes_gerencia` se aplica **sola al arrancar el servidor en staging y producción** (si falla, el servidor no arranca). Los permisos nuevos se asignan desde «Roles y Permisos» a quien corresponda y cada persona debe cerrar sesión e iniciarla de nuevo.
+
+## Auditoría de filtros (2026-11-28)
+
+- Con un diseñador elegido, la vista de rechazos al ingreso muestra las semanas de todo su taller (antes de asignar no hay diseñador) y la tarjeta lo aclara.
+- Con dos o más personas elegidas, las gráficas van por persona, sumando sus talleres o tiendas (reportes 5 y 6).
+- Pendiente de decisión: «Mostrar personal con 0 vales» incluye a quien figura en un taller solo por vales pasados.
+

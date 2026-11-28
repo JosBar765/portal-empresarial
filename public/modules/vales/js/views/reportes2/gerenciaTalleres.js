@@ -138,6 +138,13 @@ function acumular({ vales, corte, meta, tallerSel = null, disSel = new Set(), pe
   return { totales, talleres: lista, sinAsignar: grupoSinAsignar };
 }
 
+function ingresoSemanal(vales, periodo, talleres) {
+  return semanasDelPeriodo(periodo).map(lunes => {
+    const filas = vales.filter(v => lunesDe(v.fechaEntrega) === lunes).flatMap(v => v.filas).filter(f => talleres.has(f.tallerId));
+    return { id: lunes, nombre: null, recibidos: filas.length, rechazosIngreso: filas.filter(f => f.rechazosIngreso).length };
+  });
+}
+
 // Además de lo anterior, las barras de las gráficas según lo filtrado. `periodo`: { desde, hasta } para las semanas.
 export function construirReporteTalleres(datos) {
   const { meta, tallerSel = null, disSel = new Set(), periodo, nombresTaller, nombresPersona } = datos;
@@ -146,10 +153,14 @@ export function construirReporteTalleres(datos) {
   const extra = sinAsignar ? [sinAsignar] : [];
   let sujeto = null;
   let barras = [...talleres, ...extra];
+  let ingreso = talleres.map(barra); // El rechazo al ingreso ocurre antes de asignar: nunca por diseñador.
   if (nivel === 'persona') {
-    const [id] = tallerSel;
-    sujeto = nombresTaller.get(id) || `Taller ${id}`;
-    barras = [...talleres.flatMap(t => t.disenadores), ...extra];
+    const [id] = tallerSel?.size === 1 ? tallerSel : [];
+    sujeto = id ? nombresTaller.get(id) || `Taller ${id}` : null;
+    // Con diseñadores elegidos, una barra por cada uno sumando todos sus talleres.
+    barras = disSel.size
+      ? [...disSel].map(dis => ({ ...acumular({ ...datos, personal: [], disSel: new Set([dis]) }).totales, id: dis, nombre: nombresPersona.get(dis) || `#${dis}` })).sort(porNombre)
+      : [...talleres.flatMap(t => t.disenadores), ...extra];
   } else if (nivel === 'semana') {
     const [id] = disSel;
     sujeto = nombresPersona.get(id) || `#${id}`;
@@ -158,6 +169,8 @@ export function construirReporteTalleres(datos) {
       ...acumular({ ...datos, personal: [], vales: datos.vales.filter(v => lunesDe(v.fechaEntrega) === lunes) }).totales,
       id: lunes, nombre: null
     }));
+    // El ingreso, semana a semana, es el de todo el taller del diseñador.
+    ingreso = ingresoSemanal(datos.vales, periodo, new Set(talleres.map(t => t.id)));
   }
 
   return {
@@ -167,6 +180,6 @@ export function construirReporteTalleres(datos) {
     nivel,
     sujeto,
     grafica: barras.map(barra),
-    ingreso: talleres.map(barra) // El rechazo al ingreso ocurre antes de asignar: siempre por taller.
+    ingreso
   };
 }

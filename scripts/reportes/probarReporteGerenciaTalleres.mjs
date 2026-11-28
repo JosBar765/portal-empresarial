@@ -210,7 +210,9 @@ caso('semanas: de lunes a domingo, cubren el período aunque crucen mes o año',
 
 caso('nivel de las gráficas: una persona manda sobre un solo grupo', () => {
   assert.equal(R.nivelGrafica(null, new Set()), 'grupo');
-  assert.equal(R.nivelGrafica(new Set([1, 2]), new Set([7, 8])), 'grupo');
+  assert.equal(R.nivelGrafica(new Set([1, 2]), new Set([7, 8])), 'persona');
+  assert.equal(R.nivelGrafica(null, new Set([7, 8])), 'persona');
+  assert.equal(R.nivelGrafica(new Set([1, 2]), new Set()), 'grupo');
   assert.equal(R.nivelGrafica(new Set([1]), new Set()), 'persona');
   assert.equal(R.nivelGrafica(new Set([1]), new Set([7, 8])), 'persona');
   assert.equal(R.nivelGrafica(null, new Set([7])), 'semana');
@@ -238,9 +240,20 @@ caso('un solo diseñador: evolución semanal que suma las tarjetas; ingreso sigu
   assert.equal(r.grafica[1].cumplimiento, 50);
   assert.equal(r.grafica[0].cumplimiento, null);
   for (const [barra, total] of CLAVES_BARRA) assert.equal(suma(r.grafica, barra), r.totales[total], barra);
-  assert.deepEqual(r.ingreso.map(g => [g.id, g.recibidos]), [[1, 4]]);
+  // Ingreso: semanas de todo su taller (antes de asignar no hay diseñador); suman la tarjeta.
+  assert.deepEqual(r.ingreso.map(g => g.id), r.grafica.map(g => g.id));
+  assert.deepEqual(r.ingreso.map(g => g.recibidos), [0, 2, 0, 1, 1]);
+  for (const clave of ['recibidos', 'rechazosIngreso']) assert.equal(suma(r.ingreso, clave), r.totales[clave], clave);
   const carla = construir(VALES, { disSel: new Set([9]), periodo: OCTUBRE });
   for (const [barra, total] of CLAVES_BARRA) assert.equal(suma(carla.grafica, barra), carla.totales[total], barra);
+});
+
+caso('varios diseñadores sin elegir taller: gráficas por diseñador que suman las tarjetas', () => {
+  const r = construir(VALES, { disSel: new Set([7, 9]) });
+  assert.deepEqual([r.nivel, r.sujeto], ['persona', null]);
+  assert.deepEqual(r.grafica.map(g => g.nombre), ['Ana', 'Carla']);
+  for (const [barra, total] of CLAVES_BARRA) assert.equal(suma(r.grafica, barra), r.totales[total], barra);
+  assert.deepEqual(r.ingreso.map(g => g.id), [1, 2]);
 });
 
 console.log(`Reporte de talleres y meta: ${casos} casos correctos.`);

@@ -66,12 +66,17 @@ export function construirReporteVendedores({ vales, meta, tiendaSel = null, ases
   let sujeto = null;
   let items = lista.map(t => barra(t.id, t.nombre, t));
   if (nivel === 'persona') {
-    const [id] = tiendaSel;
-    sujeto = nombresTienda.get(id) || `Tienda ${id}`;
-    const todos = new Map(plantilla.filter(p => p.tiendaId === id && elegido(p.id))
-      .map(p => [p.id, barra(p.id, nombresPersona.get(p.id) || p.nombre, nuevaCuenta())]));
-    lista.forEach(t => t.asesores.forEach(a => todos.set(a.id, barra(a.id, a.nombre, a))));
-    items = [...todos.values()].sort(porNombre);
+    const [id] = tiendaSel?.size === 1 ? tiendaSel : [];
+    sujeto = id ? nombresTienda.get(id) || `Tienda ${id}` : null;
+    // Una barra por asesor sumando sus tiendas; también los elegidos o de la tienda que no tienen vales.
+    const cuentas = new Map(plantilla.filter(p => elegido(p.id) && (id ? p.tiendaId === id : enTienda(p.tiendaId)))
+      .map(p => [p.id, nuevaCuenta()]));
+    contados.forEach(v => {
+      if (!cuentas.has(v.asesorId)) cuentas.set(v.asesorId, nuevaCuenta());
+      sumar(cuentas.get(v.asesorId), v);
+    });
+    const nombreDe = (quien) => nombresPersona.get(quien) || (plantilla.find(p => p.id === quien) || {}).nombre || `#${quien}`;
+    items = [...cuentas].map(([quien, c]) => barra(quien, nombreDe(quien), c)).sort(porNombre);
   } else if (nivel === 'semana') {
     const [id] = asesorSel;
     sujeto = nombresPersona.get(id) || `#${id}`;

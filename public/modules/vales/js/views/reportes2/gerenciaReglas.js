@@ -14,10 +14,10 @@ export function semanasDelPeriodo({ desde, hasta }) {
   return semanas;
 }
 
-// Una sola persona elegida: sus semanas; un solo taller o tienda: sus personas; si no, por grupo.
+// Una sola persona elegida: sus semanas; varias personas o un solo taller o tienda: por persona; si no, por grupo.
 export function nivelGrafica(gruposSel, personasSel) {
   if (personasSel.size === 1) return 'semana';
-  return gruposSel?.size === 1 ? 'persona' : 'grupo';
+  return personasSel.size > 1 || gruposSel?.size === 1 ? 'persona' : 'grupo';
 }
 
 // Entero; entre 0 y 1 conserva decimales para que la pantalla pueda mostrar «<1%».

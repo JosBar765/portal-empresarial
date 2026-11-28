@@ -176,7 +176,7 @@ caso('semana, tasa y cumplimiento para los textos emergentes', () => {
   assert.equal(F.tipCumplimiento({ cumplimiento: null, aTiempo: 0, atrasados: 0 }), '— (0 a tiempo de 0 entregados)');
 });
 
-const enNivel = (nivel, sujeto, grafica = datos.grafica) => htmlCumplimientoTalleres({ ...datos, nivel, sujeto, grafica }, periodo);
+const enNivel = (nivel, sujeto, grafica = datos.grafica, extra = {}) => htmlCumplimientoTalleres({ ...datos, nivel, sujeto, grafica, ...extra }, periodo);
 
 caso('R5: títulos por nivel, nota de ingreso y semanas rotuladas', () => {
   const grupo = enNivel('grupo', null);
@@ -185,7 +185,10 @@ caso('R5: títulos por nivel, nota de ingreso y semanas rotuladas', () => {
   const persona = enNivel('persona', 'Taller <A>');
   for (const t of ['Estado de vales por diseñador', '% Cumplimiento por diseñador', 'Rechazos por diseñador · Taller &lt;A&gt;']) assert.ok(persona.includes(t), t);
   assert.ok(persona.includes('rger-nota'));
-  const semana = enNivel('semana', 'Ana', [{ ...datos.grafica[0], id: '2026-09-28', nombre: null }]);
+  const lunes = { ...datos.grafica[0], id: '2026-09-28', nombre: null };
+  const semana = enNivel('semana', 'Ana', [lunes], { ingreso: [lunes], disenadorIds: [7] });
+  assert.ok(semana.includes('cifras semanales de todo el taller') && semana.includes('Ingreso: de todo el taller'));
+  assert.ok(enNivel('persona', null).includes('Rechazos por diseñador<'));
   for (const t of ['Evolución semanal — Ana', '% Cumplimiento semanal', 'Semanal · Ana', 'Sem 28/09', 'rger-nota']) assert.ok(semana.includes(t), t);
 });
 

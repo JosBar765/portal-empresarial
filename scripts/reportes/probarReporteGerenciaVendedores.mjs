@@ -130,4 +130,10 @@ caso('un solo asesor: evolución semanal que suma las tarjetas y cruza de mes', 
   assert.equal(r.grafica.recepcion.total, r.totales.creados);
 });
 
+caso('varios asesores sin elegir tienda: una barra por asesor, sumando todas sus tiendas', () => {
+  const r = construir(VALES, { asesorSel: new Set([7, 9]), plantilla: PLANTILLA });
+  assert.deepEqual([r.grafica.nivel, r.grafica.sujeto], ['persona', null]);
+  assert.deepEqual(barras(r.grafica.items), [['Beto', 3, 2, 1], ['Carla', 1, 0, 0]]);
+});
+
 console.log(`OK: ${casos} casos`);

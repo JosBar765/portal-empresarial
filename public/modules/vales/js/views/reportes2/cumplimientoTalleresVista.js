@@ -18,7 +18,8 @@ const CAMPOS_VISTA = {
   propuesta: { campos: ['conPropuesta', 'propuestasRechazadas'], porcentaje: 'porcentajePropuestasRechazadas', colores: { base: 'verde', rechazo: 'rojo' } }
 };
 
-function tarjetas(t) {
+// `conDisenador`: con ese filtro, el ingreso sigue siendo del taller y la tarjeta lo dice.
+function tarjetas(t, conDisenador) {
   return htmlTarjetas([
     { rotulo: T.asignados, valor: t.asignados, detalle: T.valesUnicos(t.valesUnicos) },
     { rotulo: T.entregados, valor: t.entregados, detalle: t.efectividad === null ? T.sinAsignados : T.efectividad(textoPorcentaje(t.efectividad)) },
@@ -27,12 +28,12 @@ function tarjetas(t) {
     { rotulo: T.atrasados, valor: t.atrasados, tono: 'rojo', detalle: t.porcentajeAtrasados === null ? T.sinEntregados : T.porcentajeDeEntregados(textoPorcentaje(t.porcentajeAtrasados)) },
     { rotulo: T.cumplimiento, valor: textoPorcentaje(t.cumplimiento), tono: nivelCumplimiento(t.cumplimiento, t.meta), detalle: T.meta(t.meta, textoDiferencia(t.diferenciaMeta)) },
     { rotulo: T.promedio, valor: textoDias(t.promedioAtraso), detalle: T.promedioDetalle },
-    { rotulo: T.rechazos, valor: `${t.rechazosIngreso} / ${t.propuestasRechazadas}`, detalle: T.rechazosDetalle(textoPorcentaje(t.porcentajeRechazosIngreso), textoPorcentaje(t.porcentajePropuestasRechazadas)) }
+    { rotulo: T.rechazos, valor: `${t.rechazosIngreso} / ${t.propuestasRechazadas}`, detalle: [T.rechazosDetalle(textoPorcentaje(t.porcentajeRechazosIngreso), textoPorcentaje(t.porcentajePropuestasRechazadas)), ...(conDisenador ? [T.ingresoDeTaller] : [])].join(' · ') }
   ]);
 }
 
 // `barras`: por vista (el ingreso no se puede medir por diseñador y va siempre por taller).
-function graficaRechazos(barras, totales, nivel, vista) {
+function graficaRechazos(barras, totales, nota, vista) {
   const opciones = Object.entries(T.vistas);
   const botones = opciones.map(([clave, v]) => `<button type="button" data-vista-rechazos="${clave}" aria-pressed="${clave === vista}">${escapeHtml(v.titulo)}</button>`).join('');
   const lista = opciones.map(([clave, v]) => `<option value="${clave}"${clave === vista ? ' selected' : ''}>${escapeHtml(v.titulo)}</option>`).join('');
@@ -44,8 +45,8 @@ function graficaRechazos(barras, totales, nivel, vista) {
       <div class="rger-panel-cab">
         <div><h4>${escapeHtml(v.titulo)}</h4><p class="rger-sub">${escapeHtml(v.sub)}</p></div>
         <p class="rger-tasa rger-tasa--${colores.rechazo}">${escapeHtml(tasa)}</p>
-      </div>${clave === 'ingreso' && nivel !== 'grupo' ? `
-      <p class="rger-nota">${escapeHtml(T.notaIngreso)}</p>` : ''}
+      </div>${clave === 'ingreso' && nota ? `
+      <p class="rger-nota">${escapeHtml(nota)}</p>` : ''}
       ${htmlPares(grupos, v, colores, (g) => T.tipTasa(textoTasa(g.rechazo, g.base)))}
     </div>`;
   }).join('');
@@ -112,19 +113,21 @@ export function htmlCumplimientoTalleres(data, periodo, { vista = 'ingreso' } = 
   if (!grupos.length) return `<div class="rger">${mostrando}${htmlSinVales(periodo)}</div>`;
   const nivel = data.nivel || 'grupo';
   const titulos = T.titulos[nivel](data.sujeto);
-  const barras = nivel === 'semana' ? data.grafica.map(g => ({ ...g, nombre: nombreSemana(g.id) })) : data.grafica;
+  const conSemana = (lista) => (nivel === 'semana' ? lista.map(g => ({ ...g, nombre: nombreSemana(g.id) })) : lista);
+  const barras = conSemana(data.grafica);
+  const notas = { grupo: '', persona: T.notaIngreso, semana: T.notaIngresoSemana(data.talleres.map(g => g.nombre).join(', ')) };
   // «Sin asignar» no puede entregar: no entra en la gráfica de cumplimiento.
   const conEntregas = barras.filter(g => g.id !== 0).map(g => ({ nombre: g.nombre, valor: g.cumplimiento, detalle: tipCumplimiento(g) }));
   const estadoSub = nivel === 'semana' ? T.estadoSubSemana : T.estadoSub;
   return `<div class="rger">
     ${htmlAvisoCorte(data.periodo)}
     ${mostrando}
-    ${tarjetas(t)}
+    ${tarjetas(t, !!data.disenadorIds?.length)}
     <div class="rger-par-graficas">
       ${htmlSeccionGrafica(titulos.estado, 'cumpl-estado', `<p class="rger-sub">${escapeHtml(estadoSub)}</p>${htmlApiladas(barras, SEGMENTOS, T.total)}`)}
       ${htmlSeccionGrafica(titulos.cumplimiento, 'cumpl-meta', `<p class="rger-sub">${escapeHtml(T.cumplimientoSub(t.meta))}</p>${htmlBarrasMeta(conEntregas, t.meta, T.lineaMeta(t.meta))}`)}
     </div>
-    ${htmlSeccionGrafica(titulos.rechazos, 'cumpl-rechazos', graficaRechazos({ ingreso: data.ingreso, propuesta: barras }, t, nivel, vista))}
+    ${htmlSeccionGrafica(titulos.rechazos, 'cumpl-rechazos', graficaRechazos({ ingreso: conSemana(data.ingreso), propuesta: barras }, t, notas[nivel], vista))}
     ${tabla(data, grupos)}
     ${htmlNotas(T.notas)}
   </div>`;
