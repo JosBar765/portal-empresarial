@@ -43,7 +43,9 @@
 .rger-tarjetas--cinco { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
 /* Gráficas */
-.rger-par-graficas { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 12px; align-items: start; }
+.rger-par-graficas { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 12px; align-items: stretch; }
+/* En pareja miden lo mismo; una plegada no se estira. */
+.rger-par-graficas > .rep2-gt--plegada { align-self: start; }
 .rger-grafica { min-width: 0; }
 .rger-grafica .rep2-gt-cab h3 { margin-bottom: 4px; }
 .rger-sub { margin: 0 0 12px; font-size: 12px; color: var(--color-text-secondary); }
@@ -76,7 +78,9 @@
 .rger-col-nombre { font-size: 12px; color: var(--color-text-secondary); overflow-wrap: anywhere; }
 .rger .rger-solo-angosto { display: none; }
 
-.rger-meta-fila { display: grid; grid-template-columns: minmax(64px, 34%) minmax(0, 1fr) 3.5ch; align-items: center; gap: 10px; padding: 5px 0; font-size: 12px; }
+/* La columna de nombres la manda el más largo; todas las filas comparten columnas para que las barras queden alineadas. */
+.rger .rger-metas { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr) max-content; align-content: start; column-gap: 10px; }
+.rger-meta-fila { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: 5px 0; font-size: 12px; }
 .rger-meta-nombre { text-align: right; color: var(--color-text-secondary); overflow-wrap: anywhere; }
 .rger-meta-pista { position: relative; display: block; height: 24px; background: var(--color-surface-muted); border-radius: var(--radius-xs); }
 .rger-meta-barra { display: block; width: calc(100% * var(--razon, 0)); height: 100%; border-radius: var(--radius-xs); }
@@ -112,7 +116,6 @@
 /* Reporte 6: tres series por tienda y recepción */
 .rger-pares--series .rger-par-barras { gap: 4px; }
 .rger-pares--series .rger-par-barra .rger-pila { height: calc(144px * var(--razon, 0)); }
-.rger-metas--recepcion .rger-meta-fila { grid-template-columns: minmax(64px, 20%) minmax(0, 1fr) 10ch; }
 
 /* Alto y ancho mínimos: con pocos datos o una serie oculta la gráfica no se encoge (en celular las barras van apiladas). */
 @container rger (min-width: 641px) {
@@ -214,7 +217,6 @@ button.rger-plegar[aria-expanded="false"] ion-icon { transform: rotate(-90deg); 
   .rger-par-nombre { display: none; }
   .rger-pares--series .rger-par-barras { display: block; }
   .rger-pares--series .rger-par-barra .rger-pila { height: 100%; }
-  .rger-metas--recepcion .rger-meta-fila { grid-template-columns: minmax(64px, 28%) minmax(0, 1fr) 4ch; }
 
   /* Tabla -> tarjetas */
   .rger-jerarquia { background: transparent; border: 0; box-shadow: none; overflow: visible; }
