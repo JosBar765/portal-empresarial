@@ -44,6 +44,8 @@ All tasks are delegated direct (writer trigger: 2+ non-trivial files). Test-firs
 - [ ] T4 Report 6 frontend and configuration modal.
 - [ ] T5 Docs (flow §11.1, README, permisos_por_permiso, new correcciones file) and verification (CI syntax check, tests, browser desktop and mobile; applying the migration locally needs the owner's permission).
 
+- [ ] T6 Board interactions for both reports (owner, 2026-11-28; mockup dispensed): charts drill down by filter (R5 workshop → designer → week; R6 store → advisor → week), each rejections view with its own title, subtitle, rate badge and colours, hover tooltips, legend toggles series, "Mostrando:" line and "Limpiar filtros". Intake rejections stay per workshop at every level.
+
 ## Acceptance
 
 Figures match the rules above; cards, charts and totals agree with each other; scope enforced server-side (403/400, never 401); reports 1-4 unchanged (their scripts still pass).
@@ -67,4 +69,8 @@ T3 committed (screen tests 8 cases pass; browser not verified).
 T4 committed: `38d27fab`, `57901099` (12 cases pass; browser not verified).
 Verifier fixes committed: `6b6492cd` (history 11, workshops 18, sellers 10, screen 13 cases pass). Rejected-proposal percentage is over vouchers that ever delivered a proposal (owner decision).
 Known outside scope: `valeReporteEquiposService._acceso` (reports 1-4) can return a raw database message as 403.
-Next: T5 docs; then migration 64 on the local database (owner permission pending) and browser verification.
+T5 docs committed: `5c7b3fda`. Migration 64 applied to the local dev database on 2026-11-28 with the owner's permission (0 pending).
+
+Next: browser verification (owner restarts the server). Open: wording of the closed-period banner.
+
+T6 committed (history 11, workshops 23, sellers 12, screen 18 cases pass). Fixed a toggle wiring bug in the rejections chart. Not verified in the running portal.

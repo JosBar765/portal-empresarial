@@ -17,6 +17,10 @@ A gerencia no le resultan útiles los reportes 1 a 4. Se construyen el 5 y el 6 
 
 Reglas completas: `flujo_vale_de_arte.md` §11.1. Piezas y trampas: `reportes_2_guia.md`.
 
+## Interacciones de las gráficas (2026-11-28)
+
+A pedido del dueño (sin mockup nuevo): las gráficas bajan de nivel según lo generado (reporte 5: taller, diseñador, semana; reporte 6: tienda, asesor, semana), cada vista de rechazos tiene título, subtítulo, tasa y colores propios, y hay texto emergente, leyenda que oculta series, línea «Mostrando:» y «Limpiar filtros». Reglas: `flujo_vale_de_arte.md` §11.1. De paso se corrigió el cambio de vista de «Rechazos», que no respondía porque buscaba en el nodo temporal ya vacío. Probado con datos inventados en una página estática (Chrome sin ventana, 1280 y 390 px), no en el portal.
+
 ## Cómo verificar
 
 1. Sin BD ni servidor, en `scripts/reportes/`, con `node`: `probarReporteGerenciaHistorial.mjs`, `probarReporteGerenciaTalleres.mjs`, `probarReporteGerenciaVendedores.mjs` y `probarGerenciaPantalla.mjs`.
