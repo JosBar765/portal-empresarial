@@ -93,7 +93,7 @@ caso('HTML: la comparación al ingreso está oculta; la de propuestas usa su bas
   assert.ok(!html.includes('data-panel-rechazos="ingreso"') && !html.includes('data-vista-rechazos'));
   assert.ok(html.includes('data-panel-rechazos="propuesta">'));
   const panel = html.split('data-panel-rechazos="propuesta"')[1].split('</ul>')[0];
-  assert.ok(panel.includes('Sin asignar') && panel.includes('Vales con propuesta entregada: 2'));
+  assert.ok(!panel.includes('Sin asignar') && panel.includes('Vales con propuesta entregada: 2'));
 });
 
 caso('HTML: período en curso no anuncia corte cerrado', () => {

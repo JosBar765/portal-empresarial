@@ -43,7 +43,8 @@ function graficaRechazos(barras, totales, nota, vista) {
   const lista = opciones.map(([clave, v]) => `<option value="${clave}"${clave === activa ? ' selected' : ''}>${escapeHtml(v.titulo)}</option>`).join('');
   const paneles = opciones.map(([clave, v]) => {
     const { campos: [base, rechazo], porcentaje, colores } = CAMPOS_VISTA[clave];
-    const grupos = barras[clave].filter(g => g[base] !== null).map(g => ({ nombre: g.nombre, base: g[base], rechazo: g[rechazo] }));
+    // «Sin asignar» no entra: un rechazo siempre tiene quien hizo la propuesta.
+    const grupos = barras[clave].filter(g => g[base] !== null && g.id !== 0).map(g => ({ nombre: g.nombre, base: g[base], rechazo: g[rechazo] }));
     const tasa = T.textoTasa(v.tasa, textoPorcentaje(totales[porcentaje]), totales[rechazo], totales[base]);
     return `<div data-panel-rechazos="${clave}"${clave === activa ? '' : ' hidden'}>
       <div class="rger-panel-cab">
