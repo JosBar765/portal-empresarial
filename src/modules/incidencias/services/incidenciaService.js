@@ -311,7 +311,14 @@ class IncidenciaService {
     // Lo que la pantalla necesita para sus formularios de avance, espera, reasignación y prioridad.
     const opciones = { fotosPorAvance: (await parametros.valores()).fotos_por_avance };
     if (acciones.espera) opciones.motivosEspera = await catalogoRepository.motivosEspera();
-    if (acciones.reasignar) opciones.tecnicos = await personal.tecnicosParaReasignar(inc.tienda_id);
+    if (acciones.reasignar) {
+      opciones.tecnicos = await personal.tecnicosParaReasignar(inc.tienda_id);
+      // Quien tiene el permiso de atender y no está registrado como técnico puede asignársela a sí mismo.
+      if (alcance.tiene(usuario, PERMISO.RESOLVER) && inc.tecnico_id !== usuario.id && !(await personal.estaRegistrado(usuario.id))) {
+        const abiertas = await db.query("SELECT COUNT(*) AS n FROM incidencias WHERE tecnico_id = ? AND estado IN ('en_proceso','en_espera','correccion_pedida')", [usuario.id], 'incidencias:abiertas_propias');
+        opciones.tecnicos.unshift({ id: usuario.id, nombre: `${usuario.nombre} (tú)`, abiertas: Number(abiertas[0].n), especialidades: null });
+      }
+    }
     if (acciones.cambiarPrioridad) opciones.prioridades = await catalogoRepository.prioridades();
     return {
       incidencia: {

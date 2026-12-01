@@ -11,7 +11,7 @@ const incidenciaService = require('./incidenciaService');
 const fotoService = require('./fotoService');
 const avisos = require('./avisosService');
 const parametros = require('../parametros');
-const { ESTADOS, EVOLUCIONES, EVENTO, LIMITES } = require('../constantes');
+const { ESTADOS, EVOLUCIONES, EVENTO, LIMITES, PERMISO } = require('../constantes');
 const { errorDeValidacion, noEncontrada, conflicto, limpio } = require('../errores');
 const { ErrorDeNegocio } = require('../../../core/utils/erroresHttp');
 const { aEntero } = require('../../../core/utils/validar');
@@ -255,8 +255,10 @@ class FlujoService {
         return { fila, nuevo: null, anterior };
       }
       if (tecnicoId === fila.tecnico_id) throw conflicto('Esa persona ya tiene esta incidencia.');
-      const tecnico = await personal.tecnicoActivo(tecnicoId, tx);
-      if (!tecnico || !(await personal.tecnicoCubre(tecnicoId, fila.tienda_id, tx))) throw errorDeValidacion('Revisa los datos marcados.', { tecnicoId: 'Esa persona no es técnico activo de esta tienda.' });
+      // Quien tiene el permiso de atender y no está registrado como técnico puede asignársela a sí mismo.
+      const ella = tecnicoId === usuario.id && alcance.tiene(usuario, PERMISO.RESOLVER) && !(await personal.estaRegistrado(usuario.id, tx));
+      const tecnico = ella ? { id: usuario.id, nombre: usuario.nombre } : await personal.tecnicoActivo(tecnicoId, tx);
+      if (!tecnico || (!ella && !(await personal.tecnicoCubre(tecnicoId, fila.tienda_id, tx)))) throw errorDeValidacion('Revisa los datos marcados.', { tecnicoId: 'Esa persona no es técnico activo de esta tienda.' });
       const campos = fila.estado === ESTADOS.EN_BUZON ? { estado: ESTADOS.EN_PROCESO, tecnico_id: tecnicoId, tomada_en: AHORA } : { tecnico_id: tecnicoId };
       if (await incidenciaRepository.actualizarSi(tx, id, [fila.estado], campos) !== 1) throw conflicto('Esta incidencia cambió de estado mientras la mirabas. Recarga la página.');
       await incidenciaRepository.insertarEvento(tx, { incidenciaId: id, tipo: EVENTO.REASIGNACION, usuarioId: usuario.id, texto: motivo,
