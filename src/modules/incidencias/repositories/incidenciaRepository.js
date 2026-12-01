@@ -36,7 +36,7 @@ const CAMPOS_ACTUALIZABLES = new Set(['estado', 'tecnico_id', 'ronda', 'priorida
 function dondeDeVista(vista, usuarioId) {
   switch (vista) {
     case 'reportadas': return { sql: 'i.reportada_por = ?', params: [usuarioId] };
-    case 'buzon': return { sql: `i.estado = 'en_buzon' AND ${personal.condicionCobertura('i.tienda_id')}`, params: [usuarioId] };
+    case 'buzon': return { sql: `i.estado = 'en_buzon' AND ${personal.condicionAtiende('i.tienda_id')}`, params: [usuarioId, usuarioId] };
     case 'tecnico': return { sql: 'i.tecnico_id = ?', params: [usuarioId] };
     case 'verificar': return { sql: `i.estado = 'en_verificacion' AND ${personal.condicionVerificador('i.tienda_id')}`, params: [usuarioId, usuarioId] };
     case 'tiendas': return { sql: personal.condicionVerificador('i.tienda_id'), params: [usuarioId, usuarioId] };
