@@ -112,3 +112,4 @@ Figma `RvD8syvWDcxHV19RAbXCKo`, página «Prototipo v5 · Móvil» (M1 a M7). So
 - **Destinos:** cada rol es una tarjeta con la fila «Recibe incidencias» y su interruptor a la derecha.
 - **Lista:** «Reportar incidencia» a todo el ancho abajo y la pestaña activa siempre a la vista.
 - Verificado a 390 px con las vistas del supervisor y del administrador: sin desplazamiento horizontal.
+- «Cambiar prioridad» también se ofrece en la hoja «⋯»; las pestañas de las listas son píldoras que se deslizan (la activa en oscuro); «Reportar incidencia» es un botón ancho sobre una barra blanca pegada al borde inferior.

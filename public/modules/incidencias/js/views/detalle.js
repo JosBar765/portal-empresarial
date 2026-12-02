@@ -98,13 +98,16 @@ export async function mostrarDetalle(cont, id, { pestana = 'resumen' } = {}) {
     if (a.devolver) lista.push(btn('Devolver al buzón', 'return-up-back-outline', acc.devolver));
     if (a.descartar) lista.push(btn('Descartar', 'close-circle-outline', acc.descartar, false, true));
     // En el celular solo caben dos botones: el resto se junta en «⋯» y se abre como hoja.
-    if (lista.length > 2) {
+    const enHoja = meta.slice(2).map(m => ({ ...m }));
+    // «Cambiar prioridad» ya está en su tarjeta; en el celular también se ofrece aquí.
+    if (a.cambiarPrioridad && lista.length) enHoja.push({ texto: 'Cambiar prioridad', nombreIcono: 'flag-outline', alClic: acc.cambiarPrioridad, peligro: false, el: null });
+    if (enHoja.length) {
       meta.slice(2).forEach(m => m.el.classList.add('inc-accion--mas'));
       const mas = h('button', { class: 'btn btn--ghost inc-accion inc-acciones-mas', type: 'button', 'aria-label': 'Más acciones', 'aria-haspopup': 'dialog' }, icono('ellipsis-horizontal'));
       mas.addEventListener('click', () => {
         const hoja = abrirHoja({
           titulo: 'Más acciones', subtitulo: ctx.d.incidencia.correlativo, cancelar: 'Cancelar',
-          contenido: h('div', { class: 'inc-mas-lista' }, meta.slice(2).map(m => {
+          contenido: h('div', { class: 'inc-mas-lista' }, enHoja.map(m => {
             const fila = h('button', { class: `inc-mas-fila${m.peligro ? ' inc-mas-fila--peligro' : ''}`, type: 'button' }, icono(m.nombreIcono), h('span', { text: m.texto }));
             fila.addEventListener('click', () => { hoja.cerrar(); m.alClic(m.el); });
             return fila;
