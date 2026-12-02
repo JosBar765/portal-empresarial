@@ -1,4 +1,4 @@
-# Incidencias — plan: reasignación en cadena (propuesta, pendiente de aprobación)
+# Incidencias — plan: reasignación en cadena (plan aprobado 2026-12-02; mockup pendiente de aprobación)
 
 Objetivo: que una incidencia pueda pasar de mano en mano hasta llegar a quien corresponde (asesor → supervisor → gerencia → supervisor → técnico) y que quien la tenga pueda **registrar todo el proceso**, incluso cuando la repara una persona o empresa externa.
 
@@ -77,3 +77,15 @@ Todo pasar lleva motivo, queda en el historial inmutable y avisa: a quien la rec
 - **Quien la pasó:** conserva lectura de la incidencia (en «Pasadas por mí») hasta que se cierre. Es un supuesto; se puede quitar.
 - **«Devolver a quien me la pasó»:** no hay botón propio; se elige a la persona en «Pasar a…» (el historial dice quién fue).
 - **Técnicos fuera del sistema:** siguen sin ser usuarios; el campo «Quién la resolvió» cubre al externo sin darle acceso.
+
+## 10. Mockup (Figma `RvD8syvWDcxHV19RAbXCKo`, página «Prototipo v4 · Reasignación en cadena») — pendiente de aprobación
+- V1 Detalle · En gestión (supervisora): «Atenderla yo», «Pasar a…», «Devolver al buzón», «Descartar»; seguimiento con el estado nuevo.
+- V2 Modal «Pasar a…»: personas por grupo (supervisores, gerencia, técnicos que cubren la tienda) y qué estado queda según el destino.
+- V3 Modal «Atenderla yo».
+- V4 Modal «Publicar avance» con «Quién la resolvió» (persona o empresa externa y contacto).
+- V5 Historial con toda la cadena, el externo y «La verificó quien la trabajó».
+- V6 Lista con la pestaña «En gestión».
+- V7 Detalle del asesor que reportó: «Pasar a…» mientras nadie la haya tomado.
+- V8 Configuración › Destinos (roles que pueden recibir).
+- V9 Móvil: detalle En gestión con acciones fijas abajo.
+- V10 Modal «Revisar cierre» cuando quien la trabajó es el verificador.
