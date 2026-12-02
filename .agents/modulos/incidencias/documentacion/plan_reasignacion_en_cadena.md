@@ -89,3 +89,5 @@ Todo pasar lleva motivo, queda en el historial inmutable y avisa: a quien la rec
 - V8 Configuración › Destinos (roles que pueden recibir).
 - V9 Móvil: detalle En gestión con acciones fijas abajo.
 - V10 Modal «Revisar cierre» cuando quien la trabajó es el verificador.
+
+**Criterio de textos (2026-12-02):** los avisos y ayudas son cortos, en palabras de uso diario y sin términos internos (permisos, estados técnicos). Dicen qué puede hacer la persona y qué pasa después, no cómo lo decide el sistema. Ejemplos: «Tú decides qué sigue», «Para decidir» / «Para trabajar», «¿Lo hizo alguien externo?», «Aún nadie la ha tomado».
