@@ -74,3 +74,11 @@ A pedido del dueño, el reporte 5 suma la tarjeta «% Efectividad» (entregados 
 - La columna «Progreso %» usa el mismo cálculo, así que coincide con la tarjeta. Nueve tarjetas: cinco columnas en pantalla ancha.
 - No verificado: la migración, los endpoints y la pantalla en el navegador (solo reglas puras y HTML de ejemplo).
 - La tarjeta «Pendientes» del reporte 5 muestra también cuántos están al día (como el tablero de gerencia).
+
+- Reporte 6: las tiendas se identifican por su código (por ejemplo en el filtro, las barras y la tabla), no por el nombre largo de empresa y subdivisión; el orden es por código.
+
+- Reporte 6: un vale vencido que todavía no llegó al asesor cuenta como «con atraso»; «Sin recibir en plazo» queda solo para los que aún no vencen. El cumplimiento y el % de atrasados van sobre los medidos (recibidos más vencidos sin recibir). Un vale que volvió a «Aprobado por departamento» después de llegar al asesor deja de contar como recibido (reportes 5 y 6).
+
+- Reporte 6: la gráfica pasa a llamarse «Recepción a tiempo» y una nota aclara que su % no es comparable con el cumplimiento del reporte 5, que sigue midiendo solo lo entregado.
+
+- Migración `permisos_reportes_gerencia`: el rol Gerente recibe los permisos de los reportes 5 y 6 (sin configurar metas) y los cuatro reportes anteriores quedan como históricos, solo para el Administrador (se quitan de `rol_permisos` a los demás roles; no se borra nada).

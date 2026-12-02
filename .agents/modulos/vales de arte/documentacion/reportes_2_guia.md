@@ -18,7 +18,7 @@ Documento para retomar el trabajo en una sesión nueva sin releer la conversaci�
 | 3. Actividad de talleres | `vales.reporte_actividad_taller` | taller | selector de talleres en cascada, **múltiple** (casillas; ver `correcciones_79.md`); contadores, gráfica por taller y PDF como diseñadores (`reporte_actividad_talleres.md`) | el Encargado del taller ya aprobó la propuesta («en revisión» no cuenta) |
 | 4. Actividad de diseñadores | `vales.reporte_actividad_disenador` | diseñador | selector de talleres (múltiple) + selección múltiple de diseñadores; ver `correcciones_80.md` | ídem talleres, pero **por la parte de cada diseñador** en un vale compartido (ver `reporte_actividad_disenadores.md`) |
 
-Los permisos los crean dos migraciones idempotentes, concedidas **solo al Administrador** (el resto se asigna desde «Roles y Permisos»): `reporte_actividad_tienda` (la 49) y `reportes_actividad_equipos` (la 50). Se citan sin correlativo en docs.
+Los permisos los crean dos migraciones idempotentes, concedidas **solo al Administrador** (el resto se asigna desde «Roles y Permisos»): `reporte_actividad_tienda` (la 49) y `reportes_actividad_equipos` (la 50). Se citan sin correlativo en docs. La migración `permisos_reportes_gerencia` los dejó como históricos: solo el Administrador conserva estos cuatro permisos, y el rol Gerente recibe los de los reportes 5 y 6.
 
 ### Reportes 5 y 6 (gerencia)
 
