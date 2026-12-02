@@ -334,6 +334,58 @@ async function verificar() {
     r = await ver2('POST', `/${incB}/aprobar`, {});
     prueba('cualquiera con el permiso de verificar la puede aprobar si la tienda no tiene verificador', r.status === 200 && r.datos.incidencia.estado === 'cerrada', JSON.stringify(r.datos));
 
+    console.log('El permiso basta: quien lo tiene y no está registrado como técnico atiende todas las tiendas');
+    // X tiene «Atender incidencias» en su rol pero no está en la lista de técnicos (como un administrador).
+    const sinRegistro = como(X, P_TECNICO);
+    const sinRegistroAsigna = como(X, [...P_TECNICO, 'incidencias.asignar']);
+    r = await rep('POST', '/', nuevo({ tiendaId: TB, zonaId: Z1, tipoActivoId: '' }), [PNG]);
+    const incP = r.datos.incidencia.id;
+    r = await sinRegistro('GET', `/${incP}`);
+    prueba('quien tiene el permiso y no está registrado ve la incidencia del buzón de cualquier tienda y puede tomarla', r.status === 200 && r.datos.acciones.tomar === true, JSON.stringify(r.datos.acciones));
+    r = await sinRegistro('GET', '/?vista=buzon');
+    prueba('y la ve en su buzón', r.status === 200 && r.datos.items.some(i => i.id === incP), JSON.stringify(r.datos).slice(0, 160));
+    r = await sinRegistro('POST', `/${incP}/tomar`);
+    prueba('la toma (queda como responsable)', r.status === 200 && r.datos.incidencia.estado === 'en_proceso' && r.datos.incidencia.tecnico.id === X, JSON.stringify(r.datos).slice(0, 160));
+    r = await sinRegistro('POST', `/${incP}/espera`, { motivoId: motivoEspera, detalle: 'Llega el repuesto.' });
+    prueba('y cambia su estado como cualquier responsable', r.status === 200 && r.datos.incidencia.estado === 'en_espera', JSON.stringify(r.datos).slice(0, 160));
+    r = await como(T1, P_TECNICO)('POST', `/${incP}/reanudar`);
+    prueba('otro técnico no puede ni ver ni cambiar el estado de lo que tiene X (solo el responsable) → 404', r.status === 404, `${r.status} ${JSON.stringify(r.datos)}`);
+    r = await otro('POST', '/', nuevo(), [PNG]);
+    prueba('sin el permiso de atender no se atiende nada aunque no esté registrado → 403', (await como(X, P_REPORTA)('POST', `/${incP}/tomar`)).status === 403);
+
+    // Un técnico registrado sigue limitado a lo que cubre.
+    await db.query('INSERT INTO incidencia_tecnicos (usuario_id, activo, todas_las_tiendas) VALUES (?, 1, 0)', [X], 'inc:x_tecnico');
+    await db.query('INSERT INTO incidencia_tecnico_tiendas (usuario_id, tienda_id) VALUES (?, ?)', [X, TA], 'inc:x_tienda');
+    r = await rep('POST', '/', nuevo({ tiendaId: TB, zonaId: Z1, tipoActivoId: '' }), [PNG]);
+    const incQ = r.datos.incidencia.id;
+    r = await sinRegistro('POST', `/${incQ}/tomar`);
+    prueba('registrado como técnico de la TA, no puede tomar una incidencia de la TB → 404', r.status === 404, `${r.status} ${JSON.stringify(r.datos)}`);
+    r = await sinRegistro('GET', '/?vista=buzon');
+    prueba('y esa incidencia no aparece en su buzón', r.status === 200 && !r.datos.items.some(i => i.id === incQ), JSON.stringify(r.datos).slice(0, 160));
+    await db.query('UPDATE incidencia_tecnicos SET todas_las_tiendas = 1 WHERE usuario_id = ?', [X], 'inc:x_todas');
+    r = await sinRegistro('POST', `/${incQ}/tomar`);
+    prueba('con «todas las tiendas» sí la toma', r.status === 200, `${r.status} ${JSON.stringify(r.datos)}`);
+    await db.query("UPDATE incidencias SET estado = 'en_buzon', tecnico_id = NULL WHERE id = ?", [incQ], 'inc:q_buzon');
+    await db.query('UPDATE incidencia_tecnicos SET activo = 0 WHERE usuario_id = ?', [X], 'inc:x_desactivado');
+    r = await sinRegistro('POST', `/${incQ}/tomar`);
+    prueba('un técnico registrado pero desactivado no atiende nada (el permiso no lo salva) → 404', r.status === 404, `${r.status} ${JSON.stringify(r.datos)}`);
+    r = await sinRegistro('GET', '/?vista=buzon');
+    prueba('y su buzón queda vacío', r.status === 200 && r.datos.total === 0, JSON.stringify(r.datos).slice(0, 160));
+    await db.query('DELETE FROM incidencia_tecnico_tiendas WHERE usuario_id = ?', [X], 'inc:x_sin_tiendas');
+    await db.query('DELETE FROM incidencia_tecnicos WHERE usuario_id = ?', [X], 'inc:x_sin_registro');
+
+    // Asignársela a sí mismo con «Asignar» + «Atender» sin estar registrado.
+    r = await t2('POST', `/${incQ}/tomar`);
+    prueba('(un técnico registrado la toma)', r.status === 200, `${r.status} ${JSON.stringify(r.datos)}`);
+    r = await sinRegistroAsigna('GET', `/${incQ}`);
+    prueba('quien asigna y atiende se ofrece a sí mismo en la lista de a quién pasarla', r.status === 200 && r.datos.opciones.tecnicos.some(x => x.id === X), JSON.stringify(r.datos.opciones));
+    r = await sinRegistroAsigna('POST', `/${incQ}/reasignar`, { tecnicoId: X, motivo: 'La atiendo yo mismo' });
+    prueba('puede asignársela a sí mismo → 200 y queda como responsable', r.status === 200 && r.datos.incidencia.tecnico.id === X, `${r.status} ${JSON.stringify(r.datos).slice(0, 200)}`);
+    r = await rep('POST', '/', nuevo({ tiendaId: TB, zonaId: Z1, tipoActivoId: '' }), [PNG]);
+    const incR = r.datos.incidencia.id;
+    r = await como(X, ['incidencias.ver', 'incidencias.asignar'])('POST', `/${incR}/reasignar`, { tecnicoId: X, motivo: 'Intento sin permiso de atender' });
+    prueba('quien asigna pero no puede atender no puede asignársela a sí mismo → 400', r.status === 400 && r.datos.campos && r.datos.campos.tecnicoId, `${r.status} ${JSON.stringify(r.datos)}`);
+
     console.log('País apagado');
     await db.query('UPDATE incidencia_paises SET habilitado = 0 WHERE pais_id = ?', [paisGT], 'inc:apagar_gt');
     r = await rep('POST', '/', nuevo(), [PNG]);

@@ -44,7 +44,8 @@ class AlcanceService {
   async relacion(usuario, inc, ejecutor = db) {
     const resolver = this.tiene(usuario, PERMISO.RESOLVER);
     const verificaConPermiso = this.tiene(usuario, PERMISO.VERIFICAR) || this.tiene(usuario, PERMISO.ASIGNAR);
-    const cubre = resolver && inc.tecnico_id !== usuario.id ? await personal.tecnicoCubre(usuario.id, inc.tienda_id, ejecutor) : resolver;
+    // Con el permiso basta: solo quien está registrado como técnico queda limitado a las tiendas que cubre.
+    const cubre = resolver && inc.tecnico_id !== usuario.id ? await personal.atiende(usuario.id, inc.tienda_id, ejecutor) : resolver;
     const verifica = verificaConPermiso ? await personal.verificaTienda(usuario.id, inc.tienda_id, ejecutor) : false;
     const trabajo = this.tiene(usuario, PERMISO.VERIFICAR) ? await incidenciaRepository.trabajoEn(inc.id, usuario.id, ejecutor) : false;
     return {
