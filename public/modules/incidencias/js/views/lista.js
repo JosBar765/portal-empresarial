@@ -24,6 +24,8 @@ function pestanasDe(permisos) {
       { id: 'espera', etiqueta: 'En espera', vista: 'tecnico', estados: 'en_espera', conteo: r => r.tecnico && r.tecnico.enEspera },
       { id: 'cerradas', etiqueta: 'Cerradas', vista: 'tecnico', estados: 'cerrada' });
   }
+  // «En gestión»: lo que otra persona le pasó y aún no atiende; solo se ofrece a quien tiene algo o puede recibir (`condicion`).
+  tabs.push({ id: 'gestion', etiqueta: 'En gestión', vista: 'gestion', estados: 'en_gestion', conteo: r => r.gestion && r.gestion.total, condicion: r => Boolean(r.gestion && (r.gestion.total > 0 || r.gestion.puedeRecibir)) });
   if (tiene('incidencias.verificar') || tiene('incidencias.asignar')) tabs.push({ id: 'tiendas', etiqueta: 'De mis tiendas', vista: 'tiendas', estados: 'abiertas', filtroEstado: true, conteo: r => r.tiendas && r.tiendas.abiertas });
   if (tiene('incidencias.ver_todas')) tabs.push({ id: 'todas', etiqueta: 'Todas', vista: 'todas', estados: 'abiertas', filtroEstado: true, conteo: r => r.todas && r.todas.abiertas });
   // Quien no puede reportar no tiene qué ver aquí, salvo que sea su única pestaña.
@@ -33,6 +35,7 @@ function pestanasDe(permisos) {
 
 const SUBTITULO = {
   buzon: 'Toma del buzón las que vas a trabajar.',
+  gestion: 'Aquí están las que te pasaron, para que decidas qué hacer con cada una.',
   mias: 'Lo que ya tomaste y sigue en marcha.',
   espera: 'Las que están detenidas por un motivo.',
   cerradas: 'Las que ya quedaron resueltas.',
@@ -42,6 +45,7 @@ const SUBTITULO = {
 };
 
 const VACIO = {
+  gestion: ['No tienes incidencias por decidir', 'Cuando alguien te pase una incidencia, aparecerá aquí.'],
   buzon: ['No hay incidencias en el buzón', 'Cuando alguien reporte algo en las tiendas que cubres, aparecerá aquí.'],
   mias: ['No tienes incidencias en marcha', 'Toma una del buzón para empezar.'],
   espera: ['Nada en espera', 'Las incidencias que detengas por un motivo aparecerán aquí.'],
@@ -80,7 +84,7 @@ export async function mostrarLista(cont, { vista = 'mis', tab: tabPedida } = {})
     ? [{ id: 'verificar', etiqueta: 'Por verificar', vista: 'verificar', conteo: r => r.verificar && r.verificar.pendientes }]
     : pestanasDe(permisos);
   const guardada = state.tab && tabs.some(t => t.id === state.tab) ? state.tab : null;
-  const tabInicial = (tabPedida && tabs.find(t => t.id === tabPedida)) || tabs.find(t => t.id === guardada) || tabs[0];
+  const tabInicial = (tabPedida && tabs.find(t => t.id === tabPedida)) || tabs.find(t => t.id === guardada) || tabs.find(t => !t.condicion) || tabs[0];
   const sesion = { tab: tabInicial, q: '', estado: tabInicial.estados || '', pagina: 1, items: [], hayMas: false, total: 0, resumen: null, cargando: false, vivo: true };
 
   const buscador = h('input', { type: 'search', class: 'inc-buscador', placeholder: 'Buscar por título o número INC-…', 'aria-label': 'Buscar incidencias', autocomplete: 'off' });
@@ -115,12 +119,17 @@ export async function mostrarLista(cont, { vista = 'mis', tab: tabPedida } = {})
   }
 
   function dibujarTabs() {
-    montar(zonaTabs, tabs.map(tab => {
+    // Una pestaña con condición solo se muestra cuando la condición se cumple (o es la que se está viendo).
+    const visibles = tabs.filter(t => !t.condicion || t.id === sesion.tab.id || (sesion.resumen && t.condicion(sesion.resumen)));
+    montar(zonaTabs, visibles.map(tab => {
       const n = sesion.resumen ? tab.conteo && tab.conteo(sesion.resumen) : null;
       return h('button', { class: `inc-tab${tab.id === sesion.tab.id ? ' inc-tab--activa' : ''}`, type: 'button', role: 'tab', 'aria-selected': String(tab.id === sesion.tab.id),
         onclick: () => cambiarTab(tab) }, tab.etiqueta, n || n === 0 ? h('span', { class: 'inc-tab-numero', text: String(n) }) : null);
     }));
-    zonaTabs.hidden = tabs.length < 2;
+    zonaTabs.hidden = visibles.length < 2;
+    // En el celular la fila se desliza: la pestaña activa siempre queda a la vista.
+    const activa = zonaTabs.querySelector('.inc-tab--activa');
+    if (activa && zonaTabs.scrollWidth > zonaTabs.clientWidth) zonaTabs.scrollLeft = Math.max(0, activa.offsetLeft - 16);
   }
 
   function cambiarTab(tab) {

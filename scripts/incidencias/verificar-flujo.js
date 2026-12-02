@@ -334,6 +334,146 @@ async function verificar() {
     r = await ver2('POST', `/${incB}/aprobar`, {});
     prueba('cualquiera con el permiso de verificar la puede aprobar si la tienda no tiene verificador', r.status === 200 && r.datos.incidencia.estado === 'cerrada', JSON.stringify(r.datos));
 
+    console.log('El permiso basta: quien lo tiene y no está registrado como técnico atiende todas las tiendas');
+    // X tiene «Atender incidencias» en su rol pero no está en la lista de técnicos (como un administrador).
+    const sinRegistro = como(X, P_TECNICO);
+    const sinRegistroAsigna = como(X, [...P_TECNICO, 'incidencias.asignar']);
+    r = await rep('POST', '/', nuevo({ tiendaId: TB, zonaId: Z1, tipoActivoId: '' }), [PNG]);
+    const incP = r.datos.incidencia.id;
+    r = await sinRegistro('GET', `/${incP}`);
+    prueba('quien tiene el permiso y no está registrado ve la incidencia del buzón de cualquier tienda y puede tomarla', r.status === 200 && r.datos.acciones.tomar === true, JSON.stringify(r.datos.acciones));
+    r = await sinRegistro('GET', '/?vista=buzon');
+    prueba('y la ve en su buzón', r.status === 200 && r.datos.items.some(i => i.id === incP), JSON.stringify(r.datos).slice(0, 160));
+    r = await sinRegistro('POST', `/${incP}/tomar`);
+    prueba('la toma (queda como responsable)', r.status === 200 && r.datos.incidencia.estado === 'en_proceso' && r.datos.incidencia.tecnico.id === X, JSON.stringify(r.datos).slice(0, 160));
+    r = await sinRegistro('POST', `/${incP}/espera`, { motivoId: motivoEspera, detalle: 'Llega el repuesto.' });
+    prueba('y cambia su estado como cualquier responsable', r.status === 200 && r.datos.incidencia.estado === 'en_espera', JSON.stringify(r.datos).slice(0, 160));
+    r = await como(T1, P_TECNICO)('POST', `/${incP}/reanudar`);
+    prueba('otro técnico no puede ni ver ni cambiar el estado de lo que tiene X (solo el responsable) → 404', r.status === 404, `${r.status} ${JSON.stringify(r.datos)}`);
+    r = await otro('POST', '/', nuevo(), [PNG]);
+    prueba('sin el permiso de atender no se atiende nada aunque no esté registrado → 403', (await como(X, P_REPORTA)('POST', `/${incP}/tomar`)).status === 403);
+
+    // Un técnico registrado sigue limitado a lo que cubre.
+    await db.query('INSERT INTO incidencia_tecnicos (usuario_id, activo, todas_las_tiendas) VALUES (?, 1, 0)', [X], 'inc:x_tecnico');
+    await db.query('INSERT INTO incidencia_tecnico_tiendas (usuario_id, tienda_id) VALUES (?, ?)', [X, TA], 'inc:x_tienda');
+    r = await rep('POST', '/', nuevo({ tiendaId: TB, zonaId: Z1, tipoActivoId: '' }), [PNG]);
+    const incQ = r.datos.incidencia.id;
+    r = await sinRegistro('POST', `/${incQ}/tomar`);
+    prueba('registrado como técnico de la TA, no puede tomar una incidencia de la TB → 404', r.status === 404, `${r.status} ${JSON.stringify(r.datos)}`);
+    r = await sinRegistro('GET', '/?vista=buzon');
+    prueba('y esa incidencia no aparece en su buzón', r.status === 200 && !r.datos.items.some(i => i.id === incQ), JSON.stringify(r.datos).slice(0, 160));
+    await db.query('UPDATE incidencia_tecnicos SET todas_las_tiendas = 1 WHERE usuario_id = ?', [X], 'inc:x_todas');
+    r = await sinRegistro('POST', `/${incQ}/tomar`);
+    prueba('con «todas las tiendas» sí la toma', r.status === 200, `${r.status} ${JSON.stringify(r.datos)}`);
+    await db.query("UPDATE incidencias SET estado = 'en_buzon', tecnico_id = NULL WHERE id = ?", [incQ], 'inc:q_buzon');
+    await db.query('UPDATE incidencia_tecnicos SET activo = 0 WHERE usuario_id = ?', [X], 'inc:x_desactivado');
+    r = await sinRegistro('POST', `/${incQ}/tomar`);
+    prueba('un técnico registrado pero desactivado no atiende nada (el permiso no lo salva) → 404', r.status === 404, `${r.status} ${JSON.stringify(r.datos)}`);
+    r = await sinRegistro('GET', '/?vista=buzon');
+    prueba('y su buzón queda vacío', r.status === 200 && r.datos.total === 0, JSON.stringify(r.datos).slice(0, 160));
+    await db.query('DELETE FROM incidencia_tecnico_tiendas WHERE usuario_id = ?', [X], 'inc:x_sin_tiendas');
+    await db.query('DELETE FROM incidencia_tecnicos WHERE usuario_id = ?', [X], 'inc:x_sin_registro');
+
+    // Asignársela a sí mismo con «Asignar» + «Atender» sin estar registrado.
+    r = await t2('POST', `/${incQ}/tomar`);
+    prueba('(un técnico registrado la toma)', r.status === 200, `${r.status} ${JSON.stringify(r.datos)}`);
+    r = await sinRegistroAsigna('GET', `/${incQ}`);
+    prueba('quien asigna y atiende se ofrece a sí mismo en la lista de a quién pasarla', r.status === 200 && r.datos.opciones.tecnicos.some(x => x.id === X), JSON.stringify(r.datos.opciones));
+    r = await sinRegistroAsigna('POST', `/${incQ}/reasignar`, { tecnicoId: X, motivo: 'La atiendo yo mismo' });
+    prueba('puede asignársela a sí mismo → 200 y queda como responsable', r.status === 200 && r.datos.incidencia.tecnico.id === X, `${r.status} ${JSON.stringify(r.datos).slice(0, 200)}`);
+    r = await rep('POST', '/', nuevo({ tiendaId: TB, zonaId: Z1, tipoActivoId: '' }), [PNG]);
+    const incR = r.datos.incidencia.id;
+    r = await como(X, ['incidencias.ver', 'incidencias.asignar'])('POST', `/${incR}/reasignar`, { tecnicoId: X, motivo: 'Intento sin permiso de atender' });
+    prueba('quien asigna pero no puede atender no puede asignársela a sí mismo → 400', r.status === 400 && r.datos.campos && r.datos.campos.tecnicoId, `${r.status} ${JSON.stringify(r.datos)}`);
+
+    console.log('Reasignación en cadena: «En gestión», pasar a otra persona, atenderla y «Quién la resolvió»');
+    await fijarParametro('reportes_por_usuario', 200); // esta sección reporta varias veces más
+    // Roles destino de la prueba: los de R (asesor), X (supervisor) y V2 (gerencia). Se restauran al terminar.
+    const destinosAntes = await db.query('SELECT rol_id, activo, orden FROM incidencia_roles_destino', [], 'inc:destinos_antes');
+    const roles = await db.query('SELECT id, rol_id FROM usuarios WHERE id IN (?)', [[R, X, V2, T1]], 'inc:roles_prueba');
+    const rolDe = (u) => roles.find(r => r.id === u).rol_id;
+    await db.query('DELETE FROM incidencia_roles_destino', [], 'inc:destinos_vaciar');
+    for (const u of [R, X, V2]) await db.query('INSERT INTO incidencia_roles_destino (rol_id, activo, orden) VALUES (?, 1, ?) ON DUPLICATE KEY UPDATE activo = 1', [rolDe(u), rolDe(u)], 'inc:destinos_poner');
+    const [{ id: ajeno }] = await db.query('SELECT id FROM usuarios WHERE activo = 1 AND rol_id NOT IN (?) ORDER BY id LIMIT 1', [[rolDe(R), rolDe(X), rolDe(V2)]], 'inc:ajeno');
+    const xGestiona = como(X, ['incidencias.ver', 'incidencias.reportar']); // recibe y decide, pero su rol no atiende
+    const xAtiende = como(X, [...P_TECNICO, 'incidencias.verificar']);
+    const v2Pasa = como(V2, [...P_VERIFICA, 'incidencias.resolver']);
+
+    r = await rep('POST', '/', nuevo({ tiendaId: TB, zonaId: Z1, tipoActivoId: '' }), [PNG]);
+    const incG = r.datos.incidencia.id;
+    r = await rep('GET', `/${incG}`);
+    prueba('quien reportó puede pasarla mientras nadie la ha tomado y ve a quién (con lo que pasa en cada caso)', r.status === 200 && r.datos.acciones.reasignar === true
+      && r.datos.opciones.destinos.some(d => d.id === X && d.queda === 'en_gestion') && r.datos.opciones.destinos.some(d => d.id === T1 && d.queda === 'en_proceso'), JSON.stringify(r.datos.opciones && r.datos.opciones.destinos).slice(0, 300));
+    r = await rep('POST', `/${incG}/reasignar`, { tecnicoId: ajeno, motivo: 'Que la vea esta persona' });
+    prueba('pasarla a alguien que no es técnico ni de un rol destino → 400', r.status === 400 && r.datos.campos && r.datos.campos.tecnicoId, `${r.status} ${JSON.stringify(r.datos)}`);
+    r = await rep('POST', `/${incG}/reasignar`, { tecnicoId: X, motivo: 'No hay técnico de este tipo; hay que contratar un proveedor.' });
+    prueba('el asesor la pasa a su supervisor → queda En gestión a nombre del supervisor', r.status === 200 && r.datos.incidencia.estado === 'en_gestion' && r.datos.incidencia.tecnico.id === X, `${r.status} ${JSON.stringify(r.datos).slice(0, 200)}`);
+    r = await rep('POST', `/${incG}/reasignar`, { tecnicoId: V2, motivo: 'Otra vez' });
+    prueba('quien reportó ya no puede pasarla cuando alguien la tiene → 403', r.status === 403, `${r.status} ${JSON.stringify(r.datos)}`);
+    r = await t1('GET', '/?vista=buzon');
+    prueba('los técnicos no la ven en su buzón', r.status === 200 && !r.datos.items.some(i => i.id === incG), JSON.stringify(r.datos).slice(0, 160));
+    r = await t1('GET', `/${incG}`);
+    prueba('ni pueden abrirla → 404', r.status === 404);
+    r = await xGestiona('GET', '/?vista=gestion');
+    prueba('el supervisor la ve en su lista «En gestión»', r.status === 200 && r.datos.items.some(i => i.id === incG && i.estado === 'en_gestion'), JSON.stringify(r.datos).slice(0, 160));
+    r = await xGestiona('GET', '/resumen');
+    prueba('el resumen cuenta lo que tiene en gestión y dice que puede recibir', r.status === 200 && r.datos.gestion.total >= 1 && r.datos.gestion.puedeRecibir === true, JSON.stringify(r.datos.gestion));
+    r = await xGestiona('GET', `/${incG}`);
+    prueba('quien la tiene en gestión puede pasarla, devolverla y comentar; si su rol no atiende, no puede «Atenderla yo» ni dar avances', r.status === 200 && r.datos.acciones.reasignar && r.datos.acciones.devolver && r.datos.acciones.comentar && !r.datos.acciones.atender && !r.datos.acciones.avance, JSON.stringify(r.datos.acciones));
+    r = await xGestiona('POST', `/${incG}/atender`);
+    prueba('«Atenderla yo» sin el permiso de atender → 403', r.status === 403, `${r.status} ${JSON.stringify(r.datos)}`);
+    r = await xGestiona('POST', `/${incG}/comentarios`, { texto: 'Voy a pedir cotización.', idempotencyKey: clave() });
+    prueba('puede comentar', r.status === 200 || r.status === 201, `${r.status} ${JSON.stringify(r.datos)}`);
+
+    // Camino largo: supervisor → gerencia → técnico.
+    r = await xGestiona('POST', `/${incG}/reasignar`, { tecnicoId: V2, motivo: 'Necesita aprobación de presupuesto.' });
+    prueba('el supervisor la pasa a gerencia → En gestión de gerencia', r.status === 200 && r.datos.incidencia.estado === 'en_gestion' && r.datos.incidencia.tecnico.id === V2, `${r.status} ${JSON.stringify(r.datos).slice(0, 200)}`);
+    r = await xGestiona('GET', `/${incG}`);
+    prueba('quien la pasó conserva la lectura pero ya no puede pasarla', r.status === 200 && !r.datos.acciones.reasignar && !r.datos.acciones.atender, JSON.stringify(r.datos.acciones));
+    r = await v2Pasa('POST', `/${incG}/reasignar`, { tecnicoId: T1, motivo: 'Aprobado: que la atienda Marvin.' });
+    prueba('gerencia la pasa a un técnico que cubre la tienda → queda En proceso', r.status === 200 && r.datos.incidencia.estado === 'en_proceso' && r.datos.incidencia.tecnico.id === T1, `${r.status} ${JSON.stringify(r.datos).slice(0, 200)}`);
+    r = await rep('POST', `/${incG}/reasignar`, { tecnicoId: X, motivo: 'Cambio de idea' });
+    prueba('el reportante no puede volver a pasarla una vez en proceso → 403', r.status === 403);
+    r = await xGestiona('POST', `/${incG}/reasignar`, { tecnicoId: X, motivo: 'No tiene sentido' });
+    prueba('quien ya no la tiene no puede pasarla → 403 o 404', r.status === 403 || r.status === 404, String(r.status));
+
+    // El recorrido del aire acondicionado: la atiende el supervisor, con un proveedor externo, y la cierra él mismo.
+    r = await rep('POST', '/', nuevo({ tiendaId: TB, zonaId: Z1, tipoActivoId: '' }), [PNG]);
+    const incE = r.datos.incidencia.id;
+    await rep('POST', `/${incE}/reasignar`, { tecnicoId: X, motivo: 'Hay que contratar un proveedor.' });
+    r = await xAtiende('GET', `/${incE}`);
+    prueba('con el permiso de atender ve «Atenderla yo»', r.status === 200 && r.datos.acciones.atender === true && r.datos.incidencia.estado === 'en_gestion', JSON.stringify(r.datos.acciones));
+    r = await xAtiende('POST', `/${incE}/atender`);
+    prueba('«Atenderla yo» → En proceso a su nombre y queda en el historial', r.status === 200 && r.datos.incidencia.estado === 'en_proceso' && r.datos.incidencia.tecnico.id === X && r.datos.eventos.some(e => e.tipo === 'atencion'), `${r.status} ${JSON.stringify(r.datos).slice(0, 200)}`);
+    r = await xAtiende('POST', `/${incE}/avances`, { texto: 'Se contrató a Climas del Norte; revisaron el compresor.', evolucion: 'mejoro', externoContacto: '5555-1234', idempotencyKey: clave() });
+    prueba('un contacto sin decir quién lo hizo → 400', r.status === 400 && r.datos.campos && r.datos.campos.externoNombre, `${r.status} ${JSON.stringify(r.datos)}`);
+    r = await xAtiende('POST', `/${incE}/avances`, { texto: 'Se contrató a Climas del Norte; revisaron el compresor.', evolucion: 'mejoro', externoNombre: 'Climas del Norte, S.A.', externoContacto: '5555-1234', idempotencyKey: clave() });
+    prueba('el avance guarda «Quién la resolvió» (persona o empresa externa y contacto)', (r.status === 200 || r.status === 201) && r.datos.eventos.some(e => e.tipo === 'avance' && e.datos && e.datos.externo && e.datos.externo.nombre === 'Climas del Norte, S.A.' && e.datos.externo.contacto === '5555-1234'), `${r.status} ${JSON.stringify(r.datos).slice(0, 300)}`);
+    r = await xAtiende('POST', `/${incE}/avances`, { texto: 'Otro avance sin externo.', evolucion: 'sin_cambios', externoNombre: 'x'.repeat(121), idempotencyKey: clave() });
+    prueba('un nombre externo de más de 120 caracteres → 400', r.status === 400 && r.datos.campos && r.datos.campos.externoNombre, `${r.status}`);
+    r = await xAtiende('POST', `/${incE}/verificacion`, { resumen: 'Cambiaron el capacitor y la sala enfría a 22 grados.', confirmo: 'true', externoNombre: 'Climas del Norte, S.A.', idempotencyKey: clave() }, [PNG]);
+    prueba('la envía a verificación con el externo', r.status === 200 && r.datos.incidencia.estado === 'en_verificacion' && r.datos.eventos.some(e => e.tipo === 'a_verificacion' && e.datos && e.datos.externo), `${r.status} ${JSON.stringify(r.datos).slice(0, 200)}`);
+    r = await xAtiende('GET', `/${incE}`);
+    prueba('quien la atendió y es verificador de la tienda puede aprobarla', r.status === 200 && r.datos.acciones.aprobar === true, JSON.stringify(r.datos.acciones));
+    r = await xAtiende('POST', `/${incE}/aprobar`, {});
+    prueba('la aprueba y queda cerrada, con constancia de que la revisó quien la atendió', r.status === 200 && r.datos.incidencia.estado === 'cerrada' && r.datos.eventos.some(e => e.tipo === 'cierre' && e.datos && e.datos.mismaPersona === true), `${r.status} ${JSON.stringify(r.datos).slice(0, 300)}`);
+
+    // Devolver al buzón desde gestión.
+    r = await rep('POST', '/', nuevo({ tiendaId: TB, zonaId: Z1, tipoActivoId: '' }), [PNG]);
+    const incD = r.datos.incidencia.id;
+    const pasoD = await rep('POST', `/${incD}/reasignar`, { tecnicoId: X, motivo: 'Decide tú qué hacer.' });
+    prueba('(la pasa al supervisor para decidir)', pasoD.status === 200, `${pasoD.status} ${JSON.stringify(pasoD.datos)} incD=${incD}`);
+    r = await xGestiona('POST', `/${incD}/devolver`, { motivo: 'Que la tome un técnico.' });
+    prueba('quien la tiene en gestión la devuelve al buzón de técnicos sin necesitar el permiso de atender', r.status === 200 && r.datos.incidencia.estado === 'en_buzon', `${r.status} ${JSON.stringify(r.datos).slice(0, 200)}`);
+    r = await t2('GET', '/?vista=buzon');
+    prueba('y un técnico ya la ve en su buzón', r.status === 200 && r.datos.items.some(i => i.id === incD));
+    r = await xGestiona('GET', `/${incD}`);
+    prueba('quien la devolvió conserva la lectura', r.status === 200 && r.datos.incidencia.estado === 'en_buzon', String(r.status));
+
+    // Los roles destino se restauran.
+    await db.query('DELETE FROM incidencia_roles_destino', [], 'inc:destinos_limpiar');
+    for (const d of destinosAntes) await db.query('INSERT INTO incidencia_roles_destino (rol_id, activo, orden) VALUES (?, ?, ?)', [d.rol_id, d.activo, d.orden], 'inc:destinos_restaurar');
+
     console.log('País apagado');
     await db.query('UPDATE incidencia_paises SET habilitado = 0 WHERE pais_id = ?', [paisGT], 'inc:apagar_gt');
     r = await rep('POST', '/', nuevo(), [PNG]);

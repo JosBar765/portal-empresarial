@@ -291,10 +291,31 @@ async function verificar() {
     r = await adm('PUT', `/configuracion/roles/${rolAdmin}`, { permisos: ['incidencias.ver', 'incidencias.reportar', 'incidencias.resolver', 'incidencias.verificar', 'incidencias.asignar', 'incidencias.ver_todas', 'incidencias.configurar'] });
     prueba('y se le devuelve todo', r.status === 200 && r.datos.roles.find(x => x.id === rolAdmin).permisos.length === 7);
 
+    console.log('Destinos (roles que reciben incidencias)');
+    const destinosAntes = await db.query('SELECT rol_id, activo, orden FROM incidencia_roles_destino', [], 'cfg:destinos_antes');
+    r = await rep('GET', '/configuracion/destinos');
+    prueba('quien no configura recibe 403 en destinos', r.status === 403, r.status);
+    r = await adm('GET', '/configuracion/destinos');
+    prueba('lista los roles con sus personas, si pueden atender y si reciben', r.status === 200 && r.datos.roles.length >= 3 && r.datos.roles.every(x => typeof x.recibe === 'boolean' && typeof x.puedeAtender === 'boolean' && typeof x.personas === 'number'), JSON.stringify(r.datos).slice(0, 200));
+    prueba('con la siembra de la migración hay roles que reciben', r.datos.vacia === false);
+    r = await adm('PUT', '/configuracion/destinos', { roles: 'todos' });
+    prueba('roles que no son una lista → 400', r.status === 400);
+    r = await adm('PUT', '/configuracion/destinos', { roles: [{ rolId: 999999, recibe: true }] });
+    prueba('un rol que no existe → 400', r.status === 400);
+    const todos = (await adm('GET', '/configuracion/destinos')).datos.roles;
+    r = await adm('PUT', '/configuracion/destinos', { roles: todos.map(x => ({ rolId: x.id, recibe: false })) });
+    prueba('apagar todos los roles deja la lista vacía y la pantalla lo sabe', r.status === 200 && r.datos.vacia === true && r.datos.roles.every(x => !x.recibe), JSON.stringify(r.datos).slice(0, 160));
+    r = await adm('PUT', '/configuracion/destinos', { roles: [{ rolId: rolAdmin, recibe: true }] });
+    prueba('encender un rol solo cambia ese rol', r.status === 200 && r.datos.roles.find(x => x.id === rolAdmin).recibe === true && r.datos.roles.filter(x => x.recibe).length === 1, JSON.stringify(r.datos).slice(0, 160));
+    r = await adm('GET', '/configuracion/historial?limite=100');
+    prueba('los cambios de destinos quedan anotados', r.datos.cambios.some(c => c.entidad === 'destino' && c.antes && c.despues));
+    await db.query('DELETE FROM incidencia_roles_destino', [], 'cfg:destinos_limpiar');
+    for (const d of destinosAntes) await db.query('INSERT INTO incidencia_roles_destino (rol_id, activo, orden) VALUES (?, ?, ?)', [d.rol_id, d.activo, d.orden], 'cfg:destinos_restaurar');
+
     console.log('Historial y estado');
     r = await adm('GET', '/configuracion/historial?limite=100');
     const entidades = new Set(r.datos.cambios.map(c => c.entidad));
-    prueba('cada cambio quedó anotado con quién lo hizo y cómo estaba antes', r.status === 200 && ['pais', 'categorias', 'prioridad', 'reglas_prioridad', 'parametros', 'tecnico', 'verificador', 'rol'].every(e => entidades.has(e)) && r.datos.cambios.every(c => c.creadoEn), [...entidades].join());
+    prueba('cada cambio quedó anotado con quién lo hizo y cómo estaba antes', r.status === 200 && ['pais', 'categorias', 'prioridad', 'reglas_prioridad', 'parametros', 'tecnico', 'verificador', 'rol', 'destino'].every(e => entidades.has(e)) && r.datos.cambios.every(c => c.creadoEn), [...entidades].join());
     prueba('el cambio de un país guarda el valor de antes y el de después', r.datos.cambios.some(c => c.entidad === 'pais' && c.antes && c.despues && c.antes.habilitado === false && c.despues.habilitado === true));
     r = await adm('GET', '/configuracion/estado');
     prueba('el estado general sigue respondiendo', r.status === 200 && r.datos.rolesQueConfiguran >= 1);

@@ -1,15 +1,29 @@
 // public/modules/incidencias/js/views/acciones.js
 // Lo que se puede hacer con una incidencia, cada acción en una hoja modal. `d` es el detalle que devolvió el servidor
 // (`acciones` dice qué cabe y `opciones` trae las listas de cada formulario); `alCambiar(respuesta)` redibuja la pantalla.
-import { h, icono } from '../utils/dom.js';
+import { h, icono, montar } from '../utils/dom.js';
 import * as api from '../api/incidenciasApi.js';
 import { abrirHoja } from '../components/modal.js';
 import { selectorFotos } from '../components/fotos.js';
-import { campoTexto, campoSelect, nota, errorDeCampos } from '../components/campos.js';
+import { campoTexto, campoLinea, campoSelect, nota, errorDeCampos } from '../components/campos.js';
 import { claveDeOperacion, fechaHora, ordinal } from '../utils/formato.js';
 import { miniaturaAbrible } from '../components/visorFotos.js';
 
 const aviso = (tipo, titulo, texto) => { if (window.toast) window.toast[tipo](titulo, texto); };
+
+// «¿Lo hizo alguien externo?»: opcional. Guarda quién lo hizo (persona o empresa) y su contacto; el responsable sigue siendo quien registra.
+function bloqueExterno() {
+  const activo = h('input', { type: 'checkbox', id: 'acc-externo' });
+  const nombre = campoLinea({ etiqueta: '¿Quién lo hizo?', nombre: 'externoNombre', max: 120, placeholder: 'Nombre de la persona o empresa' });
+  const contacto = campoLinea({ etiqueta: 'Contacto (opcional)', nombre: 'externoContacto', max: 120, placeholder: 'Teléfono o correo' });
+  const campos = h('div', { class: 'inc-externo-campos', hidden: true }, nombre.el, contacto.el);
+  activo.addEventListener('change', () => { campos.hidden = !activo.checked; });
+  return {
+    el: h('div', { class: 'inc-externo' }, h('label', { class: 'inc-casilla', for: 'acc-externo' }, activo, h('span', { class: 'inc-externo-texto' }, h('strong', { text: '¿Lo hizo alguien externo?' }), h('small', { text: 'Opcional. Tú sigues como responsable.' }))), campos),
+    validar: (errores) => { if (activo.checked && !nombre.valor()) errores.externoNombre = 'Escribe quién lo hizo.'; },
+    aplicar: (datos) => { if (activo.checked && nombre.valor()) { datos.set('externoNombre', nombre.valor()); if (contacto.valor()) datos.set('externoContacto', contacto.valor()); } }
+  };
+}
 export function crearAcciones(d, alCambiar) {
   const id = d.incidencia.id;
   const correlativo = d.incidencia.correlativo;
@@ -36,18 +50,21 @@ export function crearAcciones(d, alCambiar) {
         h('div', { class: 'inc-segmentos', role: 'radiogroup', 'aria-label': 'Evolución del problema' },
           opciones.map(([valor, etiqueta]) => h('label', { class: 'inc-segmento' }, h('input', { type: 'radio', name: 'evolucion', value: valor, onchange: () => { evolucion = valor; } }), h('span', { text: etiqueta })))));
       const fotos = selectorFotos({ max: fotosMax, etiqueta: 'Fotos del avance (opcional)' });
+      const externo = bloqueExterno();
       const visible = h('input', { type: 'checkbox', id: 'acc-visible', checked: true });
-      const contenido = h('div', { class: 'inc-formulario-hoja' }, texto.el, grupo, fotos.el,
+      const contenido = h('div', { class: 'inc-formulario-hoja' }, texto.el, grupo, externo.el, fotos.el,
         h('label', { class: 'inc-casilla', for: 'acc-visible' }, visible, h('span', { text: 'Visible para quien reportó' })));
       abrirHoja({
-        titulo: `Nuevo avance · ${correlativo}`, subtitulo: d.incidencia.titulo, contenido,
+        titulo: `Nuevo avance · ${correlativo}`, subtitulo: d.incidencia.titulo, contenido, alta: true,
         acciones: [{ texto: 'Publicar avance', textoOcupado: 'Publicando…', alHacerClic: async () => {
           const campos = {};
           if (!texto.valor()) campos.texto = 'Cuenta qué hiciste.';
           if (!evolucion) campos.evolucion = 'Indica cómo evolucionó el problema.';
           if (fotos.ocupado()) campos.fotos = 'Espera a que termine de prepararse la foto.';
+          externo.validar(campos);
           if (Object.keys(campos).length) throw errorDeCampos(campos);
           const datos = new FormData();
+          externo.aplicar(datos);
           datos.set('idempotencyKey', clave); datos.set('texto', texto.valor()); datos.set('evolucion', evolucion); datos.set('visibleReportante', visible.checked ? 'true' : 'false');
           fotos.archivos().forEach(a => datos.append('fotos', a, a.name));
           const r = await api.avance(id, datos);
@@ -77,18 +94,21 @@ export function crearAcciones(d, alCambiar) {
       const confirmo = h('input', { type: 'checkbox', id: 'acc-confirmo' });
       const casilla = h('label', { class: 'inc-casilla', for: 'acc-confirmo', 'data-campo': 'confirmo' }, confirmo, h('span', { text: 'Confirmo que el problema quedó resuelto y probado.' }));
       const revisa = (d.incidencia.verifica || []).map(p => p.nombre);
+      const externo = bloqueExterno();
       abrirHoja({
         titulo: `Enviar a verificación · ${correlativo}`, subtitulo: d.incidencia.titulo,
-        contenido: h('div', { class: 'inc-formulario-hoja' }, fotos.el, resumen.el, casilla,
-          nota(revisa.length ? `La revisará ${revisa.join(', ')}. No puedes aprobar tu propio trabajo.` : 'La revisará quien verifica tu tienda. No puedes aprobar tu propio trabajo.')),
+        contenido: h('div', { class: 'inc-formulario-hoja' }, fotos.el, resumen.el, externo.el, casilla,
+          nota(revisa.length ? `La revisará ${revisa.join(', ')}.` : 'La revisará quien verifica tu tienda.')),
         acciones: [{ texto: 'Enviar a verificación', textoOcupado: 'Enviando…', alHacerClic: async () => {
           const campos = {};
           if (resumen.valor().length < 10) campos.resumen = 'Cuenta qué hiciste (al menos 10 caracteres).';
           if (!fotos.cantidad()) campos.fotos = 'Agrega al menos una foto del trabajo terminado.';
           if (fotos.ocupado()) campos.fotos = 'Espera a que termine de prepararse la foto.';
           if (!confirmo.checked) campos.confirmo = 'Confirma que quedó resuelto.';
+          externo.validar(campos);
           if (Object.keys(campos).length) { fotos.marcarError(campos.fotos); throw errorDeCampos(campos); }
           const datos = new FormData();
+          externo.aplicar(datos);
           datos.set('idempotencyKey', clave); datos.set('resumen', resumen.valor()); datos.set('confirmo', 'true');
           fotos.archivos().forEach(a => datos.append('fotos', a, a.name));
           const r = await api.enviarVerificacion(id, datos);
@@ -102,7 +122,7 @@ export function crearAcciones(d, alCambiar) {
       const motivo = campoTexto({ etiqueta: 'Por qué la devuelves', nombre: 'motivo', max: 255, placeholder: 'Por ejemplo: necesita otra especialidad.', obligatorio: true });
       abrirHoja({
         titulo: `Devolver al buzón · ${correlativo}`, subtitulo: d.incidencia.titulo,
-        contenido: h('div', { class: 'inc-formulario-hoja' }, motivo.el, nota('La incidencia vuelve al buzón compartido y queda en el historial con tu motivo.')),
+        contenido: h('div', { class: 'inc-formulario-hoja' }, motivo.el, nota('Vuelve al buzón de técnicos y queda en el historial con tu motivo.')),
         acciones: [{ texto: 'Devolver al buzón', textoOcupado: 'Devolviendo…', alHacerClic: async () => {
           if (motivo.valor().length < 3) throw errorDeCampos({ motivo: 'Cuenta por qué la devuelves.' });
           terminado(await api.devolver(id, { motivo: motivo.valor() }), 'Devuelta al buzón', `${correlativo} volvió al buzón.`);
@@ -139,7 +159,8 @@ export function crearAcciones(d, alCambiar) {
       abrirHoja({
         titulo: `Revisar cierre · ${correlativo}${ronda}`, subtitulo: d.incidencia.titulo, ancho: 'lg',
         contenido: h('div', { class: 'inc-formulario-hoja' },
-          nota(`La resolvió ${d.incidencia.tecnico ? d.incidencia.tecnico.nombre : 'el técnico'}. Revisa que el problema haya quedado resuelto.`, 'info'),
+          nota(d.relacion && d.relacion.responsable ? 'Tú la atendiste y también revisas esta tienda: puedes aprobarla. Quedará anotado en el historial.' : `La resolvió ${d.incidencia.tecnico ? d.incidencia.tecnico.nombre : 'el técnico'}. Revisa que el problema haya quedado resuelto.`, 'info'),
+          envio && envio.datos && envio.datos.externo ? h('p', { class: 'inc-externo-resumen' }, h('strong', { text: 'Lo hizo: ' }), `${envio.datos.externo.nombre}${envio.datos.externo.contacto ? ` · ${envio.datos.externo.contacto}` : ''}`) : null,
           h('div', { class: 'inc-revision' }, galeria('Antes · lo que se reportó', fotosReporte, 0), galeria('Después · foto de cierre', envio && envio.fotos && envio.fotos.filter(f => !f.eliminada), antes.length)),
           envio && envio.texto ? h('div', { class: 'inc-revision-resumen' }, h('span', { class: 'inc-etiqueta', text: 'Resumen del trabajo' }), h('p', { text: envio.texto })) : null,
           comentario.el, d.acciones.pedirCorreccion ? fotos.el : null),
@@ -147,24 +168,81 @@ export function crearAcciones(d, alCambiar) {
       });
     },
 
-    reasignar() {
-      const actual = d.incidencia.tecnico ? d.incidencia.tecnico.id : null;
-      const tecnicos = (d.opciones.tecnicos || []).filter(t => t.id !== actual).map(t => ({ valor: t.id, texto: `${t.nombre} · ${t.abiertas} abierta${Number(t.abiertas) === 1 ? '' : 's'}${t.especialidades ? ` · ${t.especialidades}` : ''}` }));
-      const opciones = [...tecnicos, ...(d.incidencia.estado !== 'en_buzon' ? [{ valor: 'buzon', texto: 'Devolver al buzón compartido (cualquier técnico podrá tomarla)' }] : [])];
-      const destino = campoSelect({ etiqueta: 'Nuevo responsable', nombre: 'tecnicoId', opciones, vacio: 'Elige a quién la pasas' });
-      const motivo = campoTexto({ etiqueta: 'Motivo', nombre: 'motivo', max: 255, placeholder: 'Por ejemplo: el técnico ya no está disponible.', obligatorio: true });
+    // «Atenderla yo»: quien la tiene en gestión la pasa a «En proceso» a su nombre.
+    atender() {
+      const puntos = ['Quedas como responsable.', 'Anotas los avances y la envías a revisar.', 'Si la arregla alguien externo, también lo anotas.', 'Los técnicos dejan de verla.'];
       abrirHoja({
-        titulo: `Reasignar · ${correlativo}`, subtitulo: d.incidencia.titulo,
+        titulo: `Atenderla yo · ${correlativo}`, subtitulo: 'Pasará a «En proceso» a tu nombre',
+        contenido: h('div', { class: 'inc-formulario-hoja' }, h('ul', { class: 'inc-lista-checks' }, puntos.map(t => h('li', null, icono('checkmark-outline'), h('span', { text: t })))), nota('Quedará en el historial como «La atendió».')),
+        acciones: [{ texto: 'Sí, atenderla yo', textoOcupado: 'Guardando…', alHacerClic: async () => {
+          terminado(await api.atender(id), 'Ahora la atiendes tú', `${correlativo} quedó en proceso a tu nombre.`);
+        } }]
+      });
+    },
+
+    // «Pasar a…»: a otra persona (técnico que cubre la tienda, o de un rol que puede recibir) o de vuelta al buzón.
+    reasignar() {
+      const destinos = (d.opciones.destinos || []).filter(x => !d.incidencia.tecnico || x.id !== d.incidencia.tecnico.id);
+      let elegido = null; // id de la persona, o 'buzon'
+      let filtro = 'todos'; // en el celular: solo un tipo de destino (rol o técnicos)
+      const tituloDe = (x) => (x.grupo === 'tecnico' ? 'Técnicos que cubren la tienda' : x.rol);
+      const filtros = h('div', { class: 'inc-filtros-destino', role: 'group', 'aria-label': 'Filtrar por tipo' });
+      const buscador = h('input', { type: 'search', placeholder: 'Buscar por nombre', 'aria-label': 'Buscar por nombre', autocomplete: 'off' });
+      const lista = h('div', { class: 'inc-destinos', 'data-campo': 'tecnicoId', role: 'radiogroup', 'aria-label': 'A quién se la pasas' });
+      const filaDe = (valor, titulo, detalle, etiqueta, claseEtiqueta) => {
+        const radio = h('input', { type: 'radio', name: 'destino', value: String(valor), checked: elegido === valor });
+        radio.addEventListener('change', () => { elegido = valor; pintar(); });
+        return h('label', { class: `inc-destino${elegido === valor ? ' inc-destino--elegido' : ''}` }, radio,
+          h('span', { class: 'inc-destino-datos' }, h('strong', { text: titulo }), detalle ? h('span', { class: 'inc-tenue', text: detalle }) : null),
+          etiqueta ? h('span', { class: `inc-chip ${claseEtiqueta}`, text: etiqueta }) : null);
+      };
+      function pintar() {
+        const q = buscador.value.trim().toLowerCase();
+        const visibles = destinos.filter(x => (!q || x.nombre.toLowerCase().includes(q)) && (filtro === 'todos' || tituloDe(x) === filtro));
+        const grupos = [];
+        for (const x of visibles) {
+          const titulo = tituloDe(x);
+          let g = grupos.find(y => y.titulo === titulo);
+          if (!g) { g = { titulo, filas: [] }; grupos.push(g); }
+          g.filas.push(x);
+        }
+        grupos.sort((a, b) => (a.titulo === 'Técnicos que cubren la tienda') - (b.titulo === 'Técnicos que cubren la tienda'));
+        const partes = grupos.map(g => h('div', { class: 'inc-destinos-grupo' }, h('span', { class: 'inc-etiqueta', text: g.titulo.toUpperCase() }),
+          g.filas.map(x => filaDe(x.id, x.nombre, x.grupo === 'tecnico' ? `${x.especialidades ? `${x.especialidades} · ` : ''}${x.abiertas} abierta${x.abiertas === 1 ? '' : 's'}` : x.rol,
+            x.queda === 'en_proceso' ? 'Para trabajar' : 'Para decidir', x.queda === 'en_proceso' ? 'inc-chip--estado-en_proceso' : 'inc-chip--gestion'))));
+        if (d.incidencia.estado !== 'en_buzon' && !q && filtro === 'todos') partes.push(h('div', { class: 'inc-destinos-grupo' }, h('span', { class: 'inc-etiqueta', text: 'O' }), filaDe('buzon', 'Devolver al buzón', 'Cualquier técnico podrá tomarla', null, '')));
+        if (!partes.length) partes.push(h('p', { class: 'inc-tenue', text: destinos.length ? 'Nadie coincide con esa búsqueda.' : 'No hay nadie a quien pasársela. Pide al administrador que elija los roles que pueden recibirla (Configuración › Destinos).' }));
+        montar(lista, partes);
+      }
+      function pintarFiltros() {
+        const titulos = [...new Set(destinos.map(tituloDe))].sort((a, b) => (a === 'Técnicos que cubren la tienda') - (b === 'Técnicos que cubren la tienda'));
+        if (titulos.length < 2) { filtros.replaceChildren(); return; }
+        const chip = (clave, texto) => {
+          const b = h('button', { class: `inc-filtro${filtro === clave ? ' inc-filtro--activo' : ''}`, type: 'button', 'aria-pressed': String(filtro === clave), text: texto });
+          b.addEventListener('click', () => { filtro = clave; pintarFiltros(); pintar(); });
+          return b;
+        };
+        montar(filtros, [chip('todos', 'Todos'), ...titulos.map(t => chip(t, t === 'Técnicos que cubren la tienda' ? 'Técnicos' : t))]);
+      }
+      buscador.addEventListener('input', pintar);
+      pintarFiltros();
+      pintar();
+      const motivo = campoTexto({ etiqueta: 'Motivo', nombre: 'motivo', max: 255, placeholder: 'Por ejemplo: necesita aprobación de gerencia.', obligatorio: true });
+      abrirHoja({
+        titulo: `Pasar a… · ${correlativo}`, subtitulo: d.incidencia.titulo, alta: true,
         contenido: h('div', { class: 'inc-formulario-hoja' },
-          d.incidencia.tecnico ? nota(`Responsable actual: ${d.incidencia.tecnico.nombre}.`) : nota('Esta incidencia está en el buzón: al elegir a alguien, pasa a ser suya.'),
-          destino.el, motivo.el, nota('Queda en el historial con fecha, hora, motivo y quién la hizo. El nuevo responsable recibe un aviso.')),
-        acciones: [{ texto: 'Reasignar', textoOcupado: 'Guardando…', alHacerClic: async () => {
+          d.incidencia.tecnico ? nota(`La tiene ahora: ${d.incidencia.tecnico.nombre}.`) : nota('Todavía nadie la ha tomado.'),
+          h('div', { class: 'inc-campo inc-campo--ancho' }, h('span', { class: 'inc-etiqueta', text: 'Pasársela a *' }), buscador, filtros, lista), motivo.el,
+          nota('Si es técnico de esta tienda, la recibe para trabajarla; si no, le llega para que decida. Le avisaremos.')),
+        acciones: [{ texto: 'Pasar incidencia', textoOcupado: 'Guardando…', alHacerClic: async () => {
           const campos = {};
-          if (!destino.valor()) campos.tecnicoId = 'Elige a quién la pasas.';
+          if (!elegido) campos.tecnicoId = 'Elige a quién se la pasas.';
           if (motivo.valor().length < 3) campos.motivo = 'Cuenta el motivo.';
           if (Object.keys(campos).length) throw errorDeCampos(campos);
-          const cuerpo = destino.valor() === 'buzon' ? { destino: 'buzon', motivo: motivo.valor() } : { tecnicoId: Number(destino.valor()), motivo: motivo.valor() };
-          terminado(await api.reasignar(id, cuerpo), 'Reasignada', destino.valor() === 'buzon' ? `${correlativo} volvió al buzón.` : `${correlativo} cambió de responsable.`);
+          const aBuzon = elegido === 'buzon';
+          const persona = destinos.find(x => x.id === elegido);
+          const cuerpo = aBuzon ? { destino: 'buzon', motivo: motivo.valor() } : { tecnicoId: Number(elegido), motivo: motivo.valor() };
+          terminado(await api.reasignar(id, cuerpo), 'Incidencia pasada', aBuzon ? `${correlativo} volvió al buzón.` : `${correlativo} pasó a ${persona ? persona.nombre.replace(' (tú)', '') : 'otra persona'}.`);
         } }]
       });
     },
