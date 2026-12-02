@@ -50,6 +50,17 @@ class FlujoService {
     return inc;
   }
 
+  // «Quién la resolvió»: una persona o empresa externa (opcional). Se guarda en los datos del evento.
+  _externo(datos) {
+    const nombre = limpio(datos.externoNombre);
+    const contacto = limpio(datos.externoContacto);
+    if (!nombre && !contacto) return null;
+    if (!nombre) throw errorDeValidacion('Revisa los datos marcados.', { externoNombre: 'Escribe quién lo hizo.' });
+    if (nombre.length > 120) throw errorDeValidacion('Revisa los datos marcados.', { externoNombre: 'Admite hasta 120 caracteres.' });
+    if (contacto && contacto.length > 120) throw errorDeValidacion('Revisa los datos marcados.', { externoContacto: 'Admite hasta 120 caracteres.' });
+    return { nombre, contacto: contacto || null };
+  }
+
   _texto(datos, campo, { etiqueta, min = 1, max, obligatorio = true }) {
     const valor = limpio(datos[campo]);
     if (!valor) {
@@ -99,6 +110,7 @@ class FlujoService {
     const texto = this._texto(datos, 'texto', { etiqueta: 'Cuenta qué hiciste y cómo evolucionó el problema', min: 3, max: LIMITES.texto });
     if (!EVOLUCIONES.includes(datos.evolucion)) throw errorDeValidacion('Revisa los datos marcados.', { evolucion: 'Indica cómo evolucionó el problema.' });
     const visible = comoBooleano(datos.visibleReportante, true);
+    const externo = this._externo(datos);
     const config = await parametros.valores();
     fotoService.validar(files, { min: 0, max: config.fotos_por_avance });
     await this._previa(usuario, id, 'avance');
@@ -107,7 +119,7 @@ class FlujoService {
       await db.transaccion(async (tx) => {
         const { fila, rel } = await this._cargar(tx, usuario, id);
         alcance.exigir(usuario, rel, fila, 'avance');
-        const evento = await incidenciaRepository.insertarEvento(tx, { incidenciaId: id, tipo: EVENTO.AVANCE, usuarioId: usuario.id, texto, evolucion: datos.evolucion, ronda: fila.ronda, visibleReportante: visible });
+        const evento = await incidenciaRepository.insertarEvento(tx, { incidenciaId: id, tipo: EVENTO.AVANCE, usuarioId: usuario.id, texto, evolucion: datos.evolucion, ronda: fila.ronda, datos: externo ? { externo } : undefined, visibleReportante: visible });
         await incidenciaRepository.insertarFotos(tx, id, evento, 'avance', urls, usuario.id);
         await incidenciaRepository.tocar(tx, id);
         await operacionRepository.registrar(tx, llave, 'incidencias.avance', { id });
@@ -157,6 +169,7 @@ class FlujoService {
     if (await operacionRepository.resultadoDe(llave)) return this._salida(usuario, id, { repetida: true });
     const resumen = this._texto(datos, 'resumen', { etiqueta: 'Cuenta qué hiciste y en qué estado quedó', min: 10, max: LIMITES.texto });
     if (!comoBooleano(datos.confirmo, false)) throw errorDeValidacion('Revisa los datos marcados.', { confirmo: 'Confirma que el problema quedó resuelto y probado.' });
+    const externo = this._externo(datos);
     const config = await parametros.valores();
     fotoService.validar(files, { min: 1, max: config.fotos_por_avance, minimoMensaje: 'Agrega al menos una foto del trabajo terminado.' });
     await this._previa(usuario, id, 'enviarVerificacion');
@@ -167,7 +180,7 @@ class FlujoService {
         alcance.exigir(usuario, rel, fila, 'enviarVerificacion');
         const ronda = fila.ronda + 1;
         if (await incidenciaRepository.actualizarSi(tx, id, [ESTADOS.EN_PROCESO, ESTADOS.CORRECCION_PEDIDA], { estado: ESTADOS.EN_VERIFICACION, ronda }) !== 1) throw conflicto('Esta incidencia cambió de estado mientras la mirabas. Recarga la página.');
-        const evento = await incidenciaRepository.insertarEvento(tx, { incidenciaId: id, tipo: EVENTO.A_VERIFICACION, usuarioId: usuario.id, texto: resumen, ronda });
+        const evento = await incidenciaRepository.insertarEvento(tx, { incidenciaId: id, tipo: EVENTO.A_VERIFICACION, usuarioId: usuario.id, texto: resumen, ronda, datos: externo ? { externo } : undefined });
         await incidenciaRepository.insertarFotos(tx, id, evento, 'cierre', urls, usuario.id);
         await operacionRepository.registrar(tx, llave, 'incidencias.verificacion', { id });
       });
@@ -188,12 +201,26 @@ class FlujoService {
     const fila = await db.transaccion(async (tx) => {
       const { fila: f, rel } = await this._cargar(tx, usuario, id);
       alcance.exigir(usuario, rel, f, 'devolver');
-      if (await incidenciaRepository.actualizarSi(tx, id, [ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA, ESTADOS.CORRECCION_PEDIDA], { estado: ESTADOS.EN_BUZON, tecnico_id: null }) !== 1) throw conflicto('Esta incidencia cambió de estado mientras la mirabas. Recarga la página.');
+      if (await incidenciaRepository.actualizarSi(tx, id, [ESTADOS.EN_GESTION, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA, ESTADOS.CORRECCION_PEDIDA], { estado: ESTADOS.EN_BUZON, tecnico_id: null }, f.tecnico_id) !== 1) throw conflicto('Esta incidencia cambió de estado mientras la mirabas. Recarga la página.');
       await incidenciaRepository.insertarEvento(tx, { incidenciaId: id, tipo: EVENTO.DEVOLUCION_BUZON, usuarioId: usuario.id, texto: motivo, datos: { tecnicoId: usuario.id } });
       return f;
     });
     const candidatos = await this._candidatos(fila);
     await this._aviso({ ...fila, tecnico_id: null }, usuario, 'incidencia_devuelta', `${fila.correlativo} volvió al buzón: «${fila.titulo}».`, candidatos, { involucrados: [usuario.id, fila.reportada_por] });
+    return this._salida(usuario, id);
+  }
+
+  // «Atenderla yo»: quien la tiene en gestión y puede atender incidencias la pasa a «En proceso» a su nombre.
+  async atender(usuario, id) {
+    const MENSAJE = 'Esta incidencia ya no está en gestión. Recarga la página.';
+    const fila = await db.transaccion(async (tx) => {
+      const { fila: f, rel } = await this._cargar(tx, usuario, id);
+      alcance.exigir(usuario, rel, f, 'atender', MENSAJE);
+      if (await incidenciaRepository.actualizarSi(tx, id, [ESTADOS.EN_GESTION], { estado: ESTADOS.EN_PROCESO, tomada_en: AHORA }, f.tecnico_id) !== 1) throw conflicto(MENSAJE);
+      await incidenciaRepository.insertarEvento(tx, { incidenciaId: id, tipo: EVENTO.ATENCION, usuarioId: usuario.id, texto: 'La atendió y quedó como responsable.' });
+      return f;
+    });
+    await this._aviso(fila, usuario, 'incidencia_tomada', `${usuario.nombre} atiende tu incidencia ${fila.correlativo}.`, [fila.reportada_por], { involucrados: [usuario.id] });
     return this._salida(usuario, id);
   }
 
@@ -205,7 +232,9 @@ class FlujoService {
       const { fila: f, rel } = await this._cargar(tx, usuario, id);
       alcance.exigir(usuario, rel, f, 'aprobar', 'Esta incidencia ya no está esperando tu verificación. Recarga la página.');
       if (await incidenciaRepository.actualizarSi(tx, id, [ESTADOS.EN_VERIFICACION], { estado: ESTADOS.CERRADA, cerrada_en: AHORA }) !== 1) throw conflicto('Esta incidencia ya no está esperando tu verificación. Recarga la página.');
-      await incidenciaRepository.insertarEvento(tx, { incidenciaId: id, tipo: EVENTO.CIERRE, usuarioId: usuario.id, texto: comentario || 'Verificó que el problema quedó resuelto.', ronda: f.ronda });
+      // Si quien aprueba fue quien la atendió, el historial lo deja anotado.
+      const mismaPersona = rel.esResponsable || rel.trabajo;
+      await incidenciaRepository.insertarEvento(tx, { incidenciaId: id, tipo: EVENTO.CIERRE, usuarioId: usuario.id, texto: comentario || 'Verificó que el problema quedó resuelto.', ronda: f.ronda, datos: mismaPersona ? { mismaPersona: true } : undefined });
       return f;
     });
     await this._aviso(fila, usuario, 'incidencia_cerrada', `Tu incidencia ${fila.correlativo} quedó resuelta y cerrada.`, [fila.reportada_por, fila.tecnico_id].filter(Boolean));
@@ -238,37 +267,49 @@ class FlujoService {
 
   // --- Asignador ---
 
-  // Pasa la incidencia a otro técnico o la devuelve al buzón compartido (`destino: 'buzon'`).
+  // «Pasar a…»: la pasa a otra persona o la devuelve al buzón compartido (`destino: 'buzon'`). Si la persona es técnico activo que
+  // cubre la tienda queda «En proceso» (como siempre); si no, es de un rol destino y queda «En gestión» a su nombre.
   async reasignar(usuario, id, datos) {
-    const motivo = this._texto(datos, 'motivo', { etiqueta: 'Cuenta por qué la reasignas', min: 3, max: LIMITES.motivo });
+    const motivo = this._texto(datos, 'motivo', { etiqueta: 'Cuenta por qué la pasas', min: 3, max: LIMITES.motivo });
     const haciaBuzon = datos.destino === 'buzon';
-    const tecnicoId = haciaBuzon ? null : aEntero(datos.tecnicoId);
-    if (!haciaBuzon && !tecnicoId) throw errorDeValidacion('Revisa los datos marcados.', { tecnicoId: 'Elige a quién la pasas.' });
+    const destinoId = haciaBuzon ? null : aEntero(datos.tecnicoId || datos.personaId);
+    if (!haciaBuzon && !destinoId) throw errorDeValidacion('Revisa los datos marcados.', { tecnicoId: 'Elige a quién la pasas.' });
     const resultado = await db.transaccion(async (tx) => {
       const { fila, rel } = await this._cargar(tx, usuario, id);
       alcance.exigir(usuario, rel, fila, 'reasignar');
       const anterior = fila.tecnico_id ? (await personal.nombresDeUsuarios([fila.tecnico_id])).get(fila.tecnico_id) : null;
       if (haciaBuzon) {
         if (fila.estado === ESTADOS.EN_BUZON) throw conflicto('Esta incidencia ya está en el buzón.');
-        if (await incidenciaRepository.actualizarSi(tx, id, [fila.estado], { estado: ESTADOS.EN_BUZON, tecnico_id: null }) !== 1) throw conflicto('Esta incidencia cambió de estado mientras la mirabas. Recarga la página.');
+        if (await incidenciaRepository.actualizarSi(tx, id, [fila.estado], { estado: ESTADOS.EN_BUZON, tecnico_id: null }, fila.tecnico_id) !== 1) throw conflicto('Esta incidencia cambió de estado mientras la mirabas. Recarga la página.');
         await incidenciaRepository.insertarEvento(tx, { incidenciaId: id, tipo: EVENTO.DEVOLUCION_BUZON, usuarioId: usuario.id, texto: motivo, datos: { de: fila.tecnico_id ? { id: fila.tecnico_id, nombre: anterior } : null } });
         return { fila, nuevo: null, anterior };
       }
-      if (tecnicoId === fila.tecnico_id) throw conflicto('Esa persona ya tiene esta incidencia.');
+      if (destinoId === fila.tecnico_id) throw conflicto('Esa persona ya la tiene.');
       // Quien tiene el permiso de atender y no está registrado como técnico puede asignársela a sí mismo.
-      const ella = tecnicoId === usuario.id && alcance.tiene(usuario, PERMISO.RESOLVER) && !(await personal.estaRegistrado(usuario.id, tx));
-      const tecnico = ella ? { id: usuario.id, nombre: usuario.nombre } : await personal.tecnicoActivo(tecnicoId, tx);
-      if (!tecnico || (!ella && !(await personal.tecnicoCubre(tecnicoId, fila.tienda_id, tx)))) throw errorDeValidacion('Revisa los datos marcados.', { tecnicoId: 'Esa persona no es técnico activo de esta tienda.' });
-      const campos = fila.estado === ESTADOS.EN_BUZON ? { estado: ESTADOS.EN_PROCESO, tecnico_id: tecnicoId, tomada_en: AHORA } : { tecnico_id: tecnicoId };
-      if (await incidenciaRepository.actualizarSi(tx, id, [fila.estado], campos) !== 1) throw conflicto('Esta incidencia cambió de estado mientras la mirabas. Recarga la página.');
+      const ella = destinoId === usuario.id && alcance.tiene(usuario, PERMISO.RESOLVER) && !(await personal.estaRegistrado(usuario.id, tx));
+      let nuevo = null;
+      let comoTecnico = false;
+      if (ella) { nuevo = { id: usuario.id, nombre: usuario.nombre }; comoTecnico = true; }
+      else {
+        const tecnico = await personal.tecnicoActivo(destinoId, tx);
+        if (tecnico && await personal.tecnicoCubre(destinoId, fila.tienda_id, tx)) { nuevo = tecnico; comoTecnico = true; }
+        else nuevo = await personal.esDestino(destinoId, tx);
+      }
+      if (!nuevo) throw errorDeValidacion('Revisa los datos marcados.', { tecnicoId: 'Esa persona no puede recibir incidencias. Elige a otra.' });
+      const dejaGestion = fila.estado === ESTADOS.EN_BUZON || fila.estado === ESTADOS.EN_GESTION;
+      const campos = comoTecnico
+        ? (dejaGestion ? { estado: ESTADOS.EN_PROCESO, tecnico_id: nuevo.id, tomada_en: AHORA } : { tecnico_id: nuevo.id })
+        : { estado: ESTADOS.EN_GESTION, tecnico_id: nuevo.id };
+      if (await incidenciaRepository.actualizarSi(tx, id, [fila.estado], campos, fila.tecnico_id) !== 1) throw conflicto('Esta incidencia cambió de estado mientras la mirabas. Recarga la página.');
       await incidenciaRepository.insertarEvento(tx, { incidenciaId: id, tipo: EVENTO.REASIGNACION, usuarioId: usuario.id, texto: motivo,
-        datos: { de: fila.tecnico_id ? { id: fila.tecnico_id, nombre: anterior } : null, a: { id: tecnico.id, nombre: tecnico.nombre } } });
-      return { fila, nuevo: tecnico, anterior };
+        datos: { de: fila.tecnico_id ? { id: fila.tecnico_id, nombre: anterior } : null, a: { id: nuevo.id, nombre: nuevo.nombre }, queda: campos.estado || fila.estado } });
+      return { fila, nuevo, anterior, comoTecnico };
     });
-    const { fila, nuevo, anterior } = resultado;
+    const { fila, nuevo, anterior, comoTecnico } = resultado;
     if (nuevo) {
-      await this._aviso(fila, usuario, 'incidencia_reasignada', `Te asignaron ${fila.correlativo}: «${fila.titulo}».`, [nuevo.id], { involucrados: [fila.tecnico_id].filter(Boolean) });
+      await this._aviso(fila, usuario, 'incidencia_reasignada', comoTecnico ? `Te asignaron ${fila.correlativo}: «${fila.titulo}».` : `Te pasaron ${fila.correlativo}: «${fila.titulo}». Decide qué hacer con ella.`, [nuevo.id], { involucrados: [fila.tecnico_id].filter(Boolean) });
       if (fila.tecnico_id) await this._aviso(fila, usuario, 'incidencia_reasignada', `${fila.correlativo} pasó a ${nuevo.nombre}.`, [fila.tecnico_id]);
+      if (fila.reportada_por !== nuevo.id && fila.reportada_por !== fila.tecnico_id) await this._aviso(fila, usuario, 'incidencia_reasignada', `Tu incidencia ${fila.correlativo} pasó a ${nuevo.nombre}.`, [fila.reportada_por]);
     } else {
       const candidatos = await this._candidatos(fila);
       await this._aviso({ ...fila, tecnico_id: null }, usuario, 'incidencia_devuelta', `${fila.correlativo} volvió al buzón${anterior ? ` (la tenía ${anterior})` : ''}: «${fila.titulo}».`, candidatos, { involucrados: [fila.tecnico_id, fila.reportada_por].filter(Boolean) });

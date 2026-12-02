@@ -4,6 +4,7 @@
 
 const ESTADOS = Object.freeze({
   EN_BUZON: 'en_buzon',
+  EN_GESTION: 'en_gestion',
   EN_PROCESO: 'en_proceso',
   EN_ESPERA: 'en_espera',
   EN_VERIFICACION: 'en_verificacion',
@@ -15,6 +16,7 @@ const ESTADOS = Object.freeze({
 // Estados en palabras completas, tal como se muestran.
 const ETIQUETA_ESTADO = Object.freeze({
   en_buzon: 'En buzón',
+  en_gestion: 'En gestión',
   en_proceso: 'En proceso',
   en_espera: 'En espera',
   en_verificacion: 'En verificación',
@@ -23,7 +25,7 @@ const ETIQUETA_ESTADO = Object.freeze({
   descartada: 'Descartada'
 });
 
-const ABIERTOS = [ESTADOS.EN_BUZON, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA, ESTADOS.EN_VERIFICACION, ESTADOS.CORRECCION_PEDIDA];
+const ABIERTOS = [ESTADOS.EN_BUZON, ESTADOS.EN_GESTION, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA, ESTADOS.EN_VERIFICACION, ESTADOS.CORRECCION_PEDIDA];
 // El técnico responsable puede trabajar la incidencia en estos dos estados.
 const EN_TRABAJO = [ESTADOS.EN_PROCESO, ESTADOS.CORRECCION_PEDIDA];
 const TERMINADOS = [ESTADOS.CERRADA, ESTADOS.DESCARTADA];
@@ -50,6 +52,7 @@ const EVENTO = Object.freeze({
   CIERRE: 'cierre',
   REASIGNACION: 'reasignacion',
   DEVOLUCION_BUZON: 'devolucion_buzon',
+  ATENCION: 'atencion',
   DESCARTE: 'descarte',
   COMENTARIO: 'comentario',
   PRIORIDAD: 'prioridad'

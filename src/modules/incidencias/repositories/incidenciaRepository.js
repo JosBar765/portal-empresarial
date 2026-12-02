@@ -38,6 +38,8 @@ function dondeDeVista(vista, usuarioId) {
     case 'reportadas': return { sql: 'i.reportada_por = ?', params: [usuarioId] };
     case 'buzon': return { sql: `i.estado = 'en_buzon' AND ${personal.condicionAtiende('i.tienda_id')}`, params: [usuarioId, usuarioId] };
     case 'tecnico': return { sql: 'i.tecnico_id = ?', params: [usuarioId] };
+    // Lo que otra persona le pasó y aún no atiende: la tiene en gestión y decide qué hacer.
+    case 'gestion': return { sql: "i.estado = 'en_gestion' AND i.tecnico_id = ?", params: [usuarioId] };
     case 'verificar': return { sql: `i.estado = 'en_verificacion' AND ${personal.condicionVerificador('i.tienda_id')}`, params: [usuarioId, usuarioId] };
     case 'tiendas': return { sql: personal.condicionVerificador('i.tienda_id'), params: [usuarioId, usuarioId] };
     case 'todas': return { sql: '1 = 1', params: [] };
@@ -157,6 +159,14 @@ class IncidenciaRepository {
     return filas.length > 0;
   }
 
+  // ¿Esta persona pasó la incidencia a otra o la devolvió al buzón? (conserva la lectura hasta que se cierre)
+  async pasadaPor(id, usuarioId, ejecutor = db) {
+    const filas = await ejecutor.query(
+      `SELECT 1 AS si FROM incidencia_eventos WHERE incidencia_id = ? AND usuario_id = ? AND tipo IN ('reasignacion','devolucion_buzon') LIMIT 1`,
+      [id, usuarioId], 'incidencias:pasada_por');
+    return filas.length > 0;
+  }
+
   // --- Escritura ---
 
   async insertar(tx, d) {
@@ -177,12 +187,16 @@ class IncidenciaRepository {
 
   // Cambia la incidencia solo si sigue en uno de los estados de partida; devuelve las filas cambiadas (1 o 0).
   // Un valor `AHORA` se escribe como la hora de la base (así todas las fechas salen del mismo reloj).
-  async actualizarSi(tx, id, estadosDesde, campos) {
+  async actualizarSi(tx, id, estadosDesde, campos, tecnicoActual) {
     const claves = Object.keys(campos);
     if (!claves.length || claves.some(k => !CAMPOS_ACTUALIZABLES.has(k))) throw new Error('Campo no actualizable de incidencias.');
     const sets = claves.map(k => (campos[k] === AHORA ? `\`${k}\` = NOW()` : `\`${k}\` = ?`)).join(', ');
     const valores = claves.filter(k => campos[k] !== AHORA).map(k => campos[k]);
-    const r = await tx.query(`UPDATE incidencias SET ${sets}, actualizado_en = NOW() WHERE id = ? AND estado IN (?)`, [...valores, id, estadosDesde], 'incidencias:actualizar');
+    // `tecnicoActual` (opcional): solo actualiza si el responsable sigue siendo el que vio quien actúa (null = nadie).
+    const hayResponsable = tecnicoActual !== undefined;
+    const condicionResponsable = !hayResponsable ? '' : (tecnicoActual === null ? ' AND tecnico_id IS NULL' : ' AND tecnico_id = ?');
+    const parametrosResponsable = hayResponsable && tecnicoActual !== null ? [tecnicoActual] : [];
+    const r = await tx.query(`UPDATE incidencias SET ${sets}, actualizado_en = NOW() WHERE id = ? AND estado IN (?)${condicionResponsable}`, [...valores, id, estadosDesde, ...parametrosResponsable], 'incidencias:actualizar');
     return r.affectedRows;
   }
 

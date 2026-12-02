@@ -36,6 +36,9 @@ router.get('/verificadores/candidatos', configController.candidatosVerificador);
 router.post('/verificadores', configController.agregarVerificador);
 router.delete('/verificadores/:id', configController.quitarVerificador);
 
+router.get('/destinos', configController.destinos);
+router.put('/destinos', configController.guardarDestinos);
+
 router.get('/roles', configController.roles);
 router.put('/roles/:rolId', configController.actualizarRol);
 

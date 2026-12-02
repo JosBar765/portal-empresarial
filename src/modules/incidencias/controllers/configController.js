@@ -47,6 +47,8 @@ class ConfigController {
     this.agregarVerificador = accion(201, req => personalConfigService.agregarVerificador(req.user, comoObjeto(req.body)));
     this.quitarVerificador = accion(200, req => personalConfigService.quitarVerificador(req.user, idObligatorio(req.params.id)));
 
+    this.destinos = accion(200, () => rolesConfigService.destinos());
+    this.guardarDestinos = accion(200, req => rolesConfigService.guardarDestinos(req.user, comoObjeto(req.body)));
     this.roles = accion(200, () => rolesConfigService.listar());
     this.actualizarRol = accion(200, req => rolesConfigService.actualizar(req.user, idObligatorio(req.params.rolId), comoObjeto(req.body)));
   }

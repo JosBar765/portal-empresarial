@@ -112,6 +112,23 @@ class PersonalRepository {
     return filas.map(f => f.especialidad_id);
   }
 
+  // ¿La persona (activa) es de un rol que puede recibir incidencias que alguien le pasa?
+  async esDestino(usuarioId, ejecutor = db) {
+    const filas = await ejecutor.query(
+      `SELECT u.id, u.nombre FROM usuarios u JOIN incidencia_roles_destino d ON d.rol_id = u.rol_id AND d.activo = 1 WHERE u.id = ? AND u.activo = 1`,
+      [usuarioId], 'incidencias_personal:es_destino');
+    return filas[0] || null;
+  }
+
+  // Personas activas de los roles destino, para elegir a quién pasarla (con su rol y si pueden atender).
+  async personasDestino() {
+    return db.query(
+      `SELECT u.id, u.nombre, ro.nombre AS rol, d.orden,
+              EXISTS (SELECT 1 FROM rol_permisos rp JOIN permisos p ON p.id = rp.permiso_id WHERE rp.rol_id = u.rol_id AND p.codigo = 'incidencias.resolver') AS puede_atender
+       FROM usuarios u JOIN roles ro ON ro.id = u.rol_id JOIN incidencia_roles_destino d ON d.rol_id = u.rol_id AND d.activo = 1
+       WHERE u.activo = 1 ORDER BY d.orden, ro.nombre, u.nombre`, [], 'incidencias_personal:personas_destino');
+  }
+
   // Técnicos que cubren la tienda, para elegir a quién reasignar (con su carga abierta).
   async tecnicosParaReasignar(tiendaId) {
     return db.query(

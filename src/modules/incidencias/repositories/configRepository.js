@@ -303,6 +303,20 @@ class ConfigRepository {
     return Number(filas[0].n);
   }
 
+  // --- Destinos: los roles que pueden recibir incidencias que alguien les pasa ---
+
+  async rolesDestino() {
+    return db.query(
+      `SELECT r.id, r.nombre, COALESCE(d.activo, 0) AS recibe, COALESCE(d.orden, 9999) AS orden,
+         (SELECT COUNT(*) FROM usuarios u WHERE u.rol_id = r.id AND u.activo = 1) AS personas,
+         EXISTS (SELECT 1 FROM rol_permisos rp JOIN permisos p ON p.id = rp.permiso_id WHERE rp.rol_id = r.id AND p.codigo = 'incidencias.resolver') AS puede_atender
+       FROM roles r LEFT JOIN incidencia_roles_destino d ON d.rol_id = r.id WHERE r.activo = 1 ORDER BY r.nombre`, [], 'incidencias_config:roles_destino');
+  }
+
+  async guardarRolDestino(rolId, recibe) {
+    await db.query('INSERT INTO incidencia_roles_destino (rol_id, activo, orden) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE activo = VALUES(activo)', [rolId, recibe ? 1 : 0, rolId], 'incidencias_config:guardar_rol_destino');
+  }
+
   // --- Parámetros ---
 
   async guardarParametro(clave, valor) {
