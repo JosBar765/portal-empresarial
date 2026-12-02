@@ -219,7 +219,7 @@ class IncidenciaService {
 
   // A quién se puede pasar: técnicos que cubren la tienda (la quedan «En proceso») y personas de los roles destino (la quedan
   // «En gestión»). Quien tiene el permiso de atender y no está registrado como técnico puede asignársela a sí mismo.
-  async _destinos(inc, usuario) {
+  async _destinos(inc, usuario, rel) {
     const [tecnicos, personas] = await Promise.all([personal.tecnicosParaReasignar(inc.tienda_id), personal.personasDestino()]);
     const lista = [];
     const vistos = new Set([inc.tecnico_id].filter(Boolean));
@@ -235,6 +235,8 @@ class IncidenciaService {
     }
     for (const p of personas) {
       if (vistos.has(p.id)) continue;
+      // Quien solo reportó no tiene por qué ofrecerse a sí mismo.
+      if (p.id === usuario.id && rel.esReportante && !rel.asigna && !rel.esResponsable) continue;
       vistos.add(p.id);
       lista.push({ id: p.id, nombre: p.id === usuario.id ? `${p.nombre} (tú)` : p.nombre, grupo: 'rol', rol: p.rol, queda: ESTADOS.EN_GESTION, puedeAtender: Boolean(p.puede_atender) });
     }
@@ -338,7 +340,7 @@ class IncidenciaService {
     const opciones = { fotosPorAvance: (await parametros.valores()).fotos_por_avance };
     if (acciones.espera) opciones.motivosEspera = await catalogoRepository.motivosEspera();
     if (acciones.reasignar) {
-      opciones.destinos = await this._destinos(inc, usuario);
+      opciones.destinos = await this._destinos(inc, usuario, rel);
       opciones.tecnicos = opciones.destinos.filter(d => d.grupo === 'tecnico');
     }
     if (acciones.cambiarPrioridad) opciones.prioridades = await catalogoRepository.prioridades();

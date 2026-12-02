@@ -1,4 +1,4 @@
-# Incidencias — plan: reasignación en cadena (plan aprobado 2026-12-02; mockup pendiente de aprobación)
+# Incidencias — plan: reasignación en cadena (plan y mockup aprobados 2026-12-02; implementado en local)
 
 Objetivo: que una incidencia pueda pasar de mano en mano hasta llegar a quien corresponde (asesor → supervisor → gerencia → supervisor → técnico) y que quien la tenga pueda **registrar todo el proceso**, incluso cuando la repara una persona o empresa externa.
 
@@ -78,7 +78,7 @@ Todo pasar lleva motivo, queda en el historial inmutable y avisa: a quien la rec
 - **«Devolver a quien me la pasó»:** no hay botón propio; se elige a la persona en «Pasar a…» (el historial dice quién fue).
 - **Técnicos fuera del sistema:** siguen sin ser usuarios; el campo «Quién la resolvió» cubre al externo sin darle acceso.
 
-## 10. Mockup (Figma `RvD8syvWDcxHV19RAbXCKo`, página «Prototipo v4 · Reasignación en cadena») — pendiente de aprobación
+## 10. Mockup (Figma `RvD8syvWDcxHV19RAbXCKo`, página «Prototipo v4 · Reasignación en cadena») — aprobado
 - V1 Detalle · En gestión (supervisora): «Atenderla yo», «Pasar a…», «Devolver al buzón», «Descartar»; seguimiento con el estado nuevo.
 - V2 Modal «Pasar a…»: personas por grupo (supervisores, gerencia, técnicos que cubren la tienda) y qué estado queda según el destino.
 - V3 Modal «Atenderla yo».
@@ -91,3 +91,13 @@ Todo pasar lleva motivo, queda en el historial inmutable y avisa: a quien la rec
 - V10 Modal «Revisar cierre» cuando quien la trabajó es el verificador.
 
 **Criterio de textos (2026-12-02):** los avisos y ayudas son cortos, en palabras de uso diario y sin términos internos (permisos, estados técnicos). Dicen qué puede hacer la persona y qué pasa después, no cómo lo decide el sistema. Ejemplos: «Tú decides qué sigue», «Para decidir» / «Para trabajar», «¿Lo hizo alguien externo?», «Aún nadie la ha tomado».
+
+## 11. Cómo quedó (2026-12-02)
+Diferencias con lo planeado, todas más simples:
+- **Sin columnas nuevas en `incidencia_eventos`:** «quién la resolvió» va en `datos.externo` del evento (avance o envío a verificación) y la constancia de verificación en `datos.mismaPersona` del cierre.
+- **Sin evento `derivacion`:** pasar a otra persona sigue registrándose como `reasignacion` (con `datos.queda` = estado resultante); solo es nuevo el evento `atencion` («La atendió»).
+- **Rutas:** `POST /:id/reasignar` ahora es relacional (ya no pide el permiso de asignar; lo decide el servicio) y `POST /:id/devolver` tampoco pide `resolver`; nueva `POST /:id/atender`; `GET/PUT /configuracion/destinos`.
+- **Lista nueva «En gestión»** (`vista=gestion`) y el resumen trae `gestion.total` y `gestion.puedeRecibir`; la pestaña solo se ofrece a quien tiene algo o puede recibir.
+- **Migración `65_incidencias_reasignacion_en_cadena.sql`:** agrega `en_gestion` al ENUM y la tabla `incidencia_roles_destino` (sembrada; el orden pone primero supervisión y gerencia). Probada sobre una base con incidencias en todos los estados: no cambia nada de lo existente; re-ejecutarla no cambia nada.
+- **Pruebas:** `verificar-flujo.js` 151 (28 nuevas: cadena completa, atender, externo, auto-verificación, devolver desde gestión, roles destino), `verificar-configuracion.js` 101 (8 nuevas de destinos), retención 11; `ci:sintaxis`, `ci:migraciones` (A y B) y `ci:arranque` en verde.
+- Recorrido en navegador (escritorio): el asesor pasa a su supervisor, la lista y el detalle «En gestión», «Atenderla yo», avance con «¿Lo hizo alguien externo?» y la pestaña Destinos. Pendiente el recorrido en celular.

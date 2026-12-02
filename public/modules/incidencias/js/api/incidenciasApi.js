@@ -50,6 +50,7 @@ export const ponerEnEspera = (id, cuerpo) => pedir(`${BASE}/${id}/espera`, enJso
 export const reanudar = (id) => pedir(`${BASE}/${id}/reanudar`, enJson('POST'));
 export const enviarVerificacion = (id, formData) => pedir(`${BASE}/${id}/verificacion`, enForm(formData));
 export const devolver = (id, cuerpo) => pedir(`${BASE}/${id}/devolver`, enJson('POST', cuerpo));
+export const atender = (id) => pedir(`${BASE}/${id}/atender`, enJson('POST'));
 
 // Verificador y asignador
 export const aprobar = (id, cuerpo) => pedir(`${BASE}/${id}/aprobar`, enJson('POST', cuerpo));

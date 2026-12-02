@@ -734,3 +734,28 @@ a.sidebar-item, a.btn { text-decoration: none; }
 /* Foto borrada por la regla de conservación */
 .inc-foto--eliminada { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px; text-align: center; color: var(--color-text-secondary); font-size: var(--text-xs); line-height: 1.3; background: var(--color-surface-muted); border-style: dashed; }
 .inc-foto--eliminada ion-icon { font-size: 24px; }
+
+/* Reasignación en cadena: «En gestión», pasar a otra persona y «Quién la resolvió» */
+.inc-chip--estado-en_gestion, .inc-chip--gestion { background: #EDE9FE; color: #6D28D9; }
+.inc-chip--externo { background: #EDE9FE; color: #6D28D9; max-width: 100%; white-space: normal; }
+.inc-chip--ok { background: #DCFCE7; color: #166534; }
+.inc-banner--gestion, .inc-aviso--gestion { background: #EDE9FE; color: #5B21B6; border-color: #DDD6FE; }
+.inc-destinos { display: flex; flex-direction: column; gap: 12px; max-height: 340px; overflow-y: auto; margin-top: 6px; }
+.inc-destinos-grupo { display: flex; flex-direction: column; gap: 6px; }
+.inc-destino { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: pointer; min-height: 52px; background: var(--color-surface); }
+.inc-destino input { accent-color: var(--color-primary); width: 18px; height: 18px; flex-shrink: 0; }
+.inc-destino--elegido, .inc-destino:has(input:checked) { border-color: var(--color-primary); background: var(--color-primary-light); }
+.inc-destino:focus-within { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.inc-destino-datos { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: var(--text-sm); }
+.inc-destino-datos .inc-tenue { font-size: var(--text-xs); }
+.inc-externo { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: var(--radius-md); background: #F5F3FF; border: 1px solid #DDD6FE; }
+.inc-externo-texto { display: flex; flex-direction: column; gap: 1px; }
+.inc-externo-texto strong { color: #5B21B6; font-size: var(--text-sm); }
+.inc-externo-texto small { color: #6D28D9; font-size: var(--text-xs); }
+.inc-externo-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.inc-externo-campos[hidden] { display: none; }
+.inc-externo-resumen { margin: 0; font-size: var(--text-sm); color: #5B21B6; background: #F5F3FF; border-radius: var(--radius-md); padding: 8px 12px; }
+.inc-lista-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: var(--text-sm); }
+.inc-lista-checks li { display: flex; align-items: flex-start; gap: 8px; }
+.inc-lista-checks ion-icon { color: var(--color-success); font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+@media (max-width: 600px) { .inc-externo-campos { grid-template-columns: minmax(0, 1fr); } }

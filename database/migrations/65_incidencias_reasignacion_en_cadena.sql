@@ -40,7 +40,8 @@ CREATE TABLE IF NOT EXISTS `incidencia_roles_destino` (
 
 -- Siembra: solo si la tabla está vacía (así un cambio del administrador no se deshace al repetir el script).
 INSERT INTO `incidencia_roles_destino` (`rol_id`, `activo`, `orden`)
-SELECT r.`id`, 1, r.`id`
+-- `orden`: primero supervisión y gerencia (a quienes se suele pasar), después el resto y al final los asesores.
+SELECT r.`id`, 1, CASE r.`nombre` WHEN 'Supervisor de Ventas' THEN 1 WHEN 'Gerente' THEN 2 WHEN 'Asesor de Ventas' THEN 90 ELSE 10 + r.`id` END
 FROM `roles` r
 WHERE r.`activo` = 1
   AND NOT EXISTS (SELECT 1 FROM `incidencia_roles_destino`)
