@@ -3,6 +3,7 @@
 import { fechaDe, diasEntre, lunesDe, semanasDelPeriodo, nivelGrafica, porcentaje, cumplimiento } from './gerenciaReglas.js';
 
 const SIN_ASIGNAR = { id: 0, nombre: 'Sin asignar' };
+const META_EFECTIVIDAD_POR_DEFECTO = 90; // el servidor la envía; esto solo cubre una respuesta sin ella
 
 const nuevaCuenta = () => ({
   asignados: 0, entregados: 0, pendientes: 0, pendientesAtrasados: 0, aTiempo: 0, atrasados: 0, diasAtraso: 0,
@@ -25,10 +26,11 @@ function sumarAsignado(cuenta, valeId, { entregado, diasTarde, vencido }) {
 }
 
 // `deTaller` falso (diseñador y «Sin asignar»): ahí no se miden recibidos ni rechazos al ingreso.
-function cifras(c, meta, deTaller = true) {
+function cifras(c, { meta, metaEfectividad }, deTaller = true) {
   return {
     asignados: c.asignados, valesUnicos: c.vales.size,
-    entregados: c.entregados, efectividad: porcentaje(c.entregados, c.asignados),
+    // Mismo redondeo que el cumplimiento: una meta no cumplida nunca se ve como cumplida.
+    entregados: c.entregados, efectividad: cumplimiento(c.entregados, c.asignados, metaEfectividad),
     pendientes: c.pendientes, pendientesAtrasados: c.pendientesAtrasados,
     aTiempo: c.aTiempo, atrasados: c.atrasados, porcentajeAtrasados: porcentaje(c.atrasados, c.entregados),
     cumplimiento: cumplimiento(c.aTiempo, c.entregados, meta),
@@ -53,7 +55,7 @@ const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.id - b.i
 // `vales`: [{ id, fechaEntrega, filas, entregadoTallerEn, llegoAlAsesorEn }] (reconstruidos al corte, solo autorizados).
 // `tallerSel`: null = todos; un Set (aunque vacío) acota. `disSel`: Set de diseñadores (vacío = todos).
 // `personal`: [{ id, tallerIds }] solo si se pide mostrar a quien no tiene vales.
-function acumular({ vales, corte, meta, tallerSel = null, disSel = new Set(), personal = [], nombresTaller, nombresPersona, locales = new Set() }) {
+function acumular({ vales, corte, meta, metaEfectividad = META_EFECTIVIDAD_POR_DEFECTO, tallerSel = null, disSel = new Set(), personal = [], nombresTaller, nombresPersona, locales = new Set() }) {
   const talleres = new Map();
   const total = nuevaCuenta();
   const sinAsignar = nuevaCuenta();
@@ -126,14 +128,15 @@ function acumular({ vales, corte, meta, tallerSel = null, disSel = new Set(), pe
     }
   }
 
+  const metas = { meta, metaEfectividad };
   const lista = [...talleres].map(([id, t]) => ({
-    id, nombre: nombresTaller.get(id) || `Taller ${id}`, ...cifras(t.cuenta, meta),
-    disenadores: [...t.disenadores].map(([dis, c]) => ({ id: dis, nombre: nombresPersona.get(dis) || `#${dis}`, ...cifras(c, meta, false) })).sort(porNombre)
+    id, nombre: nombresTaller.get(id) || `Taller ${id}`, ...cifras(t.cuenta, metas),
+    disenadores: [...t.disenadores].map(([dis, c]) => ({ id: dis, nombre: nombresPersona.get(dis) || `#${dis}`, ...cifras(c, metas, false) })).sort(porNombre)
   })).sort((a, b) => Number(locales.has(a.id)) - Number(locales.has(b.id)) || porNombre(a, b)); // Generales antes que Diseño Local.
 
   // Los recibidos de «Sin asignar» ya están en su taller: van nulos para no contarlos dos veces.
-  const grupoSinAsignar = sinAsignar.asignados ? { ...SIN_ASIGNAR, ...cifras(sinAsignar, meta, false) } : null;
-  const totales = cifras(total, meta);
+  const grupoSinAsignar = sinAsignar.asignados ? { ...SIN_ASIGNAR, ...cifras(sinAsignar, metas, false) } : null;
+  const totales = cifras(total, metas);
 
   return { totales, talleres: lista, sinAsignar: grupoSinAsignar };
 }
@@ -147,7 +150,7 @@ function ingresoSemanal(vales, periodo, talleres) {
 
 // Además de lo anterior, las barras de las gráficas según lo filtrado. `periodo`: { desde, hasta } para las semanas.
 export function construirReporteTalleres(datos) {
-  const { meta, tallerSel = null, disSel = new Set(), periodo, nombresTaller, nombresPersona } = datos;
+  const { meta, metaEfectividad = META_EFECTIVIDAD_POR_DEFECTO, tallerSel = null, disSel = new Set(), periodo, nombresTaller, nombresPersona } = datos;
   const { totales, talleres, sinAsignar } = acumular(datos);
   const nivel = nivelGrafica(tallerSel, disSel);
   const extra = sinAsignar ? [sinAsignar] : [];
@@ -174,7 +177,10 @@ export function construirReporteTalleres(datos) {
   }
 
   return {
-    totales: { ...totales, meta, diferenciaMeta: totales.cumplimiento === null ? null : Math.round(totales.cumplimiento - meta) },
+    totales: {
+      ...totales, meta, diferenciaMeta: totales.cumplimiento === null ? null : Math.round(totales.cumplimiento - meta),
+      metaEfectividad, diferenciaMetaEfectividad: totales.efectividad === null ? null : Math.round(totales.efectividad - metaEfectividad)
+    },
     talleres,
     sinAsignar,
     nivel,

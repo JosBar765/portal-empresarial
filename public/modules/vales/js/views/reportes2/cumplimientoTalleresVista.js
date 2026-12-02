@@ -21,14 +21,15 @@ const CAMPOS_VISTA = {
 function tarjetas(t) {
   return htmlTarjetas([
     { rotulo: T.asignados, valor: t.asignados, detalle: T.valesUnicos(t.valesUnicos) },
-    { rotulo: T.entregados, valor: t.entregados, detalle: t.efectividad === null ? T.sinAsignados : T.efectividad(textoPorcentaje(t.efectividad)) },
+    { rotulo: T.entregados, valor: t.entregados, detalle: T.deAsignados(t.asignados) },
+    { rotulo: T.efectividad, valor: textoPorcentaje(t.efectividad), tono: nivelCumplimiento(t.efectividad, t.metaEfectividad), detalle: T.meta(t.metaEfectividad, textoDiferencia(t.diferenciaMetaEfectividad)) },
     { rotulo: T.pendientes, valor: t.pendientes, detalle: T.pendientesAtrasadosDetalle(t.pendientesAtrasados), tonoDetalle: t.pendientesAtrasados ? 'rojo' : '' },
     { rotulo: T.aTiempo, valor: t.aTiempo, tono: 'verde', detalle: T.deEntregados(t.entregados) },
     { rotulo: T.atrasados, valor: t.atrasados, tono: 'rojo', detalle: t.porcentajeAtrasados === null ? T.sinEntregados : T.porcentajeDeEntregados(textoPorcentaje(t.porcentajeAtrasados)) },
     { rotulo: T.cumplimiento, valor: textoPorcentaje(t.cumplimiento), tono: nivelCumplimiento(t.cumplimiento, t.meta), detalle: T.meta(t.meta, textoDiferencia(t.diferenciaMeta)) },
     { rotulo: T.promedio, valor: textoDias(t.promedioAtraso), detalle: T.promedioDetalle },
     { rotulo: T.rechazos, valor: t.propuestasRechazadas, detalle: t.porcentajePropuestasRechazadas === null ? T.sinPropuestas : T.rechazosDetalle(textoPorcentaje(t.porcentajePropuestasRechazadas)) }
-  ]);
+  ], 'cinco');
 }
 
 // La comparación de rechazos al ingreso está oculta por decisión del dueño; para mostrarla, agregar 'ingreso' aquí.

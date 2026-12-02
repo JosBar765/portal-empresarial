@@ -9,7 +9,9 @@ const valeReporteEquiposService = require('./valeReporteEquiposService');
 const valeReporteGruposService = require('./valeReporteGruposService');
 const { periodo } = require('./valeReportePeriodo');
 const { reconstruirVale } = require('./reporteGerenciaHistorial');
-const { CLAVE_META, fechaDe, corteDe, validarMeta, metaGuardada, errorDeAcceso } = require('./reporteGerenciaReglas');
+const {
+  CLAVE_META, CLAVE_META_EFECTIVIDAD, fechaDe, corteDe, cambiosDeConfiguracion, metaGuardada, metaEfectividadGuardada, errorDeAcceso
+} = require('./reporteGerenciaReglas');
 const { esDeTaller, esSupervisor, esValeDeModificacion, hoyISO } = require('./valeHelpers');
 
 const TITULO = 'Talleres de Diseño y Cumplimiento';
@@ -82,6 +84,7 @@ class ReporteGerenciaService {
       alcance: acceso.global ? 'todas' : 'acotadas',
       periodo: this._periodo(rango, corte, cerrado),
       meta: await this._meta(),
+      metaEfectividad: await this._metaEfectividad(),
       filtros: opciones,
       personal,
       personas: await this._personas([...idsPersonas]),
@@ -162,12 +165,19 @@ class ReporteGerenciaService {
     return metaGuardada(await repositorio.obtenerParametro(CLAVE_META));
   }
 
+  async _metaEfectividad() {
+    return metaEfectividadGuardada(await repositorio.obtenerParametro(CLAVE_META_EFECTIVIDAD));
+  }
+
   async obtenerConfiguracion(usuario) {
-    return { metaCumplimiento: await this._meta(), puedeConfigurar: (usuario.permissions || []).includes(PERMISO_CONFIGURAR) };
+    return {
+      metaCumplimiento: await this._meta(), metaEfectividad: await this._metaEfectividad(),
+      puedeConfigurar: (usuario.permissions || []).includes(PERMISO_CONFIGURAR)
+    };
   }
 
   async guardarConfiguracion(usuario, datos = {}) {
-    await repositorio.guardarParametro(CLAVE_META, validarMeta(datos.metaCumplimiento));
+    for (const [clave, valor] of cambiosDeConfiguracion(datos)) await repositorio.guardarParametro(clave, valor);
     return this.obtenerConfiguracion(usuario);
   }
 }

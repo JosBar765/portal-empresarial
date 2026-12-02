@@ -67,7 +67,7 @@ const cifra = (extra = {}) => ({
 });
 const datos = {
   periodo: { cerrado: true, etiquetaCorte: 'Datos al 31/10/2026' },
-  totales: { ...cifra(), meta: 90, diferenciaMeta: -40 },
+  totales: { ...cifra(), meta: 90, diferenciaMeta: -40, metaEfectividad: 80, diferenciaMetaEfectividad: -30 },
   talleres: [{ id: 1, nombre: '<b>Taller</b>', ...cifra(), disenadores: [{ id: 7, nombre: 'Ana "A"', ...cifra({ recibidos: null, rechazosIngreso: null }) }] }],
   sinAsignar: { id: 0, nombre: 'Sin asignar', ...cifra({ cumplimiento: null, promedioAtraso: null }) },
   nivel: 'grupo', sujeto: null, resumenFiltros: ['Talleres: Todos', 'Diseñadores: <Todos>'],
@@ -77,9 +77,26 @@ const datos = {
 };
 const periodo = { tipo: 'mes', fecha: '2026-10-01' };
 
-caso('HTML: ocho tarjetas, texto del servidor escapado, corte y total', () => {
+caso('HTML: la tarjeta de efectividad va tras Entregados con su meta y su color', () => {
+  const tarjetas = (extra = {}) => {
+    const h = htmlCumplimientoTalleres({ ...datos, totales: { ...datos.totales, ...extra } }, periodo);
+    return h.slice(h.indexOf('rger-tarjetas'), h.indexOf('rger-par-graficas'));
+  };
+  const html = tarjetas();
+  assert.ok(html.indexOf('>Entregados<') < html.indexOf('% Efectividad') && html.indexOf('% Efectividad') < html.indexOf('>Pendientes<'));
+  assert.ok(html.includes('De 4 asignados') && !html.includes('de efectividad'));
+  assert.ok(html.includes('Meta 80% · −30 puntos'));
+  const colorDe = (h) => (/rger-tono--(\w+)">[^<]*<\/span>\s*<span class="rger-tarjeta-detalle">Meta 80%/.exec(h) || [])[1];
+  assert.equal(colorDe(tarjetas()), 'rojo');                                                    // 50 < 70
+  assert.equal(colorDe(tarjetas({ efectividad: 75, diferenciaMetaEfectividad: -5 })), 'ambar'); // desde 70
+  assert.equal(colorDe(tarjetas({ efectividad: 80, diferenciaMetaEfectividad: 0 })), 'verde');  // en la meta
+  const vacia = tarjetas({ efectividad: null, asignados: 0, diferenciaMetaEfectividad: null });
+  assert.ok(vacia.includes('De 0 asignados') && vacia.includes('>Meta 80%</span>') && !colorDe(vacia));
+});
+
+caso('HTML: nueve tarjetas, texto del servidor escapado, corte y total', () => {
   const html = htmlCumplimientoTalleres(datos, periodo);
-  assert.equal((html.match(/class="rger-tarjeta"/g) || []).length, 8);
+  assert.equal((html.match(/class="rger-tarjeta"/g) || []).length, 9);
   assert.ok(!html.includes('<b>Taller</b>'));
   assert.ok(html.includes('&lt;b&gt;Taller&lt;/b&gt;'));
   assert.ok(html.includes('Datos al 31/10/2026'));

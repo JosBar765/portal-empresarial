@@ -28,14 +28,17 @@ export const TEXTOS_CONFIGURACION = {
   boton: 'Configuración',
   titulo: 'Configuración de reportes',
   meta: 'Meta de cumplimiento (%)',
-  ayuda: 'Número entero de 1 a 100. Se usa como meta general en los reportes 5 y 6.',
+  ayuda: 'Número entero de 1 a 100. Se usa en los reportes 5 y 6.',
   invalida: 'La meta debe ser un número entero de 1 a 100. Escribe, por ejemplo, 90.',
+  metaEfectividad: 'Meta de efectividad (%)',
+  ayudaEfectividad: 'Número entero de 1 a 100. Se usa solo en el reporte 5 (entregados sobre asignados).',
+  invalidaEfectividad: 'La meta de efectividad debe ser un número entero de 1 a 100. Escribe, por ejemplo, 90.',
   cancelar: 'Cancelar',
   guardar: 'Guardar',
-  guardadaTitulo: 'Meta guardada',
-  guardadaTexto: (meta) => `La meta de cumplimiento quedó en ${meta}%.`,
+  guardadaTitulo: 'Metas guardadas',
+  guardadaTexto: (meta, metaEfectividad) => `Cumplimiento quedó en ${meta}% y efectividad en ${metaEfectividad}%.`,
   errorCargar: 'No se pudo abrir la configuración',
-  obsoleto: 'Cambiaste la meta. Presiona «Generar» para actualizar el reporte.'
+  obsoleto: 'Cambiaste las metas. Presiona «Generar» para actualizar el reporte.'
 };
 
 // Reporte 5.
@@ -53,7 +56,8 @@ export const TEXTOS_CUMPLIMIENTO = {
   asignados: 'Asignados',
   valesUnicos: (n) => plural(n, 'vale único', 'vales únicos'),
   entregados: 'Entregados',
-  efectividad: (pct) => `${pct} de efectividad`,
+  deAsignados: (n) => `De ${plural(n, 'asignado', 'asignados')}`,
+  efectividad: '% Efectividad',
   sinAsignados: 'Sin vales asignados',
   pendientes: 'Pendientes',
   pendientesAtrasadosDetalle: (n) => plural(n, 'atrasado', 'atrasados'),
@@ -122,7 +126,8 @@ export const TEXTOS_CUMPLIMIENTO = {
     '<strong>Período:</strong> se filtra por la <strong>fecha de entrega</strong>. Si ya terminó, las cifras son las del final de su último día; si sigue en curso, las de hoy.',
     '<strong>Entregado:</strong> el Encargado del taller ya aprobó la propuesta. Un vale compartido por varios talleres se entrega, o se atrasa, para todos a la vez.',
     '<strong>Atraso:</strong> en días de calendario, desde la fecha de entrega hasta que el vale llega al asesor; un vale aprobado a tiempo que llegó tarde cuenta como atrasado.',
-    '<strong>% Cumplimiento:</strong> entregados a tiempo sobre entregados. Verde desde la meta, ámbar desde 70% y rojo por debajo. <strong>Efectividad</strong> y <strong>Progreso:</strong> entregados sobre asignados.',
+    '<strong>% Cumplimiento:</strong> entregados a tiempo sobre entregados. Verde desde la meta de cumplimiento, ámbar desde 70% y rojo por debajo.',
+    '<strong>% Efectividad</strong> (igual que <strong>Progreso %</strong> en la tabla): entregados sobre asignados. Tiene su propia meta, aparte de la de cumplimiento; verde desde su meta, ámbar desde 70% y rojo por debajo.',
     '<strong>Asignaciones y vales únicos:</strong> un vale que pasa por varios talleres cuenta una vez en cada uno.',
     '<strong>Sin asignar:</strong> vales que todavía no tienen diseñador.',
     '<strong>Propuestas rechazadas:</strong> solo los rechazos del asesor que el taller aceptó, cargados a quien hizo esa propuesta. Un vale cuenta una sola vez aunque se rechace varias veces.',
@@ -187,7 +192,7 @@ export const TEXTOS_VENDEDORES = {
     '<strong>Período:</strong> se filtra por la <strong>fecha de entrega</strong>. Si ya terminó, las cifras son las del final de su último día; si sigue en curso, las de hoy.',
     '<strong>Recibido:</strong> el vale ya llegó al asesor. <strong>Sin recibir:</strong> todavía no le había llegado a la fecha del corte.',
     '<strong>Con atraso:</strong> llegó al asesor después de su fecha de entrega; <strong>sin atraso:</strong> llegó ese día o antes.',
-    `<strong>% a tiempo:</strong> recibidos sin atraso sobre recibidos. Verde desde la meta (${Number(meta)}%), ámbar desde 70% y rojo por debajo.`,
+    `<strong>% a tiempo:</strong> recibidos sin atraso sobre recibidos. Verde desde la meta de cumplimiento (${Number(meta)}%), ámbar desde 70% y rojo por debajo.`,
     '<strong>Urgentes</strong> y <strong>modificaciones:</strong> su porcentaje va sobre los vales creados.',
     '<strong>Tienda y asesor:</strong> cada vale cuenta en su tienda y a nombre de quien lo creó.',
     '<strong>Alcance:</strong> quien supervisa ve las tiendas que cubre; los demás ven todas.'

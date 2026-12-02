@@ -60,7 +60,7 @@ export function filtrarTalleres(data, { tallerIds = [], disenadorIds = [], inclu
     incluirSinVales,
     resumenFiltros: [resumenTalleres(grupos, talleres), resumenPersonas(personas, disenadores, 'Diseñador', 'Diseñadores')],
     ...construirReporteTalleres({
-      vales: data.vales, corte: data.periodo.corte, meta: data.meta, periodo: data.periodo,
+      vales: data.vales, corte: data.periodo.corte, meta: data.meta, metaEfectividad: data.metaEfectividad, periodo: data.periodo,
       tallerSel: gruposElegidos(grupos, data.alcance, talleres), disSel: new Set(personas),
       personal: incluirSinVales ? data.personal : [],
       nombresTaller: nombresDe(talleres), nombresPersona: nombresDe(data.personas), locales: new Set(talleres.filter(t => t.local).map(t => t.id))

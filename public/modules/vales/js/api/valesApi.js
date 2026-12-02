@@ -156,7 +156,7 @@ export async function descargarReporteActividadPdf(ruta, qs) {
   return { blob: await res.blob(), nombre };
 }
 
-// Meta general de los reportes 5 y 6.
+// Metas de los reportes 5 y 6 (cumplimiento) y del 5 (efectividad).
 async function pedirConfiguracionReportes(opciones) {
   let res;
   try { res = await fetch('/api/vales/reportes/configuracion', opciones); } catch { throw new Error('No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.'); }
@@ -165,10 +165,10 @@ async function pedirConfiguracionReportes(opciones) {
   return data;
 }
 export const obtenerConfiguracionReportes = () => pedirConfiguracionReportes();
-export const guardarConfiguracionReportes = (metaCumplimiento) => pedirConfiguracionReportes({
+export const guardarConfiguracionReportes = ({ metaCumplimiento, metaEfectividad }) => pedirConfiguracionReportes({
   method: 'PUT',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ metaCumplimiento })
+  body: JSON.stringify({ metaCumplimiento, metaEfectividad })
 });
 
 export async function obtenerDisenadoresAsignables() {

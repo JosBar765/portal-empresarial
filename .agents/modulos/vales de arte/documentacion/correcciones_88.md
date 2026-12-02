@@ -64,3 +64,12 @@ La migración `reportes_gerencia` se aplica **sola al arrancar el servidor en st
 - La gráfica de rechazos ya no muestra la barra «Sin asignar».
 - Los rechazos al ingreso tampoco se muestran en la tarjeta (ahora «Propuestas rechazadas») ni en la tabla; el cálculo se conserva.
 - «Mostrar personal con 0 vales» (reporte 5) solo agrega al personal actual de cada taller.
+
+## % Efectividad con meta propia (2026-12-02)
+
+A pedido del dueño, el reporte 5 suma la tarjeta «% Efectividad» (entregados sobre asignados) tras «Entregados», que ahora dice «De N asignados». Tiene su meta (`vales.meta_efectividad`, 90 por defecto), mismos colores y mismo redondeo que el cumplimiento, y se configura en el mismo modal.
+
+- Migración `meta_efectividad`: agrega solo el parámetro, sin pisar uno existente. El código usa 90 si falta.
+- `GET` y `PUT /api/vales/reportes/configuracion` llevan `metaCumplimiento` y `metaEfectividad`; el `PUT` valida cada una (entero de 1 a 100, `400` si no) y guarda las enviadas. El reporte 5 devuelve además `metaEfectividad`; el 6 sigue usando solo la de cumplimiento.
+- La columna «Progreso %» usa el mismo cálculo, así que coincide con la tarjeta. Nueve tarjetas: cinco columnas en pantalla ancha.
+- No verificado: la migración, los endpoints y la pantalla en el navegador (solo reglas puras y HTML de ejemplo).

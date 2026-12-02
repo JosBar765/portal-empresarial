@@ -196,6 +196,37 @@ caso('meta: entero de 1 a 100', () => {
   assert.equal(R.metaGuardada('85'), 85);
 });
 
+caso('efectividad: entregados sobre asignados, con su propia meta y el redondeo del cumplimiento', () => {
+  const t = construir(VALES, { metaEfectividad: 60 }).totales; // 3 de 6
+  assert.deepEqual([t.efectividad, t.metaEfectividad, t.diferenciaMetaEfectividad], [50, 60, -10]);
+  assert.equal(t.meta, 90); // la meta de cumplimiento no se mezcla con la de efectividad
+  assert.equal(construir(VALES).totales.metaEfectividad, 90); // sin dato, 90 por defecto
+  const de = (entregados, total, extra) => construir(Array.from({ length: total }, (_, i) => vale(i + 1, '2026-10-10', [fila(1, 7)], i < entregados ? entregado('09') : {})), extra).totales;
+  const t57 = de(57, 89, { metaEfectividad: 64 });
+  assert.deepEqual([t57.efectividad, t57.diferenciaMetaEfectividad], [64, 0]);
+  assert.equal(de(179, 200).efectividad, 89); // 89.5 no llega a 90
+  assert.equal(de(179, 200, { metaEfectividad: 100 }).efectividad, 90); // lejos de la meta, redondeo normal
+  assert.equal(de(199, 200, { metaEfectividad: 100 }).efectividad, 99);
+  assert.equal(de(199, 200).efectividad, 99);  // 99.5 no es 100
+  assert.equal(de(199, 200).diferenciaMetaEfectividad, 9);
+  const nada = construir([]).totales;
+  assert.deepEqual([nada.efectividad, nada.diferenciaMetaEfectividad], [null, null]);
+});
+
+caso('configuración: cada meta se valida de 1 a 100 y se guardan solo las enviadas', () => {
+  assert.equal(R.CLAVE_META_EFECTIVIDAD, 'vales.meta_efectividad');
+  assert.deepEqual(R.cambiosDeConfiguracion({ metaCumplimiento: 85, metaEfectividad: '70' }), [['vales.meta_cumplimiento', 85], ['vales.meta_efectividad', 70]]);
+  assert.deepEqual(R.cambiosDeConfiguracion({ metaEfectividad: 70 }), [['vales.meta_efectividad', 70]]);
+  assert.deepEqual(R.cambiosDeConfiguracion({ metaCumplimiento: 80 }), [['vales.meta_cumplimiento', 80]]);
+  for (const mala of [{}, { metaEfectividad: 0 }, { metaEfectividad: 101 }, { metaCumplimiento: 85, metaEfectividad: 'x' }, { metaCumplimiento: 0, metaEfectividad: 70 }]) {
+    assert.throws(() => R.cambiosDeConfiguracion(mala), /1 a 100/, JSON.stringify(mala));
+  }
+  assert.throws(() => R.cambiosDeConfiguracion({ metaEfectividad: 150 }), (e) => e.status === 400 && /efectividad/.test(e.message));
+  assert.equal(R.metaEfectividadGuardada(null), 90);
+  assert.equal(R.metaEfectividadGuardada('0'), 90);
+  assert.equal(R.metaEfectividadGuardada('75'), 75);
+});
+
 const OCTUBRE = { desde: '2026-10-01', hasta: '2026-10-31' };
 const suma = (items, clave) => items.reduce((s, i) => s + i[clave], 0);
 const CLAVES_BARRA = [['total', 'asignados'], ['aTiempo', 'aTiempo'], ['atrasados', 'atrasados'], ['conPropuesta', 'conPropuesta'], ['propuestasRechazadas', 'propuestasRechazadas']];
