@@ -7,6 +7,7 @@ import { miniaturaAbrible } from '../components/visorFotos.js';
 import { chipPrioridad, chipEstado, chipTexto, chipEvolucion } from '../components/chips.js';
 import { fechaHora, hace, ordinal, claveDeOperacion } from '../utils/formato.js';
 import { crearAcciones } from './acciones.js';
+import { abrirHoja } from '../components/modal.js';
 import { cargando, mostrarError } from './estados.js';
 
 const IMPACTO = {
@@ -81,9 +82,11 @@ export async function mostrarDetalle(cont, id, { pestana = 'resumen' } = {}) {
     const btn = (texto, nombreIcono, alClic, primario = false, peligro = false) => {
       const b = h('button', { class: `btn ${peligro ? 'btn--danger' : (primario ? 'btn--primary' : 'btn--ghost')} inc-accion`, type: 'button' }, icono(nombreIcono), texto);
       b.addEventListener('click', () => alClic(b));
+      meta.push({ texto, nombreIcono, alClic, peligro, el: b });
       return b;
     };
     const lista = [];
+    const meta = [];
     if (a.tomar) lista.push(btn('Tomar', 'play-outline', acc.tomar, true));
     if (a.atender) lista.push(btn('Atenderla yo', 'play-outline', acc.atender, true));
     if (a.avance) lista.push(btn('Publicar avance', 'create-outline', acc.avance, true));
@@ -94,6 +97,22 @@ export async function mostrarDetalle(cont, id, { pestana = 'resumen' } = {}) {
     if (a.reasignar) lista.push(btn('Pasar a…', 'swap-horizontal-outline', acc.reasignar, !a.atender && !a.tomar && !a.avance && !a.enviarVerificacion && !a.aprobar && !a.pedirCorreccion && !a.reanudar));
     if (a.devolver) lista.push(btn('Devolver al buzón', 'return-up-back-outline', acc.devolver));
     if (a.descartar) lista.push(btn('Descartar', 'close-circle-outline', acc.descartar, false, true));
+    // En el celular solo caben dos botones: el resto se junta en «⋯» y se abre como hoja.
+    if (lista.length > 2) {
+      meta.slice(2).forEach(m => m.el.classList.add('inc-accion--mas'));
+      const mas = h('button', { class: 'btn btn--ghost inc-accion inc-acciones-mas', type: 'button', 'aria-label': 'Más acciones', 'aria-haspopup': 'dialog' }, icono('ellipsis-horizontal'));
+      mas.addEventListener('click', () => {
+        const hoja = abrirHoja({
+          titulo: 'Más acciones', subtitulo: ctx.d.incidencia.correlativo, cancelar: 'Cancelar',
+          contenido: h('div', { class: 'inc-mas-lista' }, meta.slice(2).map(m => {
+            const fila = h('button', { class: `inc-mas-fila${m.peligro ? ' inc-mas-fila--peligro' : ''}`, type: 'button' }, icono(m.nombreIcono), h('span', { text: m.texto }));
+            fila.addEventListener('click', () => { hoja.cerrar(); m.alClic(m.el); });
+            return fila;
+          }))
+        });
+      });
+      lista.push(mas);
+    }
     return { lista, acc };
   }
 
@@ -107,7 +126,7 @@ export async function mostrarDetalle(cont, id, { pestana = 'resumen' } = {}) {
   function avisoDeEstado() {
     const { incidencia: i, eventos, relacion } = ctx.d;
     if (i.estado === 'en_gestion' && relacion.responsable) {
-      return h('div', { class: 'inc-banner inc-banner--gestion' }, icono('information-circle-outline'), h('span', { text: ctx.d.acciones.atender ? 'Tú decides qué sigue: atenderla tú, pasarla a otra persona o devolverla al buzón.' : 'Tú decides qué sigue: pasarla a otra persona o devolverla al buzón.' }));
+      return h('div', { class: 'inc-banner inc-banner--gestion' }, icono('information-circle-outline'), h('span', null, h('span', { class: 'inc-solo-celular', text: 'Tú decides qué sigue.' }), h('span', { class: 'inc-solo-escritorio', text: ctx.d.acciones.atender ? 'Tú decides qué sigue: atenderla tú, pasarla a otra persona o devolverla al buzón.' : 'Tú decides qué sigue: pasarla a otra persona o devolverla al buzón.' })));
     }
     if (i.estado === 'correccion_pedida' && relacion.responsable) {
       const ultima = eventos.find(e => e.tipo === 'correccion_pedida');
@@ -144,7 +163,7 @@ export async function mostrarDetalle(cont, id, { pestana = 'resumen' } = {}) {
   function tarjetaCursos() {
     const { incidencia: i, eventos } = ctx.d;
     const reasignaciones = eventos.filter(e => e.tipo === 'reasignacion').length;
-    return h('section', { class: 'inc-card inc-curso' }, h('h2', { text: 'Cómo va' }), stepper(i),
+    return h('section', { class: 'inc-card inc-curso' }, h('h2', { text: 'Cómo va' }), stepper(i), i.estado === 'descartada' ? null : h('p', { class: 'inc-paso-resumen', text: `Paso ${(PASO_DE[i.estado] || 0) + 1} de ${PASOS.length} · ${(PASOS[PASO_DE[i.estado] || 0] || [])[1] || ''}` }),
       h('dl', null, h('dt', { text: 'Responsable actual' }), h('dd', { text: i.tecnico ? `${i.tecnico.nombre}${i.estado === 'en_gestion' ? ' (en gestión)' : ''}` : 'Nadie todavía' }),
         i.ronda ? [h('dt', { text: 'Veces que se envió a verificación' }), h('dd', { text: String(i.ronda) })] : null,
         reasignaciones ? [h('dt', { text: 'Veces que pasó a otra persona' }), h('dd', { text: String(reasignaciones) })] : null));

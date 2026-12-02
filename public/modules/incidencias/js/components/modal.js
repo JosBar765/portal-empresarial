@@ -7,7 +7,7 @@ let contador = 0;
 
 // acciones: [{ texto, tipo: 'primario' | 'peligro' | 'secundario', alHacerClic: async (hoja) => {...} }]
 // `alHacerClic` puede lanzar un error: se muestra dentro de la hoja con el detalle por campo (error.campos).
-export function abrirHoja({ titulo, subtitulo, contenido, acciones = [], cancelar = 'Cancelar', ancho }) {
+export function abrirHoja({ titulo, subtitulo, contenido, acciones = [], cancelar = 'Cancelar', ancho, alta = false }) {
   const id = `hoja-${++contador}`;
   const anterior = document.activeElement;
   const raiz = $('#modals-root');
@@ -18,7 +18,7 @@ export function abrirHoja({ titulo, subtitulo, contenido, acciones = [], cancela
     class: `btn ${a.tipo === 'peligro' ? 'btn--danger' : (a.tipo === 'secundario' ? 'btn--ghost' : 'btn--primary')}`,
     type: 'button', 'data-accion': a.texto
   }, a.texto));
-  const caja = h('div', { class: `modal-box inc-hoja${ancho === 'lg' ? ' modal-lg' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `${id}-titulo` },
+  const caja = h('div', { class: `modal-box inc-hoja${ancho === 'lg' ? ' modal-lg' : ''}${alta ? ' inc-hoja--alta' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `${id}-titulo` },
     h('div', { class: 'modal-header' }, h('div', { class: 'inc-hoja-titulos' }, h('h3', { id: `${id}-titulo`, text: titulo }), subtitulo ? h('p', { class: 'inc-hoja-subtitulo', text: subtitulo }) : null), botonCerrar),
     h('div', { class: 'modal-body' }, aviso, contenido),
     h('div', { class: 'modal-footer' }, botonCancelar, botones));

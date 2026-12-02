@@ -100,5 +100,15 @@ Diferencias con lo planeado, todas más simples:
 - **Lista nueva «En gestión»** (`vista=gestion`) y el resumen trae `gestion.total` y `gestion.puedeRecibir`; la pestaña solo se ofrece a quien tiene algo o puede recibir.
 - **Migración `65_incidencias_reasignacion_en_cadena.sql`:** agrega `en_gestion` al ENUM y la tabla `incidencia_roles_destino` (sembrada; el orden pone primero supervisión y gerencia). Probada sobre una base con incidencias en todos los estados: no cambia nada de lo existente; re-ejecutarla no cambia nada.
 - **Pruebas:** `verificar-flujo.js` 151 (28 nuevas: cadena completa, atender, externo, auto-verificación, devolver desde gestión, roles destino), `verificar-configuracion.js` 101 (8 nuevas de destinos), retención 11; `ci:sintaxis`, `ci:migraciones` (A y B) y `ci:arranque` en verde.
-- Recorrido en navegador (escritorio): el asesor pasa a su supervisor, la lista y el detalle «En gestión», «Atenderla yo», avance con «¿Lo hizo alguien externo?» y la pestaña Destinos. Pendiente el recorrido en celular.
+- Recorrido en navegador (escritorio): el asesor pasa a su supervisor, la lista y el detalle «En gestión», «Atenderla yo», avance con «¿Lo hizo alguien externo?» y la pestaña Destinos. El recorrido en celular se hizo con el mockup móvil (§12).
 - **Caja negra (`scripts/incidencias/verificar-caja-negra-cadena.js`, 100 comprobaciones, todo por HTTP con sesión real):** sin sesión, visibilidad por persona, entradas inválidas y hostiles, cadena completa asesora → supervisor → gerencia → supervisor → técnico → verificación, atender, «quién la resolvió» (límites y HTML/SQL), devolver, prioridad, descartar, carreras, roles destino y que ninguna respuesta sea 500. Encontró un fallo real: dos pases simultáneos del mismo responsable podían ganar los dos; ahora el cambio exige que el responsable siga siendo el mismo (`actualizarSi` con `tecnicoActual`) y el segundo recibe un aviso de que cambió.
+
+## 12. Móvil (mockup v5 aprobado 2026-12-02, implementado)
+Figma `RvD8syvWDcxHV19RAbXCKo`, página «Prototipo v5 · Móvil» (M1 a M7). Solo cambia la presentación bajo 640 px; el escritorio queda igual.
+- **Barra fija de acciones:** dos botones a la vista (el principal y uno más) y «⋯», que abre una hoja con el resto (`detalle.js`, clases `inc-accion--mas`, `inc-acciones-mas`, `inc-mas-fila`).
+- **Hojas desde abajo:** todas las ventanas del módulo suben como hoja con asa, encabezado y pie fijos; «Pasar a…» y «Nuevo avance» ocupan casi toda la pantalla (`alta` en `abrirHoja`).
+- **Pasar a…:** filtros por tipo (roles y técnicos, generados de los destinos disponibles), lista de filas de 60 px con alto limitado para que el motivo quede a la vista.
+- **Detalle:** aviso de una línea y «Cómo va» como barra de cinco tramos con «Paso N de 5».
+- **Destinos:** cada rol es una tarjeta con la fila «Recibe incidencias» y su interruptor a la derecha.
+- **Lista:** «Reportar incidencia» a todo el ancho abajo y la pestaña activa siempre a la vista.
+- Verificado a 390 px con las vistas del supervisor y del administrador: sin desplazamiento horizontal.

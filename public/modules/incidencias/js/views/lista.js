@@ -127,6 +127,9 @@ export async function mostrarLista(cont, { vista = 'mis', tab: tabPedida } = {})
         onclick: () => cambiarTab(tab) }, tab.etiqueta, n || n === 0 ? h('span', { class: 'inc-tab-numero', text: String(n) }) : null);
     }));
     zonaTabs.hidden = visibles.length < 2;
+    // En el celular la fila se desliza: la pestaña activa siempre queda a la vista.
+    const activa = zonaTabs.querySelector('.inc-tab--activa');
+    if (activa && zonaTabs.scrollWidth > zonaTabs.clientWidth) zonaTabs.scrollLeft = Math.max(0, activa.offsetLeft - 16);
   }
 
   function cambiarTab(tab) {
