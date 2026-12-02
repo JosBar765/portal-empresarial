@@ -38,6 +38,8 @@ function dondeDeVista(vista, usuarioId) {
     case 'reportadas': return { sql: 'i.reportada_por = ?', params: [usuarioId] };
     case 'buzon': return { sql: `i.estado = 'en_buzon' AND ${personal.condicionAtiende('i.tienda_id')}`, params: [usuarioId, usuarioId] };
     case 'tecnico': return { sql: 'i.tecnico_id = ?', params: [usuarioId] };
+    // Lo que otra persona le pasó y aún no atiende: la tiene en gestión y decide qué hacer.
+    case 'gestion': return { sql: "i.estado = 'en_gestion' AND i.tecnico_id = ?", params: [usuarioId] };
     case 'verificar': return { sql: `i.estado = 'en_verificacion' AND ${personal.condicionVerificador('i.tienda_id')}`, params: [usuarioId, usuarioId] };
     case 'tiendas': return { sql: personal.condicionVerificador('i.tienda_id'), params: [usuarioId, usuarioId] };
     case 'todas': return { sql: '1 = 1', params: [] };
@@ -154,6 +156,14 @@ class IncidenciaRepository {
     const filas = await ejecutor.query(
       `SELECT 1 AS si FROM incidencia_eventos WHERE incidencia_id = ? AND usuario_id = ? AND tipo IN ('toma','avance','a_verificacion') LIMIT 1`,
       [id, usuarioId], 'incidencias:trabajo_en');
+    return filas.length > 0;
+  }
+
+  // ¿Esta persona pasó la incidencia a otra o la devolvió al buzón? (conserva la lectura hasta que se cierre)
+  async pasadaPor(id, usuarioId, ejecutor = db) {
+    const filas = await ejecutor.query(
+      `SELECT 1 AS si FROM incidencia_eventos WHERE incidencia_id = ? AND usuario_id = ? AND tipo IN ('reasignacion','devolucion_buzon') LIMIT 1`,
+      [id, usuarioId], 'incidencias:pasada_por');
     return filas.length > 0;
   }
 

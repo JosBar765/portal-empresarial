@@ -28,6 +28,7 @@ class IncidenciaController {
     this.detalle = accion(200, req => incidenciaService.detalle(req.user, idObligatorio(req.params.id)));
 
     this.tomar = accion(200, req => flujoService.tomar(req.user, idObligatorio(req.params.id)));
+    this.atender = accion(200, req => flujoService.atender(req.user, idObligatorio(req.params.id)));
     this.avance = accion(201, req => flujoService.avance(req.user, idObligatorio(req.params.id), comoObjeto(req.body), req.files, claveDe(req)));
     this.espera = accion(200, req => flujoService.ponerEnEspera(req.user, idObligatorio(req.params.id), comoObjeto(req.body)));
     this.reanudar = accion(200, req => flujoService.reanudar(req.user, idObligatorio(req.params.id)));
