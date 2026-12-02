@@ -17,7 +17,7 @@ const { aEntero } = require('../../../core/utils/validar');
 const CLAVE = /^[A-Za-z0-9_-]{8,64}$/;
 const MENSAJE_SIN_CLAVE = 'Falta la clave de la operación. Recarga la página e inténtalo de nuevo.';
 
-const VISTAS = ['reportadas', 'buzon', 'tecnico', 'verificar', 'tiendas', 'todas'];
+const VISTAS = ['reportadas', 'buzon', 'gestion', 'tecnico', 'verificar', 'tiendas', 'todas'];
 
 const aPrioridad = (f) => ({ id: f.prioridad_id, codigo: f.prioridad_codigo, nombre: f.prioridad_nombre, color: f.prioridad_color, orden: f.prioridad_orden });
 
@@ -217,12 +217,38 @@ class IncidenciaService {
     return conEspecialidad.length ? conEspecialidad : personal.tecnicosDeLaTienda(inc.tienda_id);
   }
 
+  // A quién se puede pasar: técnicos que cubren la tienda (la quedan «En proceso») y personas de los roles destino (la quedan
+  // «En gestión»). Quien tiene el permiso de atender y no está registrado como técnico puede asignársela a sí mismo.
+  async _destinos(inc, usuario, rel) {
+    const [tecnicos, personas] = await Promise.all([personal.tecnicosParaReasignar(inc.tienda_id), personal.personasDestino()]);
+    const lista = [];
+    const vistos = new Set([inc.tecnico_id].filter(Boolean));
+    for (const t of tecnicos) {
+      if (vistos.has(t.id)) continue;
+      vistos.add(t.id);
+      lista.push({ id: t.id, nombre: t.nombre, grupo: 'tecnico', rol: 'Técnico', queda: ESTADOS.EN_PROCESO, abiertas: Number(t.abiertas), especialidades: t.especialidades || null });
+    }
+    if (alcance.tiene(usuario, PERMISO.RESOLVER) && !vistos.has(usuario.id) && !(await personal.estaRegistrado(usuario.id))) {
+      vistos.add(usuario.id);
+      const abiertas = await db.query("SELECT COUNT(*) AS n FROM incidencias WHERE tecnico_id = ? AND estado IN ('en_proceso','en_espera','correccion_pedida')", [usuario.id], 'incidencias:abiertas_propias');
+      lista.unshift({ id: usuario.id, nombre: `${usuario.nombre} (tú)`, grupo: 'tecnico', rol: 'Técnico', queda: ESTADOS.EN_PROCESO, abiertas: Number(abiertas[0].n), especialidades: null });
+    }
+    for (const p of personas) {
+      if (vistos.has(p.id)) continue;
+      // Quien solo reportó no tiene por qué ofrecerse a sí mismo.
+      if (p.id === usuario.id && rel.esReportante && !rel.asigna && !rel.esResponsable) continue;
+      vistos.add(p.id);
+      lista.push({ id: p.id, nombre: p.id === usuario.id ? `${p.nombre} (tú)` : p.nombre, grupo: 'rol', rol: p.rol, queda: ESTADOS.EN_GESTION, puedeAtender: Boolean(p.puede_atender) });
+    }
+    return lista;
+  }
+
   // --- Listados ---
 
   _permisoDeVista(usuario, vista) {
     const t = (p) => alcance.tiene(usuario, p);
     switch (vista) {
-      case 'reportadas': return t(PERMISO.VER);
+      case 'reportadas': case 'gestion': return t(PERMISO.VER);
       case 'buzon': case 'tecnico': return t(PERMISO.RESOLVER);
       case 'verificar': return t(PERMISO.VERIFICAR);
       case 'tiendas': return t(PERMISO.VERIFICAR) || t(PERMISO.ASIGNAR);
@@ -289,6 +315,8 @@ class IncidenciaService {
       salida.tiendas = { abiertas: await cuenta('tiendas', { estados: ABIERTOS }), enBuzon: await cuenta('tiendas', { estados: [ESTADOS.EN_BUZON] }),
         enProceso: await cuenta('tiendas', { estados: [ESTADOS.EN_PROCESO, ESTADOS.CORRECCION_PEDIDA] }), enEspera: await cuenta('tiendas', { estados: [ESTADOS.EN_ESPERA] }) };
     }
+    // «En gestión»: lo que otra persona le pasó y aún no atiende; la pestaña se ofrece a quien puede recibir.
+    salida.gestion = { total: await cuenta('gestion', { estados: [ESTADOS.EN_GESTION] }), puedeRecibir: Boolean(await personal.esDestino(usuario.id)) };
     if (this._permisoDeVista(usuario, 'verificar')) salida.verificar = { pendientes: await cuenta('verificar') };
     if (this._permisoDeVista(usuario, 'todas')) salida.todas = { abiertas: await cuenta('todas', { estados: ABIERTOS }), total: await cuenta('todas') };
     return salida;
@@ -311,7 +339,10 @@ class IncidenciaService {
     // Lo que la pantalla necesita para sus formularios de avance, espera, reasignación y prioridad.
     const opciones = { fotosPorAvance: (await parametros.valores()).fotos_por_avance };
     if (acciones.espera) opciones.motivosEspera = await catalogoRepository.motivosEspera();
-    if (acciones.reasignar) opciones.tecnicos = await personal.tecnicosParaReasignar(inc.tienda_id);
+    if (acciones.reasignar) {
+      opciones.destinos = await this._destinos(inc, usuario, rel);
+      opciones.tecnicos = opciones.destinos.filter(d => d.grupo === 'tecnico');
+    }
     if (acciones.cambiarPrioridad) opciones.prioridades = await catalogoRepository.prioridades();
     return {
       incidencia: {

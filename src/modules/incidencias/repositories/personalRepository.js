@@ -9,6 +9,11 @@ const condicionCobertura = (col) => `EXISTS (
     AND (tc.todas_las_tiendas = 1 OR EXISTS (SELECT 1 FROM incidencia_tecnico_tiendas tt WHERE tt.usuario_id = tc.usuario_id AND tt.tienda_id = ${col}))
 )`;
 
+// Condición «el usuario `?` atiende la tienda `col`»: la cubre como técnico registrado, o NO está registrado como técnico y entonces
+// el permiso «Atender incidencias» de su rol le basta para atender cualquier tienda (así, p. ej., el administrador no necesita darse de alta).
+// Registrado pero desactivado no atiende nada. Dos `?` (el id, dos veces) si `col` es una columna; con `col = '?'`, [id, tienda, id].
+const condicionAtiende = (col) => `(${condicionCobertura(col)} OR NOT EXISTS (SELECT 1 FROM incidencia_tecnicos tr WHERE tr.usuario_id = ?))`;
+
 // Condición «la tienda `col` está bajo la verificación del usuario `?`». Dos `?`: el mismo id dos veces.
 // Reglas: el verificador de la tienda manda; sin uno propio vale el del país; y si no hay verificador alguno
 // (ni de la tienda ni del país), cualquiera con el permiso puede verificar (la pantalla de Configuración avisa de eso).
@@ -30,11 +35,24 @@ const condicionVerificador = (col) => `(
 
 class PersonalRepository {
   condicionCobertura(col) { return condicionCobertura(col); }
+  condicionAtiende(col) { return condicionAtiende(col); }
   condicionVerificador(col) { return condicionVerificador(col); }
 
   // ¿El técnico cubre la tienda? (la condición lleva primero el id del técnico y después la tienda)
   async tecnicoCubre(usuarioId, tiendaId, ejecutor = db) {
     const filas = await ejecutor.query(`SELECT 1 AS ok FROM DUAL WHERE ${condicionCobertura('?')}`, [usuarioId, tiendaId], 'incidencias_personal:tecnico_cubre');
+    return filas.length > 0;
+  }
+
+  // ¿El usuario puede atender la tienda? (técnico que la cubre, o con el permiso y sin registro como técnico)
+  async atiende(usuarioId, tiendaId, ejecutor = db) {
+    const filas = await ejecutor.query(`SELECT 1 AS ok FROM DUAL WHERE ${condicionAtiende('?')}`, [usuarioId, tiendaId, usuarioId], 'incidencias_personal:atiende');
+    return filas.length > 0;
+  }
+
+  // ¿Está registrado como técnico (activo o no)?
+  async estaRegistrado(usuarioId, ejecutor = db) {
+    const filas = await ejecutor.query('SELECT 1 AS ok FROM incidencia_tecnicos WHERE usuario_id = ?', [usuarioId], 'incidencias_personal:registrado');
     return filas.length > 0;
   }
 
@@ -92,6 +110,23 @@ class PersonalRepository {
   async especialidadesDe(usuarioId) {
     const filas = await db.query('SELECT especialidad_id FROM incidencia_tecnico_especialidades WHERE usuario_id = ?', [usuarioId], 'incidencias_personal:especialidades');
     return filas.map(f => f.especialidad_id);
+  }
+
+  // ¿La persona (activa) es de un rol que puede recibir incidencias que alguien le pasa?
+  async esDestino(usuarioId, ejecutor = db) {
+    const filas = await ejecutor.query(
+      `SELECT u.id, u.nombre FROM usuarios u JOIN incidencia_roles_destino d ON d.rol_id = u.rol_id AND d.activo = 1 WHERE u.id = ? AND u.activo = 1`,
+      [usuarioId], 'incidencias_personal:es_destino');
+    return filas[0] || null;
+  }
+
+  // Personas activas de los roles destino, para elegir a quién pasarla (con su rol y si pueden atender).
+  async personasDestino() {
+    return db.query(
+      `SELECT u.id, u.nombre, ro.nombre AS rol, d.orden,
+              EXISTS (SELECT 1 FROM rol_permisos rp JOIN permisos p ON p.id = rp.permiso_id WHERE rp.rol_id = u.rol_id AND p.codigo = 'incidencias.resolver') AS puede_atender
+       FROM usuarios u JOIN roles ro ON ro.id = u.rol_id JOIN incidencia_roles_destino d ON d.rol_id = u.rol_id AND d.activo = 1
+       WHERE u.activo = 1 ORDER BY d.orden, ro.nombre, u.nombre`, [], 'incidencias_personal:personas_destino');
   }
 
   // Técnicos que cubren la tienda, para elegir a quién reasignar (con su carga abierta).

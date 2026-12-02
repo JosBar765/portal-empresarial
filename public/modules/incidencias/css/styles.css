@@ -734,3 +734,84 @@ a.sidebar-item, a.btn { text-decoration: none; }
 /* Foto borrada por la regla de conservación */
 .inc-foto--eliminada { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px; text-align: center; color: var(--color-text-secondary); font-size: var(--text-xs); line-height: 1.3; background: var(--color-surface-muted); border-style: dashed; }
 .inc-foto--eliminada ion-icon { font-size: 24px; }
+
+/* Reasignación en cadena: «En gestión», pasar a otra persona y «Quién la resolvió» */
+.inc-chip--estado-en_gestion, .inc-chip--gestion { background: #EDE9FE; color: #6D28D9; }
+.inc-chip--externo { background: #EDE9FE; color: #6D28D9; max-width: 100%; white-space: normal; }
+.inc-chip--ok { background: #DCFCE7; color: #166534; }
+.inc-banner--gestion, .inc-aviso--gestion { background: #EDE9FE; color: #5B21B6; border-color: #DDD6FE; }
+.inc-destinos { display: flex; flex-direction: column; gap: 12px; max-height: 340px; overflow-y: auto; margin-top: 6px; }
+.inc-destinos-grupo { display: flex; flex-direction: column; gap: 6px; }
+.inc-destino { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: pointer; min-height: 52px; background: var(--color-surface); }
+.inc-destino input { accent-color: var(--color-primary); width: 18px; height: 18px; flex-shrink: 0; }
+.inc-destino--elegido, .inc-destino:has(input:checked) { border-color: var(--color-primary); background: var(--color-primary-light); }
+.inc-destino:focus-within { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.inc-destino-datos { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: var(--text-sm); }
+.inc-destino-datos .inc-tenue { font-size: var(--text-xs); }
+.inc-externo { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: var(--radius-md); background: #F5F3FF; border: 1px solid #DDD6FE; }
+.inc-externo-texto { display: flex; flex-direction: column; gap: 1px; }
+.inc-externo-texto strong { color: #5B21B6; font-size: var(--text-sm); }
+.inc-externo-texto small { color: #6D28D9; font-size: var(--text-xs); }
+.inc-externo-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.inc-externo-campos[hidden] { display: none; }
+.inc-externo-resumen { margin: 0; font-size: var(--text-sm); color: #5B21B6; background: #F5F3FF; border-radius: var(--radius-md); padding: 8px 12px; }
+.inc-lista-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: var(--text-sm); }
+.inc-lista-checks li { display: flex; align-items: flex-start; gap: 8px; }
+.inc-lista-checks ion-icon { color: var(--color-success); font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+@media (max-width: 600px) { .inc-externo-campos { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Celular (mockup v5): acción principal abajo, hojas desde abajo, listas con filtros ---- */
+.inc-solo-celular, .inc-acciones-mas, .inc-paso-resumen, .inc-filtros-destino { display: none; }
+.inc-mas-lista { display: flex; flex-direction: column; }
+.inc-mas-fila { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 4px; border: none; border-bottom: 1px solid var(--color-border); background: none; font: inherit; font-size: var(--text-base); font-weight: 500; color: var(--color-text); text-align: left; cursor: pointer; }
+.inc-mas-fila:last-child { border-bottom: none; }
+.inc-mas-fila ion-icon { font-size: 20px; flex-shrink: 0; }
+.inc-mas-fila--peligro { color: var(--color-danger); }
+.inc-destino-recibe { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; flex: 1 1 auto; }
+@keyframes inc-hoja-sube { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (max-width: 640px) {
+  .inc-solo-celular { display: inline; }
+  .inc-solo-escritorio { display: none; }
+  /* Dos botones a la vista y el resto en «⋯»: nada se corta ni se desliza de lado. */
+  .inc-acciones { overflow: visible; flex-wrap: nowrap; }
+  .inc-acciones .btn { flex: 0 0 auto; }
+  .inc-acciones .btn:first-child { flex: 1 1 0; }
+  .inc-acciones .inc-accion--mas { display: none; }
+  .inc-acciones .inc-acciones-mas { display: inline-flex; flex: 0 0 48px; width: 48px; padding: 0; justify-content: center; }
+  .inc-acciones-mas ion-icon { font-size: 22px; }
+  /* «Cómo va»: una barra de cinco tramos y una línea con el paso. */
+  .inc-curso h2 { display: none; }
+  .inc-pasos { display: flex; gap: 6px; margin-bottom: 0; }
+  .inc-paso { flex: 1; min-width: 0; }
+  .inc-paso > span:last-child { display: none; }
+  .inc-paso-punto { width: 100%; height: 6px; border-radius: 3px; border-width: 0; background: var(--color-border); box-shadow: none; }
+  .inc-paso--hecho .inc-paso-punto { background: var(--color-success); }
+  .inc-paso--actual .inc-paso-punto { background: var(--color-primary); box-shadow: none; }
+  .inc-paso-resumen { display: block; margin: 8px 0 12px; font-size: var(--text-sm); font-weight: 600; }
+  /* Las ventanas suben desde abajo como hojas: encabezado y pie fijos, solo el centro se desplaza. */
+  .modal-overlay:has(.inc-hoja) { align-items: flex-end; padding: 0; }
+  .inc-hoja:not(.inc-hoja--selector) { width: 100%; max-width: none; height: auto; max-height: 92vh; margin: 0; border-radius: 24px 24px 0 0; display: flex; flex-direction: column; animation: inc-hoja-sube .22s ease-out; }
+  .inc-hoja--alta:not(.inc-hoja--selector) { height: 92vh; }
+  .inc-hoja .modal-header { position: relative; padding-top: 24px; flex-shrink: 0; }
+  .inc-hoja .modal-header::before { content: ''; position: absolute; top: 9px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--color-border); }
+  .inc-hoja .modal-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .inc-hoja .modal-footer { flex-shrink: 0; gap: 8px; border-top: 1px solid var(--color-border); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .inc-hoja .modal-footer .btn { flex: 1 1 0; min-height: 48px; justify-content: center; }
+  /* «Pasar a…»: filtros por tipo y lista con filas cómodas; el motivo queda a la vista bajo la lista. */
+  .inc-filtros-destino { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; margin: 0 -2px; }
+  .inc-filtros-destino::-webkit-scrollbar { display: none; }
+  .inc-filtros-destino .inc-filtro { flex: 0 0 auto; min-height: 40px; padding: 0 14px; }
+  .inc-destinos { max-height: 34vh; }
+  .inc-destino { min-height: 60px; }
+  .inc-destino input { width: 22px; height: 22px; }
+  /* Destinos y lista: el interruptor lleva su nombre y «Reportar» ocupa todo el ancho. */
+  .inc-destino-recibe .inc-solo-celular { font-weight: 500; font-size: var(--text-base); }
+  /* «Reportar» forma una barra blanca pegada al borde, con el botón adentro. */
+  .inc-pagina-titulo .inc-fab, .inc-fab { left: 16px; right: 16px; width: calc(100% - 32px); justify-content: center; border-radius: 12px; bottom: max(28px, calc(12px + env(safe-area-inset-bottom))); min-height: 48px; box-shadow: 0 0 0 16px var(--color-surface), 0 40px 0 16px var(--color-surface), 0 -17px 0 0 var(--color-border); }
+  /* Pestañas de las listas como píldoras que se deslizan. */
+  .inc-tabs:not(.inc-tabs--detalle):not(.inc-tabs--sub) { border-bottom: none; gap: 8px; padding: 2px 0; }
+  .inc-tabs:not(.inc-tabs--detalle):not(.inc-tabs--sub) .inc-tab { border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); padding: 0 14px; min-height: 40px; color: var(--color-text); font-weight: 600; }
+  .inc-tabs:not(.inc-tabs--detalle):not(.inc-tabs--sub) .inc-tab--activa { background: #1B2130; border-color: #1B2130; color: #fff; }
+  .inc-tabs:not(.inc-tabs--detalle):not(.inc-tabs--sub) .inc-tab--activa .inc-tab-numero { background: rgba(255,255,255,.2); color: #fff; }
+}
+@media (prefers-reduced-motion: reduce) { .inc-hoja { animation: none !important; } }

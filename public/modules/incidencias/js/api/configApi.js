@@ -39,5 +39,8 @@ export const candidatosVerificador = (q) => pedir(`${BASE}/verificadores/candida
 export const agregarVerificador = (cuerpo) => pedir(`${BASE}/verificadores`, enJson('POST', cuerpo));
 export const quitarVerificador = (id) => pedir(`${BASE}/verificadores/${id}`, { method: 'DELETE' });
 
+export const destinos = () => pedir(`${BASE}/destinos`);
+export const guardarDestinos = (roles) => pedir(`${BASE}/destinos`, enJson('PUT', { roles }));
+
 export const roles = () => pedir(`${BASE}/roles`);
 export const actualizarRol = (rolId, permisos) => pedir(`${BASE}/roles/${rolId}`, enJson('PUT', { permisos }));
