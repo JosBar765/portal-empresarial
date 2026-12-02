@@ -201,7 +201,7 @@ class FlujoService {
     const fila = await db.transaccion(async (tx) => {
       const { fila: f, rel } = await this._cargar(tx, usuario, id);
       alcance.exigir(usuario, rel, f, 'devolver');
-      if (await incidenciaRepository.actualizarSi(tx, id, [ESTADOS.EN_GESTION, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA, ESTADOS.CORRECCION_PEDIDA], { estado: ESTADOS.EN_BUZON, tecnico_id: null }) !== 1) throw conflicto('Esta incidencia cambió de estado mientras la mirabas. Recarga la página.');
+      if (await incidenciaRepository.actualizarSi(tx, id, [ESTADOS.EN_GESTION, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA, ESTADOS.CORRECCION_PEDIDA], { estado: ESTADOS.EN_BUZON, tecnico_id: null }, f.tecnico_id) !== 1) throw conflicto('Esta incidencia cambió de estado mientras la mirabas. Recarga la página.');
       await incidenciaRepository.insertarEvento(tx, { incidenciaId: id, tipo: EVENTO.DEVOLUCION_BUZON, usuarioId: usuario.id, texto: motivo, datos: { tecnicoId: usuario.id } });
       return f;
     });
@@ -216,7 +216,7 @@ class FlujoService {
     const fila = await db.transaccion(async (tx) => {
       const { fila: f, rel } = await this._cargar(tx, usuario, id);
       alcance.exigir(usuario, rel, f, 'atender', MENSAJE);
-      if (await incidenciaRepository.actualizarSi(tx, id, [ESTADOS.EN_GESTION], { estado: ESTADOS.EN_PROCESO, tomada_en: AHORA }) !== 1) throw conflicto(MENSAJE);
+      if (await incidenciaRepository.actualizarSi(tx, id, [ESTADOS.EN_GESTION], { estado: ESTADOS.EN_PROCESO, tomada_en: AHORA }, f.tecnico_id) !== 1) throw conflicto(MENSAJE);
       await incidenciaRepository.insertarEvento(tx, { incidenciaId: id, tipo: EVENTO.ATENCION, usuarioId: usuario.id, texto: 'La atendió y quedó como responsable.' });
       return f;
     });
@@ -280,7 +280,7 @@ class FlujoService {
       const anterior = fila.tecnico_id ? (await personal.nombresDeUsuarios([fila.tecnico_id])).get(fila.tecnico_id) : null;
       if (haciaBuzon) {
         if (fila.estado === ESTADOS.EN_BUZON) throw conflicto('Esta incidencia ya está en el buzón.');
-        if (await incidenciaRepository.actualizarSi(tx, id, [fila.estado], { estado: ESTADOS.EN_BUZON, tecnico_id: null }) !== 1) throw conflicto('Esta incidencia cambió de estado mientras la mirabas. Recarga la página.');
+        if (await incidenciaRepository.actualizarSi(tx, id, [fila.estado], { estado: ESTADOS.EN_BUZON, tecnico_id: null }, fila.tecnico_id) !== 1) throw conflicto('Esta incidencia cambió de estado mientras la mirabas. Recarga la página.');
         await incidenciaRepository.insertarEvento(tx, { incidenciaId: id, tipo: EVENTO.DEVOLUCION_BUZON, usuarioId: usuario.id, texto: motivo, datos: { de: fila.tecnico_id ? { id: fila.tecnico_id, nombre: anterior } : null } });
         return { fila, nuevo: null, anterior };
       }
@@ -300,7 +300,7 @@ class FlujoService {
       const campos = comoTecnico
         ? (dejaGestion ? { estado: ESTADOS.EN_PROCESO, tecnico_id: nuevo.id, tomada_en: AHORA } : { tecnico_id: nuevo.id })
         : { estado: ESTADOS.EN_GESTION, tecnico_id: nuevo.id };
-      if (await incidenciaRepository.actualizarSi(tx, id, [fila.estado], campos) !== 1) throw conflicto('Esta incidencia cambió de estado mientras la mirabas. Recarga la página.');
+      if (await incidenciaRepository.actualizarSi(tx, id, [fila.estado], campos, fila.tecnico_id) !== 1) throw conflicto('Esta incidencia cambió de estado mientras la mirabas. Recarga la página.');
       await incidenciaRepository.insertarEvento(tx, { incidenciaId: id, tipo: EVENTO.REASIGNACION, usuarioId: usuario.id, texto: motivo,
         datos: { de: fila.tecnico_id ? { id: fila.tecnico_id, nombre: anterior } : null, a: { id: nuevo.id, nombre: nuevo.nombre }, queda: campos.estado || fila.estado } });
       return { fila, nuevo, anterior, comoTecnico };

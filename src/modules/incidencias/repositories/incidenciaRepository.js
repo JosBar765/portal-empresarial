@@ -187,12 +187,16 @@ class IncidenciaRepository {
 
   // Cambia la incidencia solo si sigue en uno de los estados de partida; devuelve las filas cambiadas (1 o 0).
   // Un valor `AHORA` se escribe como la hora de la base (así todas las fechas salen del mismo reloj).
-  async actualizarSi(tx, id, estadosDesde, campos) {
+  async actualizarSi(tx, id, estadosDesde, campos, tecnicoActual) {
     const claves = Object.keys(campos);
     if (!claves.length || claves.some(k => !CAMPOS_ACTUALIZABLES.has(k))) throw new Error('Campo no actualizable de incidencias.');
     const sets = claves.map(k => (campos[k] === AHORA ? `\`${k}\` = NOW()` : `\`${k}\` = ?`)).join(', ');
     const valores = claves.filter(k => campos[k] !== AHORA).map(k => campos[k]);
-    const r = await tx.query(`UPDATE incidencias SET ${sets}, actualizado_en = NOW() WHERE id = ? AND estado IN (?)`, [...valores, id, estadosDesde], 'incidencias:actualizar');
+    // `tecnicoActual` (opcional): solo actualiza si el responsable sigue siendo el que vio quien actúa (null = nadie).
+    const hayResponsable = tecnicoActual !== undefined;
+    const condicionResponsable = !hayResponsable ? '' : (tecnicoActual === null ? ' AND tecnico_id IS NULL' : ' AND tecnico_id = ?');
+    const parametrosResponsable = hayResponsable && tecnicoActual !== null ? [tecnicoActual] : [];
+    const r = await tx.query(`UPDATE incidencias SET ${sets}, actualizado_en = NOW() WHERE id = ? AND estado IN (?)${condicionResponsable}`, [...valores, id, estadosDesde, ...parametrosResponsable], 'incidencias:actualizar');
     return r.affectedRows;
   }
 
