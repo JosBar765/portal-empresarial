@@ -75,10 +75,12 @@ function reconstruirVale({ vale, filas, historial, corte }) {
   const entregadoTallerEn = activas.length && activas.every(f => f.aprobadaEn)
     ? activas.map(f => f.aprobadaEn).sort().pop() : null;
 
-  // Primera llegada al asesor posterior al último rechazo aceptado (que descongela el atraso).
+  // Primera llegada al asesor posterior al último rechazo aceptado (que descongela el atraso) o a la última vez que el vale
+  // volvió a «Aprobado por departamento» (si volvió después de llegar, esa llegada ya no vale).
   const ultimaReapertura = ordenado.filter(h => h.taller_id != null && esReapertura(h) && vigente(h.creado_en)).pop();
-  const llegada = generales.find(h => LLEGO_AL_ASESOR.includes(h.estado_nuevo) && vigente(h.creado_en)
-    && (!ultimaReapertura || h.id > ultimaReapertura.id));
+  const ultimoRegreso = generales.filter(h => h.estado_nuevo === 'APROBADO_DEPARTAMENTO' && vigente(h.creado_en)).pop();
+  const barrera = Math.max(ultimaReapertura ? ultimaReapertura.id : 0, ultimoRegreso ? ultimoRegreso.id : 0);
+  const llegada = generales.find(h => LLEGO_AL_ASESOR.includes(h.estado_nuevo) && vigente(h.creado_en) && h.id > barrera);
   let llegoAlAsesorEn = llegada ? llegada.creado_en : null;
   if (!llegada && LLEGO_AL_ASESOR.includes(vale.estado) && !generales.some(h => LLEGO_AL_ASESOR.includes(h.estado_nuevo))) {
     const momento = vale.atraso_congelado_en || vale.confirmado_en;
