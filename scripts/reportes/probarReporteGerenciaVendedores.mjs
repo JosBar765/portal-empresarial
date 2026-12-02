@@ -136,4 +136,17 @@ caso('varios asesores sin elegir tienda: una barra por asesor, sumando todas sus
   assert.deepEqual(barras(r.grafica.items), [['Beto', 3, 2, 1], ['Carla', 1, 0, 0]]);
 });
 
+caso('vencido sin recibir cuenta con atraso; sin recibir queda solo para los que siguen en plazo', () => {
+  const periodo = { desde: '2026-10-01', hasta: '2026-10-31', corte: '2026-10-20' };
+  const t = construir([
+    vale(1, 1, 7, llego('10')),                                // a tiempo
+    vale(2, 1, 7),                                             // entrega el 10, corte el 20: vencido sin recibir
+    vale(3, 1, 7, { fechaEntrega: '2026-10-20' }),             // entrega el día del corte: todavía en plazo
+    vale(4, 1, 7, { fechaEntrega: '2026-10-25' })              // entrega futura: en plazo
+  ], { periodo }).totales;
+  assert.deepEqual([t.creados, t.aTiempo, t.atrasados, t.noRecibidos], [4, 1, 1, 2]);
+  assert.equal(t.cumplimiento, 50);
+  assert.equal(t.porcentajeAtrasados, 50);
+});
+
 console.log(`OK: ${casos} casos`);

@@ -1,18 +1,19 @@
 // Reglas puras del reporte 6: la unidad es el vale, bajo la tienda del vale y quien lo creó. «Recibido» = llegó al asesor.
+// Un vale vencido que no llegó cuenta como con atraso; sin recibir queda solo para los que aún están en plazo.
 import { diasEntre, lunesDe, semanasDelPeriodo, nivelGrafica, porcentaje, cumplimiento } from './gerenciaReglas.js';
 
 const nuevaCuenta = () => ({ creados: 0, aTiempo: 0, atrasados: 0, noRecibidos: 0, urgentes: 0, modificaciones: 0 });
 
 function sumar(cuenta, vale) {
   cuenta.creados += 1;
-  if (!vale.llegoAlAsesorEn) cuenta.noRecibidos += 1;
+  if (!vale.llegoAlAsesorEn) cuenta[vale.vencido ? 'atrasados' : 'noRecibidos'] += 1;
   else if (diasEntre(vale.fechaEntrega, vale.llegoAlAsesorEn) > 0) cuenta.atrasados += 1;
   else cuenta.aTiempo += 1;
   if (vale.urgente) cuenta.urgentes += 1;
   if (vale.esMod) cuenta.modificaciones += 1;
 }
 
-// Cumplimiento y atraso van sobre recibidos; urgentes y modificaciones, sobre creados.
+// Cumplimiento y atraso van sobre los medidos (recibidos más vencidos sin recibir); urgentes y modificaciones, sobre creados.
 function cifras(c, meta) {
   const recibidos = c.aTiempo + c.atrasados;
   return {
@@ -31,6 +32,7 @@ const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.id - b.i
 // `personal`: [{ id, tiendaId }] solo si se pide mostrar a quien no tiene vales.
 // `plantilla`: [{ id, nombre, tiendaId }] asesores del filtro; la gráfica de una tienda los muestra todos. `periodo`: { desde, hasta }.
 export function construirReporteVendedores({ vales, meta, tiendaSel = null, asesorSel = new Set(), personal = [], plantilla = [], periodo, nombresTienda, nombresPersona }) {
+  vales = vales.map(v => ({ ...v, vencido: !v.llegoAlAsesorEn && !!periodo.corte && diasEntre(v.fechaEntrega, periodo.corte) > 0 }));
   const tiendas = new Map();
   const total = nuevaCuenta();
   const contados = [];

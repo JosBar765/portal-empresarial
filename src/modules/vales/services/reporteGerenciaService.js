@@ -97,7 +97,9 @@ class ReporteGerenciaService {
   async _opcionesTiendas(usuario) {
     const acotado = esSupervisor(usuario);
     const tiendas = (await (acotado ? reporteRepository.listarTiendasPorSupervisor(usuario.id) : reporteRepository.listarTiendas()))
-      .map(t => ({ id: t.id, nombre: t.nombre, codigo: t.codigo ?? null, pais_nombre: t.pais_nombre ?? null, departamento_nombre: t.departamento_nombre ?? null }));
+      // Gerencia identifica cada tienda por su código, no por el nombre largo empresa + subdivisión.
+      .map(t => ({ id: t.id, nombre: t.codigo || t.nombre, codigo: t.codigo ?? null, pais_nombre: t.pais_nombre ?? null, departamento_nombre: t.departamento_nombre ?? null }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true }));
     const visibles = new Set(tiendas.map(t => t.id));
     const asesores = (await reporteRepository.listarAsesores())
       .map(a => ({ id: a.id, nombre: a.nombre, tiendaId: a.tienda_id ?? null }))

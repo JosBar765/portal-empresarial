@@ -125,7 +125,9 @@ export const TEXTOS_CUMPLIMIENTO = {
     '<strong>Vales incluidos:</strong> solo los autorizados, también las modificaciones. No se miden borradores, vales eliminados, rechazos del supervisor ni ventas con orden de venta.',
     '<strong>Período:</strong> se filtra por la <strong>fecha de entrega</strong>. Si ya terminó, las cifras son las del final de su último día; si sigue en curso, las de hoy.',
     '<strong>Entregado:</strong> el Encargado del taller ya aprobó la propuesta. Un vale compartido por varios talleres se entrega, o se atrasa, para todos a la vez.',
-    '<strong>Atraso:</strong> en días de calendario, desde la fecha de entrega hasta que el vale llega al asesor; un vale aprobado a tiempo que llegó tarde cuenta como atrasado.',
+    '<strong>Atraso:</strong> en días de calendario, desde la fecha de entrega hasta que el vale llega al asesor (o hasta el corte, si todavía no llega); un vale aprobado a tiempo que llegó tarde cuenta como atrasado.',
+    '<strong>Pendientes:</strong> asignados que todavía no se entregan; son <strong>atrasados</strong> si su fecha de entrega ya venció. Pesan en la efectividad, pero no en el % de cumplimiento ni en el atraso promedio.',
+    '<strong>Atraso promedio:</strong> días de atraso de los vales entregados con atraso.',
     '<strong>% Cumplimiento:</strong> entregados a tiempo sobre entregados. Verde desde la meta de cumplimiento, ámbar desde 70% y rojo por debajo.',
     '<strong>% Efectividad</strong> (igual que <strong>Progreso %</strong> en la tabla): entregados sobre asignados. Tiene su propia meta, aparte de la de cumplimiento; verde desde su meta, ámbar desde 70% y rojo por debajo.',
     '<strong>Asignaciones y vales únicos:</strong> un vale que pasa por varios talleres cuenta una vez en cada uno.',
@@ -152,10 +154,10 @@ export const TEXTOS_VENDEDORES = {
   creados: 'Vales creados',
   autorizados: 'Autorizados',
   aTiempo: 'Recibidos a tiempo',
-  deRecibidos: (pct) => `${pct} de los recibidos`,
-  atrasoSinRecibir: 'Con atraso / Sin recibir',
-  deRecibidosConAtraso: (pct) => `${pct} de los recibidos con atraso`,
-  sinRecibidos: 'Sin vales recibidos',
+  deRecibidos: (pct) => `${pct} de los medidos`,
+  atrasoSinRecibir: 'Con atraso / Sin recibir en plazo',
+  deRecibidosConAtraso: (pct) => `${pct} de los medidos con atraso`,
+  sinRecibidos: 'Sin vales medidos',
   urgentes: 'Urgentes',
   modificaciones: 'Modificaciones',
   deCreados: (pct) => `${pct} de los creados`,
@@ -168,9 +170,9 @@ export const TEXTOS_VENDEDORES = {
   },
   volumenSub: 'Vales creados, urgentes y modificaciones',
   series: { creados: 'Creados', urgentes: 'Urgentes', modificaciones: 'Modificaciones' },
-  recepcionTitulo: 'Cumplimiento de recepción',
-  recepcionSub: (n) => (n ? `Porcentaje sobre ${n === 1 ? 'el' : 'los'} ${plural(n, 'vale recibido', 'vales recibidos')}` : 'Sin vales recibidos'),
-  recepcion: { aTiempo: 'A tiempo', atrasados: 'Con atraso', noRecibidos: 'Sin recibir' },
+  recepcionTitulo: 'Recepción a tiempo',
+  recepcionSub: (n) => (n ? `Porcentaje sobre ${n === 1 ? 'el' : 'los'} ${plural(n, 'vale medido', 'vales medidos')}` : 'Sin vales medidos'),
+  recepcion: { aTiempo: 'A tiempo', atrasados: 'Con atraso', noRecibidos: 'Sin recibir en plazo' },
   vales: (n) => plural(n, 'vale', 'vales'),
 
   tablaTitulo: 'Tiendas y asesores',
@@ -179,20 +181,21 @@ export const TEXTOS_VENDEDORES = {
   sinCoincidencias: 'Ninguna tienda ni asesor coincide con la búsqueda.',
   columnaNombre: 'Tienda / Asesor',
   columnas: {
-    creados: 'Creados', aTiempo: 'Recibidos sin atraso', atrasados: 'Recibidos con atraso', noRecibidos: 'Sin recibir',
+    creados: 'Creados', aTiempo: 'Recibidos sin atraso', atrasados: 'Con atraso', noRecibidos: 'Sin recibir en plazo',
     cumplimiento: '% a tiempo', urgentes: 'Urgentes', modificaciones: 'Modificaciones'
   },
   datos: { aTiempo: 'Sin atraso', atrasados: 'Con atraso' },
   resumenPersona: (f) => [
-    plural(f.creados, 'creado', 'creados'), `${f.aTiempo} sin atraso`, `${f.atrasados} con atraso`, `${f.noRecibidos} sin recibir`
+    plural(f.creados, 'creado', 'creados'), `${f.aTiempo} sin atraso`, `${f.atrasados} con atraso`, `${f.noRecibidos} sin recibir en plazo`
   ].join(' · '),
 
   notas: (meta) => [
     '<strong>Vales incluidos:</strong> solo los autorizados, también las modificaciones. No se miden borradores, vales eliminados, rechazos del supervisor ni ventas con orden de venta.',
     '<strong>Período:</strong> se filtra por la <strong>fecha de entrega</strong>. Si ya terminó, las cifras son las del final de su último día; si sigue en curso, las de hoy.',
-    '<strong>Recibido:</strong> el vale ya llegó al asesor. <strong>Sin recibir:</strong> todavía no le había llegado a la fecha del corte.',
-    '<strong>Con atraso:</strong> llegó al asesor después de su fecha de entrega; <strong>sin atraso:</strong> llegó ese día o antes.',
-    `<strong>% a tiempo:</strong> recibidos sin atraso sobre recibidos. Verde desde la meta de cumplimiento (${Number(meta)}%), ámbar desde 70% y rojo por debajo.`,
+    '<strong>Recibido:</strong> el vale ya llegó al asesor. <strong>Sin recibir en plazo:</strong> todavía no le había llegado a la fecha del corte, pero su fecha de entrega no había vencido.',
+    '<strong>Con atraso:</strong> llegó al asesor después de su fecha de entrega, o su fecha ya venció y todavía no le había llegado; <strong>sin atraso:</strong> llegó ese día o antes.',
+    `<strong>% a tiempo:</strong> vales sin atraso sobre los medidos (los recibidos más los vencidos sin recibir; los que siguen en plazo no se miden). Verde desde la meta de cumplimiento (${Number(meta)}%), ámbar desde 70% y rojo por debajo.`,
+    '<strong>Comparación con el reporte de talleres:</strong> allí el % de cumplimiento mide solo lo ya entregado; aquí también pesan los vales vencidos que no llegaron, así que no son comparables entre sí.',
     '<strong>Urgentes</strong> y <strong>modificaciones:</strong> su porcentaje va sobre los vales creados.',
     '<strong>Tienda y asesor:</strong> cada vale cuenta en su tienda y a nombre de quien lo creó.',
     '<strong>Alcance:</strong> quien supervisa ve las tiendas que cubre; los demás ven todas.'
