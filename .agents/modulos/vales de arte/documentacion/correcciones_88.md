@@ -73,3 +73,4 @@ A pedido del dueño, el reporte 5 suma la tarjeta «% Efectividad» (entregados 
 - `GET` y `PUT /api/vales/reportes/configuracion` llevan `metaCumplimiento` y `metaEfectividad`; el `PUT` valida cada una (entero de 1 a 100, `400` si no) y guarda las enviadas. El reporte 5 devuelve además `metaEfectividad`; el 6 sigue usando solo la de cumplimiento.
 - La columna «Progreso %» usa el mismo cálculo, así que coincide con la tarjeta. Nueve tarjetas: cinco columnas en pantalla ancha.
 - No verificado: la migración, los endpoints y la pantalla en el navegador (solo reglas puras y HTML de ejemplo).
+- La tarjeta «Pendientes» del reporte 5 muestra también cuántos están al día (como el tablero de gerencia).

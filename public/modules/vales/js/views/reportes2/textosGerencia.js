@@ -60,7 +60,7 @@ export const TEXTOS_CUMPLIMIENTO = {
   efectividad: '% Efectividad',
   sinAsignados: 'Sin vales asignados',
   pendientes: 'Pendientes',
-  pendientesAtrasadosDetalle: (n) => plural(n, 'atrasado', 'atrasados'),
+  pendientesDetalle: (atrasados, alDia) => `${plural(atrasados, 'atrasado', 'atrasados')} · ${alDia} al día`,
   aTiempo: 'Entregados a tiempo',
   deEntregados: (n) => `De ${plural(n, 'entregado', 'entregados')}`,
   atrasados: 'Entregados atrasados',

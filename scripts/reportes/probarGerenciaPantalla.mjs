@@ -195,6 +195,11 @@ caso('semana, tasa y cumplimiento para los textos emergentes', () => {
   assert.equal(F.tipCumplimiento({ cumplimiento: null, aTiempo: 0, atrasados: 0 }), '— (0 a tiempo de 0 entregados)');
 });
 
+caso('R5: «Pendientes» muestra atrasados y al día', () => {
+  const html = htmlCumplimientoTalleres(datos, periodo);
+  assert.ok(html.includes('1 atrasado · 1 al día'));
+});
+
 const enNivel = (nivel, sujeto, grafica = datos.grafica, extra = {}) => htmlCumplimientoTalleres({ ...datos, nivel, sujeto, grafica, ...extra }, periodo);
 
 caso('R5: títulos por nivel, nota de ingreso y semanas rotuladas', () => {

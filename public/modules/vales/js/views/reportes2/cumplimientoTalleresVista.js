@@ -23,7 +23,7 @@ function tarjetas(t) {
     { rotulo: T.asignados, valor: t.asignados, detalle: T.valesUnicos(t.valesUnicos) },
     { rotulo: T.entregados, valor: t.entregados, detalle: T.deAsignados(t.asignados) },
     { rotulo: T.efectividad, valor: textoPorcentaje(t.efectividad), tono: nivelCumplimiento(t.efectividad, t.metaEfectividad), detalle: T.meta(t.metaEfectividad, textoDiferencia(t.diferenciaMetaEfectividad)) },
-    { rotulo: T.pendientes, valor: t.pendientes, detalle: T.pendientesAtrasadosDetalle(t.pendientesAtrasados), tonoDetalle: t.pendientesAtrasados ? 'rojo' : '' },
+    { rotulo: T.pendientes, valor: t.pendientes, detalle: T.pendientesDetalle(t.pendientesAtrasados, t.pendientes - t.pendientesAtrasados), tonoDetalle: t.pendientesAtrasados ? 'rojo' : '' },
     { rotulo: T.aTiempo, valor: t.aTiempo, tono: 'verde', detalle: T.deEntregados(t.entregados) },
     { rotulo: T.atrasados, valor: t.atrasados, tono: 'rojo', detalle: t.porcentajeAtrasados === null ? T.sinEntregados : T.porcentajeDeEntregados(textoPorcentaje(t.porcentajeAtrasados)) },
     { rotulo: T.cumplimiento, valor: textoPorcentaje(t.cumplimiento), tono: nivelCumplimiento(t.cumplimiento, t.meta), detalle: T.meta(t.meta, textoDiferencia(t.diferenciaMeta)) },
