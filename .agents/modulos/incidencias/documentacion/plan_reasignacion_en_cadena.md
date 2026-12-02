@@ -1,0 +1,79 @@
+# Incidencias — plan: reasignación en cadena (propuesta, pendiente de aprobación)
+
+Objetivo: que una incidencia pueda pasar de mano en mano hasta llegar a quien corresponde (asesor → supervisor → gerencia → supervisor → técnico) y que quien la tenga pueda **registrar todo el proceso**, incluso cuando la repara una persona o empresa externa.
+
+## 1. Cómo funciona hoy
+- Solo un **técnico** (registrado en Configuración › Técnicos, o con el permiso de atender) «tiene» la incidencia y la trabaja.
+- **Reasignar** exige el permiso `incidencias.asignar` y ser verificador de la tienda; solo se puede pasar a un técnico que cubra la tienda o devolver al buzón.
+- Quien reporta (asesor) no puede reasignar. No hay forma de pasarla a un supervisor ni a gerencia.
+- La verificación la hace el verificador de la tienda y **nunca quien trabajó la incidencia**.
+
+## 2. Decisiones (2026-12-02)
+| Tema | Decisión |
+|---|---|
+| Modelo | Estado nuevo **«En gestión»**: la tiene una persona que decide a quién pasarla o la atiende ella misma. Los técnicos no la ven en su buzón hasta que les llegue. |
+| Quién puede pasarla | Quien la tiene; el **reportante mientras nadie la haya tomado**; y quien tenga el permiso de asignar en esa tienda (como hoy). |
+| A quién | Cualquier persona activa de una **lista de roles destino configurable** en el módulo (sin escalera obligatoria). |
+| Qué hace quien la tiene en gestión | Ver, comentar, pasarla, devolverla al buzón, cambiar prioridad y descartar (con el permiso que ya piden esas acciones). Además **«Atenderla yo»** si su rol tiene `incidencias.resolver`. |
+| Trabajarla sin ser técnico | Con «Atenderla yo» queda «En proceso» a su nombre y registra avances, espera y envío a verificación igual que un técnico. |
+| Externos | Campo opcional **«Quién la resolvió»** (nombre o empresa y contacto) en los avances y al enviar a verificación; el responsable sigue siendo quien registra el proceso. |
+| Verificación | **Puede verificarla quien la trabajó**, si es el verificador de la tienda (se quita la exclusión actual). El historial deja constancia. |
+| Permisos | **Sin permiso nuevo**: decide la relación con la incidencia y la lista de roles destino. |
+
+## 3. Cómo se vería el recorrido
+Ejemplo del aire acondicionado, sin técnico en la empresa:
+1. El asesor reporta (queda «En buzón»). Antes de que alguien la tome, la pasa a su supervisor con un motivo → **En gestión** del supervisor (le llega un aviso).
+2. El supervisor pulsa **«Atenderla yo»** → **En proceso** a su nombre; contrata al proveedor y registra los avances con «Quién la resolvió: Climas S.A., contacto…».
+3. Envía a verificación con su resumen y foto. Como es el verificador de la tienda, puede aprobarla (queda marcado en el historial que la verificó quien la trabajó).
+
+Otro camino: el supervisor la **pasa a gerencia** (En gestión de gerencia) → gerencia la **pasa a un supervisor** → el supervisor la **pasa a un técnico** (si el técnico cubre la tienda queda «En proceso», como hoy).
+
+## 4. Reglas de transición
+| Acción | Quién | De → a |
+|---|---|---|
+| Pasar a… | Reportante (solo si nadie la tomó), quien la tiene, o quien asigna en la tienda | En buzón / En gestión / En proceso / En espera / Corrección pedida → **En gestión** de la persona elegida; **En proceso** si la persona es técnico activo que cubre la tienda (como hoy) |
+| Atenderla yo | Quien la tiene en gestión y tiene `incidencias.resolver` | En gestión → En proceso (mismo responsable) |
+| Devolver al buzón | Quien la tiene (o quien asigna) | cualquiera abierta → En buzón (sin responsable), con motivo |
+| Comentar, prioridad, descartar | Como hoy (relación y permiso de cada acción) | sin cambio de estado (descartar → Descartada) |
+| Avances, espera, reanudar, verificación | El responsable con `incidencias.resolver` | como hoy; con el campo «Quién la resolvió» |
+| Aprobar / pedir corrección | Verificador de la tienda, **incluso si trabajó la incidencia** | En verificación → Cerrada / Corrección pedida |
+
+Todo pasar lleva motivo, queda en el historial inmutable y avisa: a quien la recibe (alerta si es P1), a quien la pasó y a quien reportó.
+
+## 5. Datos (migración `65_incidencias_reasignacion_en_cadena.sql`, aditiva e idempotente; la 64 es de Tiempos)
+- `incidencias.estado`: se agrega el valor `en_gestion` al ENUM (los estados y datos existentes no cambian).
+- Responsable: se reutiliza `incidencias.tecnico_id` (en pantalla pasa a decir «Responsable»); sin columna nueva.
+- `incidencia_roles_destino` (rol, activo, orden): los roles que pueden recibir. Se siembra con Asesor de Ventas, Supervisor de Ventas, Gerente y los roles que hoy tienen `incidencias.resolver` o `incidencias.asignar`; el administrador la ajusta.
+- `incidencia_eventos`: columnas opcionales `externo_nombre` y `externo_contacto`; tipos de evento nuevos `derivacion` y `atencion` (la reasignación vieja se sigue mostrando).
+- Reversa: no automática (volver a una copia de antes de aplicarla).
+
+## 6. Código
+- `constantes.js`: estado `en_gestion` y su etiqueta; eventos nuevos.
+- `alcanceService.js`: acciones `derivar` y `atender`; `puedeVer` incluye al responsable en gestión y al reportante; `aprobar`/`pedirCorreccion` sin la exclusión de quien trabajó.
+- `flujoService.js`: `derivar` (generaliza `reasignar`: destino por lista de roles, estado resultante según el destino) y `atender`; `avance` y `verificacion` guardan «Quién la resolvió»; avisos nuevos.
+- `incidenciaService.js` y `incidenciaRepository.js`: el buzón de técnicos excluye lo «En gestión»; vista nueva «En gestión» (lo que tengo para decidir o atender); conteos del resumen; lista de destinos por rol.
+- Configuración: pestaña **Destinos** (roles que pueden recibir) con su API y validaciones.
+- Pantallas (`public/modules/incidencias`): botones «Pasar a…» y «Atenderla yo», campo «Quién la resolvió», pestaña «En gestión» en la lista, estado en el seguimiento del detalle y en el historial, pestaña de Configuración.
+
+## 7. Pruebas
+- Cadena completa (asesor → supervisor → gerencia → supervisor → técnico) y el recorrido del aire acondicionado con proveedor externo y auto-verificación.
+- El reportante pasa solo mientras nadie la tomó (después responde 403); el destino debe estar en la lista de roles (si no, 400); «Atenderla yo» sin `incidencias.resolver` responde 403.
+- Los técnicos no ven lo «En gestión»; el responsable y el reportante sí; fuera de alcance sigue siendo 404.
+- «Quién la resolvió» se guarda, se muestra y se valida (largo, sin HTML).
+- Las 123 comprobaciones de flujo y 93 de configuración actuales siguen pasando (se ajustan solo las de la exclusión de quien trabajó).
+- Migración sobre una base con incidencias en todos los estados (simulando staging): sin cambios en lo existente; re-ejecución sin cambios; `ci:migraciones` A y B.
+
+## 8. Fases
+1. **Mockup en Figma** (detalle con «Pasar a…» y «Atenderla yo», avance con «Quién la resolvió», lista «En gestión», Configuración › Destinos, móvil) y aprobación del dueño. Sin código antes.
+2. Migración y reglas del servidor con sus pruebas.
+3. «Quién la resolvió» y verificación por quien la trabajó.
+4. Pantallas.
+5. Configuración de roles destino.
+6. Documentación (README y flujo), recorrido en el navegador (escritorio y celular) y PR.
+
+## 9. Riesgos y supuestos que puedes cambiar
+- **Auto-verificación:** quien la trabaja y es verificador de la tienda puede cerrarla él mismo. Es más ágil y menos control; el historial lo deja marcado. Si luego se quiere, se puede exigir otra persona solo para ciertas prioridades.
+- **Lista de roles destino vacía:** no se podría pasar a nadie; la migración la siembra y la pantalla avisa si queda vacía.
+- **Quien la pasó:** conserva lectura de la incidencia (en «Pasadas por mí») hasta que se cierre. Es un supuesto; se puede quitar.
+- **«Devolver a quien me la pasó»:** no hay botón propio; se elige a la persona en «Pasar a…» (el historial dice quién fue).
+- **Técnicos fuera del sistema:** siguen sin ser usuarios; el campo «Quién la resolvió» cubre al externo sin darle acceso.
