@@ -6,6 +6,7 @@ const catalogoRepository = require('../repositories/catalogoRepository');
 const personal = require('../repositories/personalRepository');
 const operacionRepository = require('../repositories/operacionRepository');
 const alcance = require('./alcanceService');
+const supervision = require('./supervisionService');
 const fotoService = require('./fotoService');
 const avisos = require('./avisosService');
 const parametros = require('../parametros');
@@ -340,7 +341,11 @@ class IncidenciaService {
     const opciones = { fotosPorAvance: (await parametros.valores()).fotos_por_avance };
     if (acciones.espera) opciones.motivosEspera = await catalogoRepository.motivosEspera();
     if (acciones.reasignar) {
-      opciones.destinos = await this._destinos(inc, usuario, rel);
+      if (alcance.soloReporta(usuario)) {
+        const { origen, personas } = await supervision.destinosDe(usuario.id, inc.tienda_id);
+        opciones.supervision = { origen };
+        opciones.destinos = personas.filter(p => p.id !== inc.tecnico_id).map(p => ({ id: p.id, nombre: p.nombre, grupo: 'supervisor', rol: p.detalle, queda: ESTADOS.EN_GESTION }));
+      } else opciones.destinos = await this._destinos(inc, usuario, rel);
       opciones.tecnicos = opciones.destinos.filter(d => d.grupo === 'tecnico');
     }
     if (acciones.cambiarPrioridad) opciones.prioridades = await catalogoRepository.prioridades();

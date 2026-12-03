@@ -1,0 +1,22 @@
+// src/modules/incidencias/services/supervisionService.js
+// A quién puede pasar una incidencia quien solo reporta: a SUS supervisores, nunca a cualquiera de la empresa.
+const equipos = require('../repositories/equipoRepository');
+const personal = require('../repositories/personalRepository');
+
+class SupervisionService {
+  // { origen: 'equipo'|'propio'|'tienda'|'verificadores'|null, personas: [{ id, nombre, detalle }] }
+  // El primer origen que tenga a alguien manda; así nadie queda sin salida aunque no esté en un equipo.
+  async destinosDe(usuarioId, tiendaId) {
+    const deEquipo = await equipos.supervisoresDeSusEquipos(usuarioId);
+    if (deEquipo.length) return { origen: 'equipo', personas: deEquipo.map(p => ({ id: p.id, nombre: p.nombre, detalle: `${p.rol} · ${p.equipos}` })) };
+    const asignados = await equipos.supervisoresAsignados(usuarioId);
+    if (asignados.length) return { origen: 'propio', personas: asignados.map(p => ({ id: p.id, nombre: p.nombre, detalle: p.rol })) };
+    const deTienda = await equipos.supervisoresDeSuTienda(usuarioId);
+    if (deTienda.length) return { origen: 'tienda', personas: deTienda.map(p => ({ id: p.id, nombre: p.nombre, detalle: p.rol })) };
+    const verificadores = (await personal.verificadoresDe(tiendaId)).personas.filter(p => p.id !== usuarioId);
+    const roles = await equipos.rolesDe(verificadores.map(p => p.id));
+    return { origen: verificadores.length ? 'verificadores' : null, personas: verificadores.map(p => ({ id: p.id, nombre: p.nombre, detalle: `Verifica la tienda · ${roles.get(p.id)}` })) };
+  }
+}
+
+module.exports = new SupervisionService();

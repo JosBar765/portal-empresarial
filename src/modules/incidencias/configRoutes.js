@@ -36,6 +36,15 @@ router.get('/verificadores/candidatos', configController.candidatosVerificador);
 router.post('/verificadores', configController.agregarVerificador);
 router.delete('/verificadores/:id', configController.quitarVerificador);
 
+router.get('/equipos', configController.equipos);
+router.post('/equipos', configController.crearEquipo);
+router.get('/equipos/sin-supervisor', configController.sinSupervisor);
+router.get('/equipos/:id', configController.equipo);
+router.put('/equipos/:id', configController.actualizarEquipo);
+router.get('/equipos/:id/:lista/candidatos', configController.candidatosEquipo);
+router.post('/equipos/:id/:lista', configController.agregarAEquipo);
+router.delete('/equipos/:id/:lista/:usuarioId', configController.quitarDeEquipo);
+
 router.get('/destinos', configController.destinos);
 router.put('/destinos', configController.guardarDestinos);
 
