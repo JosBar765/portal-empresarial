@@ -6,9 +6,13 @@ const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
 const { conSimboloPorcentaje, detalleUrgentes, detalleEfectividad, detalleATiempo } = require('./valeReporteContadores');
 const { NOTA_TALLERES } = require('./valeReporteTalleres');
 const { NOTA_DISENADORES } = require('./valeReporteDisenadores');
+const { dibujarReporteGerencia, ES_REPORTE_GERENCIA } = require('./reporteGerenciaPdfService');
 
 const PAGE_WIDTH = 612; // Carta vertical
 const PAGE_HEIGHT = 792;
+// Reportes 5 y 6 (gerencia): carta apaisada, porque sus tablas llevan 8 a 11 columnas.
+const PAGE_WIDTH_APAISADA = 792;
+const PAGE_HEIGHT_APAISADA = 612;
 const MARGIN = 36;
 // Todas las páginas dejan abajo el hueco de las firmas, para que no obliguen a crear una hoja nueva.
 const LIMITE_INFERIOR = MARGIN + 26;
@@ -33,7 +37,8 @@ const SECCIONES_PDF = [
 // Títulos de Reportes 2 (reportes `actividad-*`): sección de atrasados del período, sin entregar y atrasados anteriores al período.
 const TITULOS_REPORTES2 = { atrasados: 'ATRASADOS (PERÍODO ACTUAL)', noEntregados: 'POR VENCER', vigentes: 'ATRASADOS (ANTERIORES AL PERÍODO)' };
 const TITULOS_PDF = { actividad: 'REPORTE DE ACTIVIDAD', rendimiento: 'REPORTE DE RENDIMIENTO', 'actividad-tienda': 'REPORTE DE ACTIVIDAD DE TIENDAS',
-  'actividad-taller': 'REPORTE DE ACTIVIDAD DE TALLERES', 'actividad-disenador': 'REPORTE DE ACTIVIDAD DE DISEÑADORES', 'actividad-asesor': 'REPORTE DE ACTIVIDAD DE ASESORES' };
+  'actividad-taller': 'REPORTE DE ACTIVIDAD DE TALLERES', 'actividad-disenador': 'REPORTE DE ACTIVIDAD DE DISEÑADORES', 'actividad-asesor': 'REPORTE DE ACTIVIDAD DE ASESORES',
+  'cumplimiento-talleres': 'REPORTE DE TALLERES DE DISEÑO Y CUMPLIMIENTO', 'vendedores-tiendas': 'REPORTE DE VENDEDORES Y TIENDAS' };
 const COLOR_SERIE_A = rgb(0.145, 0.388, 0.922);
 const COLOR_SERIE_B = rgb(0.086, 0.639, 0.29);
 // Gráfica de diseñadores: los mismos colores de la pantalla (global.css): --color-primary #2563EB, --color-success #16A34A, --color-danger #DC2626.
@@ -104,10 +109,19 @@ class ValeReportePdfService {
     const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
     let logo = null;
     try { logo = await pdfDoc.embedPng(await fs.readFile(LOGO_PATH)); } catch { logo = null; }
-    const ctx = { pdfDoc, font, fontBold, logo, page: null, y: 0 };
+    // El tamaño de página viaja en el contexto: los reportes 1 a 4 conservan carta vertical.
+    const apaisada = ES_REPORTE_GERENCIA.has(reporte.tipo);
+    const ancho = apaisada ? PAGE_WIDTH_APAISADA : PAGE_WIDTH;
+    const ctx = { pdfDoc, font, fontBold, logo, page: null, y: 0, ancho, alto: apaisada ? PAGE_HEIGHT_APAISADA : PAGE_HEIGHT, anchoContenido: ancho - MARGIN * 2 };
 
     this._nuevaPagina(ctx);
     this._encabezado(ctx, reporte, generadoPor, ahora);
+    if (apaisada) {
+      // Sin firmas: es una lectura de gerencia, no un documento que se firme.
+      await dibujarReporteGerencia(this, ctx, reporte);
+      this._pies(pdfDoc, font);
+      return Buffer.from(await pdfDoc.save());
+    }
     if (reporte.tipo === 'rendimiento' && reporte.grupos && reporte.grupos.rendimiento) {
       // Administrador y Gerente traen Ventas y Taller; se imprime el enfoque elegido y los contadores solo con el de Taller.
       const { vistas } = reporte.grupos.rendimiento;
@@ -154,7 +168,7 @@ class ValeReportePdfService {
     const conEfectividad = c.efectividad !== undefined;
     const ALTO = 72; const FILA = 36;
     const top = ctx.y + 6;
-    ctx.page.drawRectangle({ x: MARGIN, y: top - ALTO, width: CONTENT_WIDTH, height: ALTO, color: FONDO_CABECERA });
+    ctx.page.drawRectangle({ x: MARGIN, y: top - ALTO, width: ctx.anchoContenido, height: ALTO, color: FONDO_CABECERA });
     const verde = COLOR_SEMAFORO.verde;
     const num = (n) => String(Number(n) || 0);
     const linea = (x1, y1, x2, y2) => ctx.page.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: 0.75, color: LINEA });
@@ -189,7 +203,7 @@ class ValeReportePdfService {
       separador(360, 0);
       celda(372, 0, 'Por vencer', num(c.sinEntregar));
     }
-    linea(MARGIN + 10, top - FILA, MARGIN + CONTENT_WIDTH - 10, top - FILA);
+    linea(MARGIN + 10, top - FILA, MARGIN + ctx.anchoContenido - 10, top - FILA);
     celda(10, 1, 'Atrasados', num(a.total), [{ texto: `Anteriores ${num(a.anteriores)}`, color: ROJO }, { texto: `Actuales ${num(a.actuales)}`, color: ROJO }]);
     separador(270, 1);
     celda(282, 1, 'Entregados', num(r.total), [{ texto: `Con atraso ${num(r.conAtraso)}`, color: ROJO }, { texto: `Sin atraso ${num(r.sinAtraso)}`, color: verde }]);
@@ -201,7 +215,7 @@ class ValeReportePdfService {
     const pagina = ctx.page;
     this._espacio(ctx, 40);
     if (ctx.page !== pagina) return;
-    ctx.page.drawLine({ start: { x: MARGIN, y: ctx.y - 2 }, end: { x: PAGE_WIDTH - MARGIN, y: ctx.y - 2 }, thickness: 0.75, color: rgb(0.6, 0.6, 0.6) });
+    ctx.page.drawLine({ start: { x: MARGIN, y: ctx.y - 2 }, end: { x: ctx.ancho - MARGIN, y: ctx.y - 2 }, thickness: 0.75, color: rgb(0.6, 0.6, 0.6) });
     ctx.y -= 14;
   }
 
@@ -236,7 +250,7 @@ class ValeReportePdfService {
     const anchoNombre = Math.min(TOPE_NOMBRE, Math.max(...filas.map(anchoDe)));
     // El porcentaje va en la punta de cada barra (se reserva su ancho al final de la pista) y la columna de la derecha lleva la cantidad.
     const reservaPct = ctx.font.widthOfTextAtSize('100 %', 7.5) + 5;
-    const x0 = MARGIN + anchoNombre + 8; const anchoPista = CONTENT_WIDTH - anchoNombre - ANCHO_VALOR - 16 - reservaPct;
+    const x0 = MARGIN + anchoNombre + 8; const anchoPista = ctx.anchoContenido - anchoNombre - ANCHO_VALOR - 16 - reservaPct;
     // «Otras» suma varias tiendas: no lleva barra (no es comparable con una sola) y no escala a las demás.
     const maxFila = Math.max(maximo, 1);
     filas.forEach((f) => {
@@ -264,7 +278,7 @@ class ValeReportePdfService {
       // «Otras» no lleva barra: su porcentaje arranca donde empezaría una.
       this._texto(ctx, `${pct(f.total)} %`, x0 + (f.otras ? 0 : ancho) + 4, base, { size: 7.5 });
       const cantidad = String(f.total);
-      this._texto(ctx, cantidad, PAGE_WIDTH - MARGIN - ctx.font.widthOfTextAtSize(limpiar(cantidad), 7.5), base, { size: 7.5 });
+      this._texto(ctx, cantidad, ctx.ancho - MARGIN - ctx.font.widthOfTextAtSize(limpiar(cantidad), 7.5), base, { size: 7.5 });
       ctx.y -= FILA;
     });
     ctx.y -= 8;
@@ -300,7 +314,7 @@ class ValeReportePdfService {
       let actual = '';
       for (const palabra of notaArriba.split(' ')) {
         const prueba = actual ? `${actual} ${palabra}` : palabra;
-        if (actual && ctx.font.widthOfTextAtSize(limpiar(prueba), 7.5) > CONTENT_WIDTH) { lineasNota.push(actual); actual = palabra; } else actual = prueba;
+        if (actual && ctx.font.widthOfTextAtSize(limpiar(prueba), 7.5) > ctx.anchoContenido) { lineasNota.push(actual); actual = palabra; } else actual = prueba;
       }
       if (actual) lineasNota.push(actual);
     }
@@ -323,7 +337,7 @@ class ValeReportePdfService {
       letrasX += (bold ? ctx.fontBold : ctx.font).widthOfTextAtSize(limpiar(texto), 7.5);
     });
     ctx.y -= 12;
-    const derechaT = PAGE_WIDTH - MARGIN; const derechaE = derechaT - ANCHO_COL;
+    const derechaT = ctx.ancho - MARGIN; const derechaE = derechaT - ANCHO_COL;
     const derecha = (texto, xDerecha, y, opciones) => {
       const f = opciones.bold ? ctx.fontBold : ctx.font;
       this._texto(ctx, texto, xDerecha - f.widthOfTextAtSize(limpiar(texto), opciones.size), y, opciones);
@@ -371,7 +385,7 @@ class ValeReportePdfService {
   // Pie de la última página de todo reporte: dos líneas de firma, la de quien lo imprimió (con su nombre) y la de su jefe inmediato.
   _firmas(ctx, generadoPor) {
     const y = 40;
-    const ancho = (CONTENT_WIDTH - 60) / 2;
+    const ancho = (ctx.anchoContenido - 60) / 2;
     [[MARGIN, generadoPor || ' '], [MARGIN + ancho + 60, 'Jefe Inmediato']].forEach(([x, rotulo]) => {
       ctx.page.drawLine({ start: { x, y }, end: { x: x + ancho, y }, thickness: 0.8, color: NEGRO });
       const w = ctx.fontBold.widthOfTextAtSize(limpiar(rotulo), 7);
@@ -380,8 +394,8 @@ class ValeReportePdfService {
   }
 
   _nuevaPagina(ctx) {
-    ctx.page = ctx.pdfDoc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
-    ctx.y = PAGE_HEIGHT - MARGIN;
+    ctx.page = ctx.pdfDoc.addPage([ctx.ancho, ctx.alto]);
+    ctx.y = ctx.alto - MARGIN;
   }
 
   _espacio(ctx, alto) {
@@ -412,14 +426,14 @@ class ValeReportePdfService {
       const negrita = negritaFecha && i === 0;
       const t = this._ajustar(ctx, linea, 330, 7.5, negrita);
       const fuente = negrita ? ctx.fontBold : ctx.font;
-      this._texto(ctx, t, PAGE_WIDTH - MARGIN - fuente.widthOfTextAtSize(t, 7.5), ctx.y - 9 - i * 10, negrita ? { size: 7.5, bold: true } : { size: 7.5, color: GRIS });
+      this._texto(ctx, t, ctx.ancho - MARGIN - fuente.widthOfTextAtSize(t, 7.5), ctx.y - 9 - i * 10, negrita ? { size: 7.5, bold: true } : { size: 7.5, color: GRIS });
     });
     ctx.y -= 28;
     // «Agrupar por» no aplica al reporte de rendimiento.
     const filtrosVisibles = (reporte.resumenFiltros || []).filter(t => reporte.tipo !== 'rendimiento' || !/^Agrupado por/.test(t));
     if (filtrosVisibles.length) {
       // Reportes 2: la línea de filtros va en negrita (antes, resaltada en amarillo); se mide con la fuente en negrita para que quepa.
-      const destacar = String(reporte.tipo).startsWith('actividad-');
+      const destacar = String(reporte.tipo).startsWith('actividad-') || ES_REPORTE_GERENCIA.has(reporte.tipo);
       // Las líneas se parten por palabras: una barra elegida y filtros largos se imprimen completos, no recortados con «…».
       const fuente = destacar ? ctx.fontBold : ctx.font;
       const partir = (partes) => {
@@ -427,7 +441,7 @@ class ValeReportePdfService {
         let actual = '';
         for (const palabra of partes.join('  ·  ').split(' ')) {
           const prueba = actual ? `${actual} ${palabra}` : palabra;
-          if (actual && fuente.widthOfTextAtSize(limpiar(prueba), 7.5) > CONTENT_WIDTH) { salida.push(actual); actual = palabra; } else actual = prueba;
+          if (actual && fuente.widthOfTextAtSize(limpiar(prueba), 7.5) > ctx.anchoContenido) { salida.push(actual); actual = palabra; } else actual = prueba;
         }
         if (actual) salida.push(actual);
         return salida;
@@ -443,15 +457,15 @@ class ValeReportePdfService {
       const nombres = evaluados.map(p => p.nombre);
       let texto = nombres.join(', ');
       let mostrados = nombres.length;
-      while (mostrados > 1 && ctx.font.widthOfTextAtSize(limpiar(`Evaluados (${nombres.length}): ${texto}`), 8.5) > CONTENT_WIDTH) {
+      while (mostrados > 1 && ctx.font.widthOfTextAtSize(limpiar(`Evaluados (${nombres.length}): ${texto}`), 8.5) > ctx.anchoContenido) {
         mostrados -= 1;
         texto = `${nombres.slice(0, mostrados).join(', ')} y ${nombres.length - mostrados} más`;
       }
       const linea = evaluados.length === 1 ? `Evaluado: ${texto}` : `Evaluados (${nombres.length}): ${texto}`;
-      this._texto(ctx, this._ajustar(ctx, linea, CONTENT_WIDTH, 7.5, true), MARGIN, ctx.y - 5, { size: 7.5, bold: true });
+      this._texto(ctx, this._ajustar(ctx, linea, ctx.anchoContenido, 7.5, true), MARGIN, ctx.y - 5, { size: 7.5, bold: true });
       ctx.y -= 14;
     }
-    ctx.page.drawLine({ start: { x: MARGIN, y: ctx.y }, end: { x: PAGE_WIDTH - MARGIN, y: ctx.y }, thickness: 0.75, color: NEGRO });
+    ctx.page.drawLine({ start: { x: MARGIN, y: ctx.y }, end: { x: ctx.ancho - MARGIN, y: ctx.y }, thickness: 0.75, color: NEGRO });
     ctx.y -= 14;
   }
 
@@ -463,17 +477,25 @@ class ValeReportePdfService {
 
   // Tabla genérica: `columnas` [{ label, ancho (proporción), derecha }], `filas` [[texto, ...]].
   // Una celda es texto o un semáforo `{ semaforo }` (el atraso).
-  _tabla(ctx, columnas, filas, { altoFila = 14, tamano = 7.5, altoCabecera = 14, resaltadas = [] } = {}) {
+  // `estilos` { [indiceDeFila]: { negrita, fondo } } resalta filas de grupo y de total; `cabeceraMultilinea` parte los rótulos largos en líneas
+  // (altura de la cabecera según la que más líneas necesite) en vez de recortarlos; sin esas opciones la tabla es la de siempre.
+  _tabla(ctx, columnas, filas, { altoFila = 14, tamano = 7.5, altoCabecera = 14, resaltadas = [], estilos = {}, cabeceraMultilinea = false } = {}) {
     const total = columnas.reduce((s, c) => s + c.ancho, 0);
-    const anchos = columnas.map(c => (c.ancho / total) * CONTENT_WIDTH);
+    const anchos = columnas.map(c => (c.ancho / total) * ctx.anchoContenido);
+    const lineasCabecera = cabeceraMultilinea ? columnas.map((c, i) => this._partirEnLineas(ctx, c.label, anchos[i] - 8, tamano, true)) : null;
+    if (lineasCabecera) altoCabecera = Math.max(...lineasCabecera.map(l => l.length)) * (tamano + 1.5) + 5;
     const cabecera = () => {
       this._espacio(ctx, altoCabecera + altoFila);
-      ctx.page.drawRectangle({ x: MARGIN, y: ctx.y - altoCabecera, width: CONTENT_WIDTH, height: altoCabecera, color: FONDO_CABECERA });
+      ctx.page.drawRectangle({ x: MARGIN, y: ctx.y - altoCabecera, width: ctx.anchoContenido, height: altoCabecera, color: FONDO_CABECERA });
       let x = MARGIN;
       columnas.forEach((c, i) => {
-        const t = this._ajustar(ctx, c.label, anchos[i] - 8, tamano, true);
-        const tx = c.derecha ? x + anchos[i] - 4 - ctx.fontBold.widthOfTextAtSize(t, tamano) : (c.centro ? x + (anchos[i] - ctx.fontBold.widthOfTextAtSize(t, tamano)) / 2 : x + 4);
-        this._texto(ctx, t, tx, ctx.y - altoCabecera + 4, { size: tamano, bold: true, color: GRIS });
+        (lineasCabecera ? lineasCabecera[i] : [c.label]).forEach((linea, k) => {
+          const t = this._ajustar(ctx, linea, anchos[i] - 8, tamano, true);
+          const tx = c.derecha ? x + anchos[i] - 4 - ctx.fontBold.widthOfTextAtSize(t, tamano) : (c.centro ? x + (anchos[i] - ctx.fontBold.widthOfTextAtSize(t, tamano)) / 2 : x + 4);
+          // Una sola línea va al pie de la cabecera (como siempre); varias, de arriba hacia abajo.
+          const y = lineasCabecera ? ctx.y - 3 - tamano - k * (tamano + 1.5) : ctx.y - altoCabecera + 4;
+          this._texto(ctx, t, tx, y, { size: tamano, bold: true, color: GRIS });
+        });
         x += anchos[i];
       });
       ctx.y -= altoCabecera;
@@ -482,20 +504,23 @@ class ValeReportePdfService {
     filas.forEach((fila, indice) => {
       if (ctx.y - altoFila < LIMITE_INFERIOR) { this._nuevaPagina(ctx); cabecera(); }
       // Fila resaltada (entregado con atraso): amarillo fluorescente al 60 % de opacidad, detrás del texto.
-      if (resaltadas.includes(indice)) ctx.page.drawRectangle({ x: MARGIN, y: ctx.y - altoFila, width: CONTENT_WIDTH, height: altoFila, color: rgb(1, 1, 0), opacity: 0.6 });
+      if (resaltadas.includes(indice)) ctx.page.drawRectangle({ x: MARGIN, y: ctx.y - altoFila, width: ctx.anchoContenido, height: altoFila, color: rgb(1, 1, 0), opacity: 0.6 });
+      const estilo = estilos[indice] || {};
+      if (estilo.fondo) ctx.page.drawRectangle({ x: MARGIN, y: ctx.y - altoFila, width: ctx.anchoContenido, height: altoFila, color: estilo.fondo });
       let x = MARGIN;
       fila.forEach((celda, i) => {
         if (celda && celda.semaforo) {
           this._dibujarSemaforo(ctx, celda.semaforo, x + 2, anchos[i] - 4, tamano, altoFila);
         } else {
-          const t = this._ajustar(ctx, celda, anchos[i] - 8, tamano);
+          const fuente = estilo.negrita ? ctx.fontBold : ctx.font;
+          const t = this._ajustar(ctx, celda, anchos[i] - 8, tamano, !!estilo.negrita);
           const c = columnas[i];
-          const tx = c.derecha ? x + anchos[i] - 4 - ctx.font.widthOfTextAtSize(t, tamano) : (c.centro ? x + (anchos[i] - ctx.font.widthOfTextAtSize(t, tamano)) / 2 : x + 4);
-          this._texto(ctx, t, tx, ctx.y - altoFila / 2 - tamano * 0.35, { size: tamano });
+          const tx = c.derecha ? x + anchos[i] - 4 - fuente.widthOfTextAtSize(t, tamano) : (c.centro ? x + (anchos[i] - fuente.widthOfTextAtSize(t, tamano)) / 2 : x + 4);
+          this._texto(ctx, t, tx, ctx.y - altoFila / 2 - tamano * 0.35, { size: tamano, bold: !!estilo.negrita });
         }
         x += anchos[i];
       });
-      ctx.page.drawLine({ start: { x: MARGIN, y: ctx.y - altoFila }, end: { x: PAGE_WIDTH - MARGIN, y: ctx.y - altoFila }, thickness: 0.5, color: LINEA });
+      ctx.page.drawLine({ start: { x: MARGIN, y: ctx.y - altoFila }, end: { x: ctx.ancho - MARGIN, y: ctx.y - altoFila }, thickness: 0.5, color: LINEA });
       ctx.y -= altoFila;
     });
     ctx.y -= 12;
@@ -578,12 +603,12 @@ class ValeReportePdfService {
       const resumen = `${grupo.total} vale${grupo.total === 1 ? '' : 's'}`;
       // El nombre del grupo se imprime completo: si no cabe en la columna de 200 pt (varios diseñadores o talleres), se parte en líneas y el conteo pasa al borde derecho.
       const cabe = ctx.fontBold.widthOfTextAtSize(limpiar(grupo.nombre), 9) <= 200;
-      const lineasNombre = cabe ? [grupo.nombre] : this._partirEnLineas(ctx, grupo.nombre, CONTENT_WIDTH - 110, 9, true);
+      const lineasNombre = cabe ? [grupo.nombre] : this._partirEnLineas(ctx, grupo.nombre, ctx.anchoContenido - 110, 9, true);
       const alto = 18 + (lineasNombre.length - 1) * 11;
       this._espacio(ctx, 62 + alto);
-      ctx.page.drawRectangle({ x: MARGIN, y: ctx.y - alto, width: CONTENT_WIDTH, height: alto, color: FONDO_CABECERA });
+      ctx.page.drawRectangle({ x: MARGIN, y: ctx.y - alto, width: ctx.anchoContenido, height: alto, color: FONDO_CABECERA });
       lineasNombre.forEach((linea, i) => this._texto(ctx, linea, MARGIN + 6, ctx.y - 13 - i * 11, { size: 9, bold: true }));
-      const xResumen = cabe ? MARGIN + 214 : PAGE_WIDTH - MARGIN - 6 - ctx.font.widthOfTextAtSize(limpiar(resumen), 7.5);
+      const xResumen = cabe ? MARGIN + 214 : ctx.ancho - MARGIN - 6 - ctx.font.widthOfTextAtSize(limpiar(resumen), 7.5);
       this._texto(ctx, resumen, xResumen, ctx.y - 13, { size: 7.5, color: GRIS });
       ctx.y -= alto + 4;
       const filas = grupo.vales.map(v => [
@@ -643,7 +668,7 @@ class ValeReportePdfService {
     ctx.y -= 18;
     const anchoNombre = 140;
     const x0 = MARGIN + anchoNombre + 6;
-    const anchoMax = CONTENT_WIDTH - anchoNombre - 6 - 62;
+    const anchoMax = ctx.anchoContenido - anchoNombre - 6 - 62;
     const maximo = Math.max(1, ...grafica.filas.map(f => Math.max(f.a, f.b)));
     for (const f of grafica.filas) {
       this._espacio(ctx, 24);
@@ -659,7 +684,7 @@ class ValeReportePdfService {
       const pct = n == null ? '-' : `${n} %`;
       const tono = grafica.clave === 'disenadores' ? tonoPct(n) : null;
       const fuente = tono ? ctx.fontBold : ctx.font;
-      this._texto(ctx, pct, PAGE_WIDTH - MARGIN - fuente.widthOfTextAtSize(pct, 8), ctx.y - 14, { size: 8, bold: !!tono, color: tono ? COLOR_SEMAFORO[tono] : GRIS_TEXTO });
+      this._texto(ctx, pct, ctx.ancho - MARGIN - fuente.widthOfTextAtSize(pct, 8), ctx.y - 14, { size: 8, bold: !!tono, color: tono ? COLOR_SEMAFORO[tono] : GRIS_TEXTO });
       ctx.y -= 24;
     }
     ctx.y -= 6;
@@ -709,7 +734,7 @@ class ValeReportePdfService {
     let x = MARGIN; let y = ctx.y - 9;
     items.forEach(([etiqueta, valor, color], k) => {
       const texto = `${etiqueta} ${valor}`;
-      if (k && x + ancho(sep) + ancho(texto) > MARGIN + CONTENT_WIDTH) { x = MARGIN; y -= 12; ctx.y -= 12; }
+      if (k && x + ancho(sep) + ancho(texto) > MARGIN + ctx.anchoContenido) { x = MARGIN; y -= 12; ctx.y -= 12; }
       else if (k) { this._texto(ctx, sep, x, y, { size, bold: true, color: GRIS }); x += ancho(sep); }
       this._texto(ctx, texto, x, y, { size, bold: true, color });
       x += ancho(texto);
@@ -758,9 +783,12 @@ class ValeReportePdfService {
     const paginas = pdfDoc.getPages();
     paginas.forEach((p, i) => {
       const texto = `Vales de Arte  ·  Página ${i + 1} de ${paginas.length}`;
-      p.drawText(limpiar(texto), { x: PAGE_WIDTH - MARGIN - font.widthOfTextAtSize(limpiar(texto), 7.5), y: 18, size: 7.5, font, color: GRIS });
+      p.drawText(limpiar(texto), { x: p.getWidth() - MARGIN - font.widthOfTextAtSize(limpiar(texto), 7.5), y: 18, size: 7.5, font, color: GRIS });
     });
   }
 }
 
-module.exports = new ValeReportePdfService();
+const servicio = new ValeReportePdfService();
+// El dibujo de los reportes 5 y 6 vive en otro archivo y mide texto con la misma limpieza que el resto del PDF.
+servicio.limpiar = limpiar;
+module.exports = servicio;
