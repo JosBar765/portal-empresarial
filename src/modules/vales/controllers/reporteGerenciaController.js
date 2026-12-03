@@ -4,6 +4,21 @@ const { responderErrorReporte } = require('../utils/reporteErrores');
 
 // Solo el período: los filtros de taller, tienda y persona se aplican en el navegador.
 const ventana = ({ ventana, fecha, desde, hasta }) => ({ ventana, fecha, desde, hasta });
+// El PDF sí lleva la selección de la pantalla: el servicio la valida y la acota al alcance del usuario.
+const ventanaConSeleccion = ({ tallerIds, disenadorIds, tiendaIds, asesorIds, incluirSinVales, ...periodo }) => ({ ...ventana(periodo), tallerIds, disenadorIds, tiendaIds, asesorIds, incluirSinVales });
+
+// Descarga el PDF que arma `generar`; `nombre` es la raíz del archivo.
+async function responderPdf(req, res, { reporte, nombre }, generar) {
+  try {
+    const { reporte: generado, pdf } = await generar(req.user, ventanaConSeleccion(req.query));
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="reporte-${nombre}-${generado.periodo.desde || 'historial'}.pdf"`);
+    res.setHeader('Content-Length', pdf.length);
+    return res.end(pdf);
+  } catch (error) {
+    return responderErrorReporte(req, res, error, { reporte, etapa: 'pdf' });
+  }
+}
 
 async function responder(req, res, contexto, accion) {
   try {
@@ -17,6 +32,14 @@ class ReporteGerenciaController {
   cumplimientoTalleres(req, res) {
     return responder(req, res, { reporte: 'cumplimiento-talleres', etapa: 'generar' },
       () => reporteGerenciaService.obtenerReporteTalleres(req.user, ventana(req.query)));
+  }
+
+  cumplimientoTalleresPdf(req, res) {
+    return responderPdf(req, res, { reporte: 'cumplimiento-talleres', nombre: 'cumplimiento-talleres' }, (u, f) => reporteGerenciaService.generarPdfTalleres(u, f));
+  }
+
+  vendedoresTiendasPdf(req, res) {
+    return responderPdf(req, res, { reporte: 'vendedores-tiendas', nombre: 'vendedores-tiendas' }, (u, f) => reporteGerenciaService.generarPdfVendedores(u, f));
   }
 
   opcionesCumplimientoTalleres(req, res) {

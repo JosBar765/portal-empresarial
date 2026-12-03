@@ -44,7 +44,7 @@ El SQL de las consultas, la migración, los endpoints y la pantalla en el navega
 
 ## Límites conocidos y aplazados
 
-- PDF y Excel de los reportes 5 y 6: aplazados («Descargar PDF» queda deshabilitado).
+- Excel de los reportes 5 y 6: aplazado. El PDF se hizo después (ver el apartado «PDF de los reportes 5 y 6»).
 - Fecha de entrega, tienda, asesor y urgente son los actuales, y un vale eliminado desaparece también de un período cerrado, aunque la pantalla diga que sus cifras no cambian.
 - Cambiar la meta recolorea también los períodos cerrados.
 
@@ -82,3 +82,10 @@ A pedido del dueño, el reporte 5 suma la tarjeta «% Efectividad» (entregados 
 - Reporte 6: la gráfica pasa a llamarse «Recepción a tiempo» y una nota aclara que su % no es comparable con el cumplimiento del reporte 5, que sigue midiendo solo lo entregado.
 
 - Migración `permisos_reportes_gerencia`: el rol Gerente recibe los permisos de los reportes 5 y 6 (sin configurar metas) y los cuatro reportes anteriores quedan como históricos, solo para el Administrador (se quitan de `rol_permisos` a los demás roles; no se borra nada).
+
+## PDF de los reportes 5 y 6
+
+- «Descargar PDF» funciona en ambos: carta apaisada, encabezado y pie del machote (sin el texto «Confidencial» de la pizarra de gerencia), tarjetas, diagnóstico ejecutivo, gráficas y tabla con total general. Rutas `cumplimiento-talleres/pdf` y `vendedores-tiendas/pdf`, mismo permiso y alcance que cada reporte; los filtros elegidos en pantalla viajan por la consulta.
+- Las reglas no se duplican: el PDF usa los mismos módulos de agregación que la pantalla. El de pantalla y el PDF comparten textos (`textosGerencia.js`, sección `pdf`).
+- Los PDF de los reportes 1 al 4 no cambiaron (probado comparando su contenido antes y después).
+- Verificado con la cuenta de gerencia: el botón descarga (200) y envía los filtros locales; las cifras del PDF coinciden con la pantalla en noviembre. No probado en celular ni en un lector de PDF distinto del render de prueba.

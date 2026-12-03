@@ -2,7 +2,7 @@
 import { state } from '../../state.js';
 import { crearFiltroTiendas } from '/js/menuCascada.js';
 import { resolverTiendaIds } from '../../utils/filtroTiendas.js';
-import { obtenerReporteActividad } from '../../api/valesApi.js';
+import { obtenerReporteActividad, descargarReporteActividadPdf } from '../../api/valesApi.js';
 import { aplicarPeriodoAQuery } from '../../components/barraPeriodoReportes.js';
 import { crearSelectorMultiple } from '../../components/selectorMultiple.js';
 import { normalizarValorTiendas } from './valorTiendas.js';
@@ -21,6 +21,17 @@ let tiendasDelFiltro = [];
 function construirQuery(periodo) {
   const qs = new URLSearchParams();
   aplicarPeriodoAQuery(qs, periodo);
+  return qs;
+}
+
+// El PDF sale de lo generado (su período) y lleva la selección de ahora: el servidor aplica los mismos filtros que esta pantalla.
+function consultaPdf(periodo, consultaGenerada) {
+  const qs = consultaGenerada ? new URLSearchParams(consultaGenerada) : construirQuery(periodo);
+  const r = state.reporte2;
+  const tiendaIds = resolverTiendaIds(r.vendTiendaId, tiendasDelFiltro);
+  if (tiendaIds.length) qs.set('tiendaIds', tiendaIds.join(','));
+  if (r.vendAsesorIds.length) qs.set('asesorIds', r.vendAsesorIds.join(','));
+  if (r.vendSinVales) qs.set('incluirSinVales', 'true');
   return qs;
 }
 
@@ -91,6 +102,7 @@ export const reporteVendedoresTiendas = {
   montarFiltros,
   consulta: (periodo) => construirQuery(periodo).toString(),
   generar: (periodo) => obtenerReporteActividad(RUTA, construirQuery(periodo)),
+  pdf: (periodo, consultaGenerada = null) => descargarReporteActividadPdf(RUTA, consultaPdf(periodo, consultaGenerada)),
   render,
   esqueleto: () => htmlEsqueletoGerencia(5)
 };

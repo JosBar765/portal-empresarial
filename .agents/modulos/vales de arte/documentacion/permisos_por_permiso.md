@@ -27,7 +27,7 @@ Permisos de los reportes de gerencia (migración `reportes_gerencia`, concedidos
 - `vales.reporte_vendedores_tiendas`: reporte 6, `/api/vales/reportes/vendedores-tiendas` y su `/opciones`. Quien tiene `vales.supervisar` ve las tiendas que cubre; los demás, todas.
 - `vales.configurar_reportes`: `PUT /api/vales/reportes/configuracion` (meta de cumplimiento) y el botón «Configuración». El `GET` de esa ruta lo permite cualquiera de los tres. El botón solo sale con el reporte 5 o 6 elegido, así que para usarlo en pantalla hace falta también el permiso de uno de ellos.
 
-En ambos reportes el alcance sale del permiso, no del rol; el servidor solo envía lo que está dentro del alcance (los filtros se aplican en el navegador) y la falta de permiso responde 403. No tienen PDF.
+En ambos reportes el alcance sale del permiso, no del rol; el servidor solo envía lo que está dentro del alcance (los filtros se aplican en el navegador) y la falta de permiso responde 403. El PDF de cada uno (`GET /api/vales/reportes/cumplimiento-talleres/pdf` y `/vendedores-tiendas/pdf`) usa el mismo permiso y el mismo alcance; los filtros del navegador viajan por la consulta (`tallerIds`, `disenadorIds`, `tiendaIds`, `asesorIds`, `incluirSinVales`) y el servidor los acota a lo permitido. No tienen Excel.
 
 Retirados sin sustituto (nadie los consultaba): `vales.editar` y `vales.responder_modificacion_basica`.
 

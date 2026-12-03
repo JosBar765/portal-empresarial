@@ -7,6 +7,8 @@ const tallerRepository = require('../repositories/tallerRepository');
 const valeCatalogoService = require('./valeCatalogoService');
 const valeReporteEquiposService = require('./valeReporteEquiposService');
 const valeReporteGruposService = require('./valeReporteGruposService');
+const valeReportePdfService = require('./valeReportePdfService');
+const { cargarModulos, seleccionDeTalleres, seleccionDeVendedores } = require('./reporteGerenciaPdfService');
 const { periodo } = require('./valeReportePeriodo');
 const { reconstruirVale } = require('./reporteGerenciaHistorial');
 const {
@@ -21,6 +23,12 @@ const PERMISO_CONFIGURAR = 'vales.configurar_reportes';
 const agrupar = (filas) => filas.reduce((mapa, f) => mapa.set(f.vale_id, [...(mapa.get(f.vale_id) || []), f]), new Map());
 const fechaCorta = (iso) => iso.split('-').reverse().join('/');
 const fechaONulo = (momento) => (momento ? fechaDe(momento) : null);
+// Fecha y hora de Guatemala (UTC-6) para el «Generado:» del PDF, igual que los reportes de actividad.
+function ahoraGuatemala() {
+  const [fecha, hora] = new Date(Date.now() - 6 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 16).split(' ');
+  const [anio, mes, dia] = fecha.split('-');
+  return `${dia}/${mes}/${anio} ${hora}`;
+}
 
 class ReporteGerenciaService {
   // Quien gestiona un taller ve solo los suyos; cualquier otro con el permiso del reporte, todo.
@@ -136,6 +144,23 @@ class ReporteGerenciaService {
       personas: await this._personas([...new Set([...opciones.asesores.map(a => a.id), ...vales.map(v => v.asesorId)])]),
       vales
     };
+  }
+
+  // PDF del reporte 5: los datos salen con el alcance del usuario y la selección de la pantalla (taller, diseñador, personal sin vales) se aplica
+  // con el mismo filtrado puro que usa el navegador, así las cifras impresas son las que se ven.
+  async generarPdfTalleres(usuario, filtros = {}) {
+    const datos = await this.obtenerReporteTalleres(usuario, filtros);
+    const { filtrarTalleres } = await cargarModulos();
+    const reporte = { ...filtrarTalleres(datos, seleccionDeTalleres(filtros)), tipo: 'cumplimiento-talleres' };
+    return { reporte, pdf: await valeReportePdfService.generar(reporte, { generadoPor: usuario.nombre, ahora: ahoraGuatemala() }) };
+  }
+
+  // PDF del reporte 6, con la misma lógica.
+  async generarPdfVendedores(usuario, filtros = {}) {
+    const datos = await this.obtenerReporteVendedores(usuario, filtros);
+    const { filtrarVendedores } = await cargarModulos();
+    const reporte = { ...filtrarVendedores(datos, seleccionDeVendedores(filtros)), tipo: 'vendedores-tiendas' };
+    return { reporte, pdf: await valeReportePdfService.generar(reporte, { generadoPor: usuario.nombre, ahora: ahoraGuatemala() }) };
   }
 
   _periodo(rango, corte, cerrado) {

@@ -135,8 +135,10 @@ router.get('/reportes/actividad-asesor', verReporteActividadAsesor, limitarRepor
 router.get('/reportes/actividad-asesor/pdf', verReporteActividadAsesor, limitarReportes, (req, res) => valeController.reporteActividadEquipoPdf(req, res, 'asesor'));
 router.get('/reportes/cumplimiento-talleres/opciones', verReporteCumplimientoTalleres, limitarOpciones, (req, res) => reporteGerenciaController.opcionesCumplimientoTalleres(req, res));
 router.get('/reportes/cumplimiento-talleres', verReporteCumplimientoTalleres, limitarReportes, (req, res) => reporteGerenciaController.cumplimientoTalleres(req, res));
+router.get('/reportes/cumplimiento-talleres/pdf', verReporteCumplimientoTalleres, limitarReportes, (req, res) => reporteGerenciaController.cumplimientoTalleresPdf(req, res));
 router.get('/reportes/vendedores-tiendas/opciones', verReporteVendedoresTiendas, limitarOpciones, (req, res) => reporteGerenciaController.opcionesVendedoresTiendas(req, res));
 router.get('/reportes/vendedores-tiendas', verReporteVendedoresTiendas, limitarReportes, (req, res) => reporteGerenciaController.vendedoresTiendas(req, res));
+router.get('/reportes/vendedores-tiendas/pdf', verReporteVendedoresTiendas, limitarReportes, (req, res) => reporteGerenciaController.vendedoresTiendasPdf(req, res));
 router.get('/reportes/configuracion', verConfiguracionReportes, limitarOpciones, (req, res) => reporteGerenciaController.configuracion(req, res));
 router.put('/reportes/configuracion', configurarReportes, limitarReportes, (req, res) => reporteGerenciaController.guardarConfiguracion(req, res));
 router.post('/', crearVale, camposAdjuntos, (req, res) => valeController.crear(req, res));
