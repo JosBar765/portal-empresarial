@@ -65,4 +65,12 @@ function exigirPermisoReporte(codigo, reporte, base) {
   };
 }
 
-module.exports = { nuevaReferencia, resumenFiltros, codigoDe, lineaLog, responderErrorReporte, exigirPermisoReporte };
+// Igual, para lo que basta con uno de varios permisos.
+function exigirAlgunPermisoReporte(codigos, reporte) {
+  return (req, res, next) => {
+    if (codigos.some(c => (req.user?.permissions || []).includes(c))) return next();
+    return responderErrorReporte(req, res, new ErrorDeNegocio('No tienes permiso para consultar este reporte.', 403), { reporte, etapa: 'permiso' });
+  };
+}
+
+module.exports = { nuevaReferencia, resumenFiltros, codigoDe, lineaLog, responderErrorReporte, exigirPermisoReporte, exigirAlgunPermisoReporte };
