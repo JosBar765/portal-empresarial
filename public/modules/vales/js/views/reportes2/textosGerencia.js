@@ -20,7 +20,11 @@ export const TEXTOS_GERENCIA = {
   limpiarFiltros: 'Limpiar filtros',
   semana: (diaMes) => `Sem ${diaMes}`,
   tipCumplimiento: (pct, aTiempo, entregados) => `${pct} (${aTiempo} a tiempo de ${plural(entregados, 'entregado', 'entregados')})`,
-  notasTitulo: 'Cómo funciona este reporte'
+  notasTitulo: 'Cómo funciona este reporte',
+  // PDF de los reportes 5 y 6.
+  pdf: {
+    diagnostico: 'Diagnóstico ejecutivo'
+  }
 };
 
 // Configuración común (meta de los reportes 5 y 6).
@@ -103,6 +107,19 @@ export const TEXTOS_CUMPLIMIENTO = {
   textoTasa: (rotulo, pct, n, total) => `${rotulo}: ${pct} (${n} de ${total})`,
   tipTasa: (pct) => `Tasa: ${pct}`,
   notaIngreso: 'El rechazo al ingreso ocurre antes de asignar diseñador: esta vista se muestra por taller.',
+  // Diagnóstico ejecutivo del PDF: tres viñetas armadas con las cifras de los totales (los porcentajes ya vienen con su formato de pantalla).
+  pdf: {
+    sinAsignados: 'Sin vales asignados en el período: no hay efectividad ni cumplimiento que medir.',
+    efectividad: (pct, entregados, asignados, meta) => `Efectividad de entrega de ${pct} (${entregados} de ${plural(asignados, 'asignado', 'asignados')}) frente a la meta de ${meta}%`,
+    cumplimiento: (pct, meta) => `cumplimiento de ${pct} frente a la meta de ${meta}%`,
+    sinEntregados: 'aún no hay vales entregados para medir el cumplimiento',
+    sinPendientesNiAtrasos: 'No hay pendientes ni entregas con atraso.',
+    pendientes: (n, atrasados) => (n ? `Hay ${plural(n, 'pendiente', 'pendientes')} (${plural(atrasados, 'atrasado', 'atrasados')})` : 'No hay pendientes'),
+    entregasConAtraso: (n) => (n ? plural(n, 'entrega con atraso', 'entregas con atraso') : 'ninguna entrega con atraso'),
+    atrasoPromedio: (dias) => `atraso promedio de ${dias}`,
+    rechazadas: (n, total, pct) => `Propuestas rechazadas: ${n} de ${total} (${pct}).`,
+    sinPropuestas: 'Sin propuestas entregadas en el período.'
+  },
   notaIngresoSemana: (talleres) => `El rechazo al ingreso ocurre antes de asignar diseñador: son las cifras semanales de todo el taller (${talleres}).`,
 
   tablaTitulo: 'Talleres de diseño y diseñadores',
@@ -175,6 +192,17 @@ export const TEXTOS_VENDEDORES = {
   recepcion: { aTiempo: 'A tiempo', atrasados: 'Con atraso', noRecibidos: 'Sin recibir en plazo' },
   vales: (n) => plural(n, 'vale', 'vales'),
 
+  // Diagnóstico ejecutivo del PDF: tres viñetas armadas con las cifras de los totales.
+  pdf: {
+    sinCreados: 'Sin vales creados en el período: no hay urgentes ni modificaciones.',
+    creados: (n) => `Se ${n === 1 ? 'creó' : 'crearon'} ${plural(n, 'vale', 'vales')}`,
+    medidos: (aTiempo, pct, atrasados) => `: ${aTiempo} sin atraso (${pct} de los medidos) y ${atrasados} con atraso.`,
+    sinMedidos: '; aún no hay vales medidos (los recibidos más los vencidos sin recibir).',
+    sinRecibirNinguno: 'Ningún vale queda sin recibir dentro de plazo.',
+    sinRecibir: (n) => `${plural(n, 'vale', 'vales')} ${n === 1 ? 'sigue' : 'siguen'} sin recibir dentro de plazo.`,
+    urgentesModificaciones: (urgentes, pctUrgentes, modificaciones, pctModificaciones) =>
+      `Urgentes: ${urgentes} (${pctUrgentes} de los creados); modificaciones: ${modificaciones} (${pctModificaciones}).`
+  },
   tablaTitulo: 'Tiendas y asesores',
   tablaSub: 'Presiona una tienda para plegar o desplegar sus asesores',
   buscar: 'Buscar tienda o asesor…',

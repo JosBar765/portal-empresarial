@@ -7,7 +7,7 @@ const { ErrorDeNegocio, esErrorInterno, responderError } = require('../../../cor
 const FILTROS_LOGUEABLES = [
   'ventana', 'fecha', 'desde', 'hasta', 'tiendaId', 'tiendaIds', 'tallerId', 'tallerIds',
   'disenadorIds', 'asesorIds', 'asesorDesglose', 'disenadorDesglose', 'disenadorModo', 'tallerDesglose', 'tallerModo', 'tiendaDesglose', 'soloUrgentes', 'desglose',
-  'desgloseEstado', 'desgloseUrgentes'
+  'desgloseEstado', 'desgloseUrgentes', 'incluirSinVales'
 ];
 
 // El cliente muestra la referencia y el administrador la busca en el log.

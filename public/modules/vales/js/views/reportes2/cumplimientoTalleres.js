@@ -2,7 +2,7 @@
 import { state } from '../../state.js';
 import { crearFiltroTalleres } from '/js/menuCascada.js';
 import { resolverTallerIds } from '../../utils/filtroTiendas.js';
-import { obtenerReporteActividad } from '../../api/valesApi.js';
+import { obtenerReporteActividad, descargarReporteActividadPdf } from '../../api/valesApi.js';
 import { aplicarPeriodoAQuery } from '../../components/barraPeriodoReportes.js';
 import { crearSelectorMultiple } from '../../components/selectorMultiple.js';
 import { normalizarValorTalleres } from './valorTalleres.js';
@@ -22,6 +22,17 @@ let vistaRechazos = 'ingreso';
 function construirQuery(periodo) {
   const qs = new URLSearchParams();
   aplicarPeriodoAQuery(qs, periodo);
+  return qs;
+}
+
+// El PDF sale de lo generado (su período) y lleva la selección de ahora: el servidor aplica los mismos filtros que esta pantalla.
+function consultaPdf(periodo, consultaGenerada) {
+  const qs = consultaGenerada ? new URLSearchParams(consultaGenerada) : construirQuery(periodo);
+  const r = state.reporte2;
+  const tallerIds = resolverTallerIds(r.cumplTallerId, talleresDelFiltro);
+  if (tallerIds.length) qs.set('tallerIds', tallerIds.join(','));
+  if (r.cumplDisenadorIds.length) qs.set('disenadorIds', r.cumplDisenadorIds.join(','));
+  if (r.cumplSinVales) qs.set('incluirSinVales', 'true');
   return qs;
 }
 
@@ -108,6 +119,7 @@ export const reporteCumplimientoTalleres = {
   montarFiltros,
   consulta: (periodo) => construirQuery(periodo).toString(),
   generar: (periodo) => obtenerReporteActividad(RUTA, construirQuery(periodo)),
+  pdf: (periodo, consultaGenerada = null) => descargarReporteActividadPdf(RUTA, consultaPdf(periodo, consultaGenerada)),
   render,
   esqueleto: htmlEsqueletoGerencia
 };
