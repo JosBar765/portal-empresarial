@@ -34,6 +34,8 @@ async function levantar() {
 }
 
 async function verificar() {
+  // La base es desechable: se parte sin los verificadores que siembran las migraciones.
+  await db.query('DELETE FROM incidencia_verificadores', [], 'cfg:sin_verificadores');
   const ajustesAntes = await db.query("SELECT clave, valor FROM parametros_sistema WHERE clave LIKE 'incidencias.%'", [], 'cfg:ajustes_antes');
   const reglasAntes = await db.query('SELECT impacto, prioridad_id FROM incidencia_reglas_prioridad', [], 'cfg:reglas_antes');
   const paisesAntes = await db.query('SELECT pais_id, habilitado, aviso FROM incidencia_paises', [], 'cfg:paises_antes');
