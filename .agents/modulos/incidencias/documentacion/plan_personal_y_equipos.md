@@ -96,9 +96,9 @@ Pantalla **Configuración › Equipos** (permiso `incidencias.configurar`): list
 ### 5.4 Verificadores
 Hoy 17 tiendas no tienen verificador. Propuesta: los supervisores de cada equipo de asesores quedan como **verificadores de las tiendas de ese equipo** (Trofex → Pablo Orellana; Comercialización → Carlos Cornejo; Sala de Ventas → Milvia Esquivel; Premia → Benjamin Per) y los de otros países como verificadores de su **país**. Sin esto, quien tiene «asignar» no puede pasar incidencias en tiendas ajenas ni cerrar.
 
-## 6. Migraciones (aditivas, idempotentes; números tentativos 66 y 67)
-- **66_incidencias_equipos.sql** — esquema: las 3 tablas de equipos, rol «Técnico» y sus permisos, permisos que falten a los roles del §5.2, especialidades y categorías nuevas.
-- **67_incidencias_personal_inicial.sql** — datos: los 13 usuarios, sus filas de `supervisores`, técnicos con especialidades, equipos con miembros y supervisores, verificadores. Las personas existentes se buscan por **correo** (no por nombre ni id) y, si una no aparece, se omite sin error.
+## 6. Migraciones (aditivas, idempotentes; números 67 y 68, tras integrar dev)
+- **67_incidencias_equipos.sql** — esquema: las 3 tablas de equipos, rol «Técnico» y sus permisos, permisos que falten a los roles del §5.2, especialidades y categorías nuevas.
+- **68_incidencias_personal_inicial.sql** — datos: los 13 usuarios, sus filas de `supervisores`, técnicos con especialidades, equipos con miembros y supervisores, verificadores. Las personas existentes se buscan por **correo** (no por nombre ni id) y, si una no aparece, se omite sin error.
 - **Contraseñas:** la migración **no** lleva contraseñas. Los 13 usuarios nacen con una clave inutilizable; el administrador asigna la clave real desde Administración › Usuarios › Editar (hoy no existe restablecimiento automático). Nadie puede entrar antes de eso.
 - Reversa documentada en el encabezado de cada script. Los scripts viejos no se tocan.
 
@@ -134,8 +134,8 @@ Hoy 17 tiendas no tienen verificador. Propuesta: los supervisores de cada equipo
 
 ## 10. Fases
 1. Mockup en Figma de Configuración › Equipos y de «Pasar a…» para quien solo reporta (aprobación; sin código antes).
-2. Migración 66 (esquema, rol y permisos) y servidor: equipos, destinos limitados, respaldo sin equipo, rutas y auditoría.
-3. Migración 67 (datos) con la lista de revisión previa.
+2. Migración 67 (esquema, rol y permisos) y servidor: equipos, destinos limitados, respaldo sin equipo, rutas y auditoría.
+3. Migración 68 (datos) con la lista de revisión previa.
 4. Pantalla Equipos.
 5. Pruebas (flujo, configuración, caja negra, migraciones en MySQL y MariaDB) y recorrido escritorio y celular.
 6. Documentación, commits por tema, PR a `dev` y luego a `staging`.
