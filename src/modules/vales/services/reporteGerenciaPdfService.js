@@ -172,7 +172,7 @@ function graficaConMeta(p, svc, ctx, { titulo, sub, items, meta, rotuloMeta }) {
 // Una fila por grupo con una barra por serie, todas en la misma escala; `series`: [{ clave, color, rotulo }].
 // `columna` (opcional) imprime a la derecha un texto por grupo.
 function graficaDeSeries(p, svc, ctx, { titulo, sub, grupos, series, columna = null, aviso = null }) {
-  const BARRA = 5.5; const HUECO = 1; const ALTO = series.length * (BARRA + HUECO) + 6;
+  const BARRA = 6.5; const HUECO = 1.5; const ALTO = series.length * (BARRA + HUECO) + 6;
   p.bloque(30 + 24 + (aviso ? 12 : 0) + Math.min(grupos.length, 2) * ALTO);
   p.encabezadoGrafica(titulo, sub, series.map(s => ({ color: s.color, rotulo: s.rotulo })));
   if (aviso) { p.texto(aviso.texto, MARGEN, ctx.y, { size: 8, bold: true, color: aviso.color }); ctx.y -= 12; }
@@ -187,8 +187,10 @@ function graficaDeSeries(p, svc, ctx, { titulo, sub, grupos, series, columna = n
     series.forEach((s, k) => {
       const yBarra = ctx.y - 3 - (k + 1) * BARRA - k * HUECO;
       const valor = g[s.clave];
-      if (valor > 0) p.rect(x0, yBarra, Math.max(valor / maximo * pista, 1.5), BARRA, s.color);
-      p.texto(String(valor), x0 + (valor > 0 ? Math.max(valor / maximo * pista, 1.5) : 0) + 3, yBarra - 0.4, { size: 6.5, bold: true });
+      // Un valor en cero deja una marca gris para que su cifra no flote sin barra; la cifra se centra en la altura de la barra.
+      const w = valor > 0 ? Math.max(valor / maximo * pista, 1.5) : 1.2;
+      p.rect(x0, yBarra, w, BARRA, valor > 0 ? s.color : PISTA);
+      p.texto(String(valor), x0 + w + 3, yBarra + (BARRA - 4.7) / 2, { size: 6.5, bold: true });
     });
     if (columna) p.aDerecha(columna(g), p.derecha, ctx.y - ALTO / 2 - 1.5, { size: 7.5, color: GRIS });
     ctx.y -= ALTO;
