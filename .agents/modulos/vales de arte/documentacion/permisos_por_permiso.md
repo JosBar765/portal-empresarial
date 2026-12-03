@@ -21,6 +21,14 @@ Permiso posterior: `vales.reporte_actividad_tienda` (rutas `/api/vales/reportes/
 
 Permisos posteriores: `vales.reporte_actividad_taller`, `vales.reporte_actividad_disenador` y `vales.reporte_actividad_asesor` (rutas `/api/vales/reportes/actividad-taller`, `/actividad-disenador` y `/actividad-asesor`, cada una con su `/pdf`). Solo vales autorizados, agrupados por taller, diseñador o asesor; «entregado» es, en talleres y diseñadores, que el Encargado ya aprobó la parte del taller (en revisión no cuenta) y, en asesores, que el vale ya llegó al asesor. El alcance sale de los permisos, no del rol: `vales.gestionar_taller` ve solo sus talleres y los diseñadores de ellos; `vales.supervisar` ve solo sus asesores (y a sí mismo) y, en talleres y diseñadores, los vales de esos asesores en los talleres de su zona (los generales y los Diseño Local de sus tiendas); quien tiene ambos ve la unión; cualquier otro con el permiso del reporte ve todo. El reporte de asesores no se ofrece a quien solo tiene `gestionar_taller` (403). Un filtro fuera del alcance responde 400.
 
+Permisos de los reportes de gerencia (migración `reportes_gerencia`, concedidos solo al Administrador; la migración `permisos_reportes_gerencia` además da los permisos del reporte 5 y del 6 al rol Gerente —sin `vales.configurar_reportes`, que sigue siendo del Administrador— y deja los cuatro reportes anteriores, `vales.reporte_actividad_tienda`, `_asesor`, `_taller` y `_disenador`, como históricos solo para el Administrador):
+
+- `vales.reporte_cumplimiento_talleres`: reporte 5, `/api/vales/reportes/cumplimiento-talleres` y su `/opciones`. Quien tiene `vales.gestionar_taller` (salvo el Administrador) ve solo sus talleres a cargo; los demás, todos.
+- `vales.reporte_vendedores_tiendas`: reporte 6, `/api/vales/reportes/vendedores-tiendas` y su `/opciones`. Quien tiene `vales.supervisar` ve las tiendas que cubre; los demás, todas.
+- `vales.configurar_reportes`: `PUT /api/vales/reportes/configuracion` (meta de cumplimiento) y el botón «Configuración». El `GET` de esa ruta lo permite cualquiera de los tres. El botón solo sale con el reporte 5 o 6 elegido, así que para usarlo en pantalla hace falta también el permiso de uno de ellos.
+
+En ambos reportes el alcance sale del permiso, no del rol; el servidor solo envía lo que está dentro del alcance (los filtros se aplican en el navegador) y la falta de permiso responde 403. El PDF de cada uno (`GET /api/vales/reportes/cumplimiento-talleres/pdf` y `/vendedores-tiendas/pdf`) usa el mismo permiso y el mismo alcance; los filtros del navegador viajan por la consulta (`tallerIds`, `disenadorIds`, `tiendaIds`, `asesorIds`, `incluirSinVales`) y el servidor los acota a lo permitido. No tienen Excel.
+
 Retirados sin sustituto (nadie los consultaba): `vales.editar` y `vales.responder_modificacion_basica`.
 
 ## Reglas

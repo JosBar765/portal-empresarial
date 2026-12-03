@@ -5,6 +5,8 @@ import { crearBarraPeriodo } from '../components/barraPeriodoReportes.js';
 import { CATALOGO, etiquetaNumerada } from './reportes2/catalogo.js';
 import { TEXTOS as T } from './reportes2/textos.js';
 import { tienePermiso } from '../permisos.js';
+import { TEXTOS_CONFIGURACION as C } from './reportes2/textosGerencia.js';
+import { abrirConfiguracion } from './reportes2/modalConfiguracion.js';
 import { obtenerOpcionesReporte } from '../api/valesApi.js';
 import { ErrorReporte } from '../api/errorReporte.js';
 import { crearUnaALaVez } from '../utils/unaALaVez.js';
@@ -14,6 +16,7 @@ import { restaurarFiltrosReportes2, guardarFiltrosReportes2, reiniciarFiltrosRep
 // Reportes: contenedor de reportes. Un combo elige el reporte, cuyos filtros propios se piden al servidor; con la ventana de tiempo
 // se llega a «Generar», el único botón que consulta el reporte (más «Ver el mes completo» y el salto a otro reporte, que generan al instante).
 // Cambiar un filtro o la ventana solo marca el resultado como viejo. Los reportes se registran en reportes2/catalogo.js.
+// Excepción, `filtroLocal` (reportes 5 y 6): su consulta lleva solo el período y sus filtros repintan al instante lo ya generado.
 // -----------------------------------------------------------------------
 // Los filtros guardados son por usuario: se restauran al abrir la pestaña (y antes de que «Ver reporte de este día» fije su ventana), cuando ya se conoce al usuario.
 
@@ -25,6 +28,7 @@ let montadoId = ''; // reporte cuyos filtros están pedidos o montados
 let opciones = null; // opciones de filtro del reporte elegido, ya recibidas
 let generando = false;
 let pdfEnCurso = false;
+let versionMeta = 0; // sube al guardar la meta: lo generado con la anterior queda viejo
 // Idempotencia: pedir lo mismo mientras ya se está haciendo devuelve esa misma operación (una sola consulta); una vez terminada, volver a pedir sí consulta de nuevo.
 const unaGeneracion = crearUnaALaVez(() => pedidoVigente);
 const unPdf = crearUnaALaVez();
@@ -41,7 +45,7 @@ const vista = () => $('#reportes2-vista');
 
 // Ventana + query del reporte: si difiere de la que se generó, el resultado quedó viejo.
 const instantaneaDe = (reporte) => JSON.stringify([state.reporte2.ventana, reporte.consulta({ ...state.reporte2.ventana })]);
-const resultadoViejo = (reporte) => !!(reporte && opciones && generado && generado.reporteId === reporte.id && generado.instantanea !== instantaneaDe(reporte));
+const resultadoViejo = (reporte) => !!(reporte && opciones && generado && generado.reporteId === reporte.id && (generado.metaCambiada || generado.instantanea !== instantaneaDe(reporte)));
 
 // Un fallo en el log del navegador con los mismos datos que la línea «[Reportes] ref=…» del servidor (sin filtros: pueden ser datos personales).
 const normalizarError = (error, etapa, reporte) => (error instanceof ErrorReporte ? error : ErrorReporte.deCliente(error, { etapa, reporte }));
@@ -62,6 +66,11 @@ function cambiarVentana(ventana) {
 function alCambiarFiltro() {
   guardarFiltrosReportes2();
   sincronizarControles();
+}
+
+function alCambiarFiltroLocal() {
+  alCambiarFiltro();
+  repintar();
 }
 
 // Un reporte puede llevar a otro (p. ej. del de tiendas al de asesores de una tienda): solo a los que la persona puede ver; conserva el período y genera.
@@ -89,8 +98,20 @@ const htmlEstado = (icono, titulo, texto, extra = '', modificador = '') => `
     <p>${escapeHtml(texto)}</p>${extra}
   </div>`;
 
+// La meta cambió: el resultado de un reporte que la usa se marca como viejo.
+function alGuardarMeta() {
+  versionMeta++;
+  if (generado && reporteElegido()?.configurable) generado.metaCambiada = true;
+  sincronizarControles();
+}
+
 function armarShell(cont) {
   if (cont.dataset.wired) return;
+  const puedeConfigurar = tienePermiso('vales.configurar_reportes');
+  // Con «Configuración», en celular el PDF usa un rótulo corto.
+  const rotuloPdf = puedeConfigurar
+    ? `<span class="rger-pdf-largo">${escapeHtml(T.descargarPdf)}</span><span class="rger-pdf-corto">PDF</span>`
+    : escapeHtml(T.descargarPdf);
   cont.innerHTML = `
     <div class="rend-encabezado">
       <div>
@@ -99,7 +120,8 @@ function armarShell(cont) {
       </div>
       <div class="rep-acciones">
         <button class="btn btn--ghost btn--sm" id="rep2-actualizar" type="button"><ion-icon name="play-outline"></ion-icon> ${escapeHtml(T.generar)}</button>
-        <button class="btn btn--ghost btn--sm" id="rep2-pdf" type="button"><ion-icon name="download-outline"></ion-icon> ${escapeHtml(T.descargarPdf)}</button>
+        <button class="btn btn--ghost btn--sm" id="rep2-pdf" type="button"><ion-icon name="download-outline"></ion-icon> ${rotuloPdf}</button>${puedeConfigurar ? `
+        <button class="btn btn--ghost btn--sm" id="rep2-config" type="button" hidden><ion-icon name="settings-outline"></ion-icon> ${escapeHtml(C.boton)}</button>` : ''}
       </div>
     </div>
     <div class="rep2-controles">
@@ -113,7 +135,7 @@ function armarShell(cont) {
       <div class="rp-barra" id="rep2-periodo"></div>
     </div>
     <div class="rep-filtros rep2-filtros" id="rep2-filtros" hidden></div>
-    <p class="rep2-obsoleto" id="rep2-obsoleto" role="status" hidden><ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon> ${escapeHtml(T.obsoleto)}</p>
+    <p class="rep2-obsoleto" id="rep2-obsoleto" role="status" hidden><ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon> <span id="rep2-obsoleto-texto">${escapeHtml(T.obsoleto)}</span></p>
     <div class="rend-cuerpo" id="rep2-cuerpo" aria-live="polite"></div>`;
   barraPeriodo = crearBarraPeriodo($('#rep2-periodo', cont), {
     prefijo: 'rp2', // ids y campos propios: Reportes ya usa los de por defecto
@@ -123,6 +145,12 @@ function armarShell(cont) {
   $('#rep2-combo', cont).addEventListener('change', (e) => { state.reporte2.reporteId = e.target.value; guardarReporte(state.reporte2.reporteId); seleccionarReporte(); });
   $('#rep2-actualizar', cont).addEventListener('click', () => generar());
   $('#rep2-pdf', cont).addEventListener('click', descargarPdf);
+  const config = $('#rep2-config', cont);
+  config?.addEventListener('click', async () => {
+    config.disabled = true; // sin dos modales por doble toque
+    await abrirConfiguracion({ disparador: config, alGuardar: alGuardarMeta });
+    config.disabled = false;
+  });
   conectarBotonSubir(cont);
   cont.dataset.wired = '1';
 }
@@ -160,6 +188,12 @@ function sincronizarControles() {
   boton.classList.toggle('btn--primary', resaltar);
   boton.classList.toggle('btn--ghost', !resaltar);
   $('#rep2-obsoleto', cont).hidden = !viejo;
+  $('#rep2-obsoleto-texto', cont).textContent = viejo && generado.metaCambiada ? C.obsoleto : T.obsoleto;
+  const config = $('#rep2-config', cont);
+  if (config) {
+    config.hidden = !reporte?.configurable;
+    config.parentElement.classList.toggle('rger-acciones', !!reporte?.configurable);
+  }
   $('#rep2-cuerpo', cont).classList.toggle('is-obsoleto', viejo);
   const pdf = $('#rep2-pdf', cont);
   pdf.disabled = !(reporte && reporte.pdf && generado && generado.reporteId === reporte.id && !viejo && !generando && !pdfEnCurso);
@@ -176,7 +210,7 @@ function mostrarVacio() {
 // Rehace los selectores del reporte elegido con las opciones ya recibidas.
 function montarFiltrosActuales() {
   const reporte = reporteElegido();
-  if (reporte && opciones) reporte.montarFiltros($('#rep2-filtros', vista()), opciones, alCambiarFiltro);
+  if (reporte && opciones) reporte.montarFiltros($('#rep2-filtros', vista()), opciones, reporte.filtroLocal ? alCambiarFiltroLocal : alCambiarFiltro);
 }
 
 function pintarErrorFiltros(zona, e) {
@@ -312,6 +346,7 @@ async function ejecutarGeneracion(reporte, instantanea) {
   const periodo = { ...state.reporte2.ventana };
   const consulta = reporte.consulta(periodo); // se guarda con el resultado para que el PDF use exactamente esta consulta
   const pedido = ++pedidoVigente;
+  const metaPedida = versionMeta;
   generando = true;
   cuerpo.setAttribute('aria-busy', 'true');
   // Al cambiar de reporte (o tras un error) se muestra su esqueleto; al regenerar el mismo, el contenido previo se atenúa.
@@ -323,10 +358,16 @@ async function ejecutarGeneracion(reporte, instantanea) {
   try {
     const datos = await reporte.generar(periodo);
     if (pedido !== pedidoVigente) return;
+    // Lo generado trae su propio catálogo: si cambió, se rehacen los selectores y se descarta lo elegido que ya no está.
+    if (reporte.filtroLocal && JSON.stringify(datos.filtros) !== JSON.stringify(opciones.filtros)) {
+      opciones = datos;
+      montarFiltrosActuales();
+      guardarFiltrosReportes2();
+    }
     pintar(reporte, destino, periodo, datos);
     cuerpo.replaceChildren(...destino.childNodes);
     cuerpo.dataset.reporte = reporte.id;
-    generado = { reporteId: reporte.id, instantanea, consulta, periodo, datos };
+    generado = { reporteId: reporte.id, instantanea, consulta, periodo, datos, metaCambiada: !!reporte.configurable && metaPedida !== versionMeta };
   } catch (error) {
     if (pedido !== pedidoVigente) return;
     generado = null;
