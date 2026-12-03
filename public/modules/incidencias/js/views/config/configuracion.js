@@ -1,5 +1,5 @@
 // public/modules/incidencias/js/views/config/configuracion.js
-// «Configuración»: ocho pestañas (países, catálogos, prioridades, técnicos, verificadores, destinos, roles y permisos, parámetros) y,
+// «Configuración»: nueve pestañas (países, catálogos, prioridades, técnicos, verificadores, destinos, equipos, roles y permisos, parámetros) y,
 // arriba, lo que conviene mirar antes de abrir el módulo a más gente (técnicos, verificadores, países encendidos).
 import { h, icono, montar } from '../../utils/dom.js';
 import { estado as pedirEstado } from '../../api/configApi.js';
@@ -11,13 +11,14 @@ import { mostrarPrioridades } from './prioridades.js';
 import { mostrarTecnicos } from './tecnicos.js';
 import { mostrarVerificadores } from './verificadores.js';
 import { mostrarDestinos } from './destinos.js';
+import { mostrarEquipos } from './equipos.js';
 import { mostrarRoles } from './roles.js';
 import { mostrarParametros } from './parametros.js';
 import { abrirHistorial } from './historial.js';
 
 const PESTANAS = [
   ['paises', 'Países', mostrarPaises], ['catalogos', 'Catálogos', mostrarCatalogos], ['prioridades', 'Prioridades', mostrarPrioridades],
-  ['tecnicos', 'Técnicos', mostrarTecnicos], ['verificadores', 'Verificadores', mostrarVerificadores], ['destinos', 'Destinos', mostrarDestinos], ['roles', 'Roles y permisos', mostrarRoles], ['parametros', 'Parámetros', mostrarParametros]
+  ['tecnicos', 'Técnicos', mostrarTecnicos], ['verificadores', 'Verificadores', mostrarVerificadores], ['destinos', 'Destinos', mostrarDestinos], ['equipos', 'Equipos', mostrarEquipos], ['roles', 'Roles y permisos', mostrarRoles], ['parametros', 'Parámetros', mostrarParametros]
 ];
 
 // Avisos de arriba: cada uno lleva a la pestaña donde se arregla.

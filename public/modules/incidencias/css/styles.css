@@ -815,3 +815,32 @@ a.sidebar-item, a.btn { text-decoration: none; }
   .inc-tabs:not(.inc-tabs--detalle):not(.inc-tabs--sub) .inc-tab--activa .inc-tab-numero { background: rgba(255,255,255,.2); color: #fff; }
 }
 @media (prefers-reduced-motion: reduce) { .inc-hoja { animation: none !important; } }
+
+/* Configuración › Equipos */
+.inc-equipos { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.inc-equipos-lateral, .inc-equipos-panel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 16px; min-width: 0; }
+.inc-equipos-lista { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 560px; overflow-y: auto; }
+.inc-equipo { display: flex; flex-direction: column; gap: 2px; width: 100%; min-height: 52px; text-align: left; background: transparent; border: 1px solid transparent; border-radius: var(--radius-md); padding: 8px 12px; cursor: pointer; font: inherit; color: inherit; }
+.inc-equipo:hover { background: var(--color-surface-muted); }
+.inc-equipo--activo { background: var(--color-primary-light); border-color: var(--color-primary); }
+.inc-equipo-cabeza { display: flex; justify-content: space-between; gap: 10px; }
+.inc-equipos-titulo, .inc-equipos-seccion { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.inc-equipos-titulo h3 { margin: 0; }
+.inc-equipos-botones { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.inc-equipos-seccion { justify-content: space-between; margin: 18px 0 10px; }
+.inc-equipos-seccion h4 { margin: 0; }
+.inc-equipos-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 8px; }
+.inc-equipos-filtros select { max-width: 100%; }
+.inc-equipos-check { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
+.inc-equipos-check input { width: 18px; height: 18px; accent-color: var(--color-primary); }
+.inc-equipos-sueltos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.inc-equipos-sueltos li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 10px 12px; }
+.inc-equipos-sueltos select { max-width: 45%; min-height: 40px; }
+@media (max-width: 860px) {
+  .inc-equipos { grid-template-columns: minmax(0, 1fr); }
+  .inc-equipos-lista { max-height: 260px; }
+  .inc-equipos-botones { margin-left: 0; }
+  .inc-equipos-sueltos li { flex-direction: column; align-items: stretch; }
+  .inc-equipos-sueltos select { max-width: none; }
+}
+.btn[hidden] { display: none !important; }

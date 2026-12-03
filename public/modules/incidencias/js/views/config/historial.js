@@ -6,7 +6,7 @@ import { abrirHoja } from '../../components/modal.js';
 import { fechaHora } from '../../utils/formato.js';
 import { mensajeDe } from './comun.js';
 
-const ENTIDADES = { pais: 'País', categorias: 'Categoría', zonas: 'Zona', 'tipos-activo': 'Tipo de activo', especialidades: 'Especialidad', 'motivos-espera': 'Motivo de espera', prioridad: 'Prioridad', reglas_prioridad: 'Reglas de prioridad', parametros: 'Parámetros', tecnico: 'Técnico', verificador: 'Verificador', rol: 'Rol' };
+const ENTIDADES = { pais: 'País', categorias: 'Categoría', zonas: 'Zona', 'tipos-activo': 'Tipo de activo', especialidades: 'Especialidad', 'motivos-espera': 'Motivo de espera', prioridad: 'Prioridad', reglas_prioridad: 'Reglas de prioridad', parametros: 'Parámetros', tecnico: 'Técnico', verificador: 'Verificador', rol: 'Rol', destino: 'Destino', equipo: 'Equipo' };
 const ACCIONES = { crear: 'creó', cambiar: 'cambió', encender: 'encendió', apagar: 'apagó', quitar: 'quitó' };
 
 export function abrirHistorial() {

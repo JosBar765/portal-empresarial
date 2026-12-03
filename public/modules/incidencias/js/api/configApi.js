@@ -39,6 +39,15 @@ export const candidatosVerificador = (q) => pedir(`${BASE}/verificadores/candida
 export const agregarVerificador = (cuerpo) => pedir(`${BASE}/verificadores`, enJson('POST', cuerpo));
 export const quitarVerificador = (id) => pedir(`${BASE}/verificadores/${id}`, { method: 'DELETE' });
 
+export const equipos = () => pedir(`${BASE}/equipos`);
+export const equipo = (id) => pedir(`${BASE}/equipos/${id}`);
+export const sinSupervisor = () => pedir(`${BASE}/equipos/sin-supervisor`);
+export const crearEquipo = (cuerpo) => pedir(`${BASE}/equipos`, enJson('POST', cuerpo));
+export const actualizarEquipo = (id, cuerpo) => pedir(`${BASE}/equipos/${id}`, enJson('PUT', cuerpo));
+export const candidatosEquipo = (id, lista, params) => pedir(`${BASE}/equipos/${id}/${lista}/candidatos${consulta(params)}`);
+export const agregarAEquipo = (id, lista, usuarioIds) => pedir(`${BASE}/equipos/${id}/${lista}`, enJson('POST', { usuarioIds }));
+export const quitarDeEquipo = (id, lista, usuarioId) => pedir(`${BASE}/equipos/${id}/${lista}/${usuarioId}`, { method: 'DELETE' });
+
 export const destinos = () => pedir(`${BASE}/destinos`);
 export const guardarDestinos = (roles) => pedir(`${BASE}/destinos`, enJson('PUT', { roles }));
 

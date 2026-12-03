@@ -30,6 +30,56 @@ export function crearAcciones(d, alCambiar) {
   const fotosMax = (d.opciones && d.opciones.fotosPorAvance) || 3;
   const terminado = (respuesta, titulo, texto) => { aviso('success', titulo, texto); alCambiar(respuesta); };
 
+  // «Pasar a…» de quien solo reporta: sus supervisores y nada más. El comentario es opcional.
+  function pasarASupervisor() {
+    const destinos = d.opciones.destinos || [];
+    const origen = d.opciones.supervision.origen;
+    const conBuzon = d.incidencia.estado !== 'en_buzon';
+    const textos = {
+      equipo: 'Estos son tus supervisores. Quien la reciba decide si la atiende o la pasa a un técnico.',
+      propio: 'Estos son tus supervisores. Quien la reciba decide si la atiende o la pasa a un técnico.',
+      tienda: 'Estos son los supervisores de tu tienda. Quien la reciba decide si la atiende o la pasa a un técnico.',
+      verificadores: 'Todavía no tienes supervisor asignado, así que te mostramos a quienes verifican la tienda. Puedes pedir a un administrador que te agregue a un equipo.'
+    };
+    let elegido = destinos.length ? destinos[0].id : null;
+    let hoja = null;
+    const lista = h('div', { class: 'inc-destinos', 'data-campo': 'tecnicoId', role: 'radiogroup', 'aria-label': 'A quién se la pasas' });
+    const nombreElegido = () => (elegido === 'buzon' ? null : (destinos.find(x => x.id === elegido) || {}).nombre);
+    function rotular() {
+      const boton = hoja && hoja.el.querySelector('[data-accion="Pasar incidencia"]');
+      if (!boton) return;
+      const texto = elegido === 'buzon' ? 'Devolver al buzón' : (nombreElegido() ? `Pasar a ${nombreElegido()}` : 'Pasar incidencia');
+      boton.textContent = texto;
+      boton.dataset.original = texto;
+    }
+    function pintar() {
+      const fila = (valor, titulo, detalle) => {
+        const radio = h('input', { type: 'radio', name: 'destino', value: String(valor), checked: elegido === valor });
+        radio.addEventListener('change', () => { elegido = valor; pintar(); rotular(); lista.querySelector('input:checked').focus(); });
+        return h('label', { class: `inc-destino${elegido === valor ? ' inc-destino--elegido' : ''}` }, radio, h('span', { class: 'inc-destino-datos' }, h('strong', { text: titulo }), h('span', { class: 'inc-tenue', text: detalle })));
+      };
+      montar(lista, destinos.map(x => fila(x.id, x.nombre, x.rol)), conBuzon ? fila('buzon', 'Devolver al buzón', 'Cualquier técnico podrá tomarla') : null,
+        !destinos.length && !conBuzon ? h('p', { class: 'inc-tenue', text: 'Todavía no hay nadie a quien pasársela. Los técnicos ya la ven en su buzón.' }) : null);
+    }
+    pintar();
+    const comentario = campoTexto({ etiqueta: 'Comentario para quien la reciba (opcional)', nombre: 'motivo', max: 255 });
+    hoja = abrirHoja({
+      titulo: `Pasar a… · ${correlativo}`, subtitulo: d.incidencia.titulo,
+      contenido: h('div', { class: 'inc-formulario-hoja' },
+        d.incidencia.tecnico ? nota(`La tiene ahora: ${d.incidencia.tecnico.nombre}.`) : null,
+        textos[origen] ? h('p', { class: 'inc-tenue', text: textos[origen] }) : null, lista, comentario.el),
+      acciones: destinos.length || conBuzon ? [{ texto: 'Pasar incidencia', textoOcupado: 'Guardando…', alHacerClic: async () => {
+        if (!elegido) throw errorDeCampos({ tecnicoId: 'Elige a quién se la pasas.' });
+        const aBuzon = elegido === 'buzon';
+        const motivo = comentario.valor();
+        if (aBuzon && motivo.length < 3) throw errorDeCampos({ motivo: 'Cuenta por qué vuelve al buzón.' });
+        const persona = nombreElegido();
+        terminado(await api.reasignar(id, aBuzon ? { destino: 'buzon', motivo } : { tecnicoId: Number(elegido), motivo }), 'Incidencia pasada', aBuzon ? `${correlativo} volvió al buzón.` : `${correlativo} pasó a ${persona}.`);
+      } }] : []
+    });
+    rotular();
+  }
+
   return {
     async tomar(boton) {
       if (boton) boton.disabled = true;
@@ -182,6 +232,7 @@ export function crearAcciones(d, alCambiar) {
 
     // «Pasar a…»: a otra persona (técnico que cubre la tienda, o de un rol que puede recibir) o de vuelta al buzón.
     reasignar() {
+      if (d.opciones.supervision) { pasarASupervisor(); return; }
       const destinos = (d.opciones.destinos || []).filter(x => !d.incidencia.tecnico || x.id !== d.incidencia.tecnico.id);
       let elegido = null; // id de la persona, o 'buzon'
       let filtro = 'todos'; // en el celular: solo un tipo de destino (rol o técnicos)
