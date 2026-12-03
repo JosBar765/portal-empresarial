@@ -25,6 +25,7 @@ const GRIS = rgb(0.45, 0.48, 0.52);
 const FONDO = rgb(0.95, 0.96, 0.97);
 const FONDO_TOTAL = rgb(0.88, 0.9, 0.93);
 const PISTA = rgb(0.91, 0.93, 0.95);
+const EJE = rgb(0.72, 0.75, 0.8);
 const BLANCO = rgb(1, 1, 1);
 const TONOS = { verde: VERDE, ambar: AMBAR, rojo: ROJO, azul: BASE };
 
@@ -172,7 +173,7 @@ function graficaConMeta(p, svc, ctx, { titulo, sub, items, meta, rotuloMeta }) {
 // Una fila por grupo con una barra por serie, todas en la misma escala; `series`: [{ clave, color, rotulo }].
 // `columna` (opcional) imprime a la derecha un texto por grupo.
 function graficaDeSeries(p, svc, ctx, { titulo, sub, grupos, series, columna = null, aviso = null }) {
-  const BARRA = 6.5; const HUECO = 1.5; const ALTO = series.length * (BARRA + HUECO) + 6;
+  const BARRA = 6.5; const HUECO = 2; const ALTO = series.length * (BARRA + HUECO) + 12;
   p.bloque(30 + 24 + (aviso ? 12 : 0) + Math.min(grupos.length, 2) * ALTO);
   p.encabezadoGrafica(titulo, sub, series.map(s => ({ color: s.color, rotulo: s.rotulo })));
   if (aviso) { p.texto(aviso.texto, MARGEN, ctx.y, { size: 8, bold: true, color: aviso.color }); ctx.y -= 12; }
@@ -184,13 +185,15 @@ function graficaDeSeries(p, svc, ctx, { titulo, sub, grupos, series, columna = n
   grupos.forEach((g) => {
     svc._espacio(ctx, ALTO);
     p.aDerecha(p.ajustar(g.nombre, nombreW, 7.5), MARGEN + nombreW, ctx.y - ALTO / 2 - 1.5, { size: 7.5 });
+    // Eje fino del grupo: ancla las barras y los ceros, que no tienen barra.
+    p.rect(x0 - 0.6, ctx.y - ALTO + 3, 0.6, ALTO - 6, EJE);
     series.forEach((s, k) => {
-      const yBarra = ctx.y - 3 - (k + 1) * BARRA - k * HUECO;
+      const yBarra = ctx.y - 6 - (k + 1) * BARRA - k * HUECO;
       const valor = g[s.clave];
-      // Un valor en cero deja una marca gris para que su cifra no flote sin barra; la cifra se centra en la altura de la barra.
-      const w = valor > 0 ? Math.max(valor / maximo * pista, 1.5) : 1.2;
-      p.rect(x0, yBarra, w, BARRA, valor > 0 ? s.color : PISTA);
-      p.texto(String(valor), x0 + w + 3, yBarra + (BARRA - 4.7) / 2, { size: 6.5, bold: true });
+      // La cifra se centra en la altura de su barra; un cero va en gris junto al eje.
+      const w = valor > 0 ? Math.max(valor / maximo * pista, 1.5) : 0;
+      if (w) p.rect(x0, yBarra, w, BARRA, s.color);
+      p.texto(String(valor), x0 + w + 4, yBarra + (BARRA - 4.7) / 2, { size: 6.5, bold: true, color: valor > 0 ? undefined : GRIS });
     });
     if (columna) p.aDerecha(columna(g), p.derecha, ctx.y - ALTO / 2 - 1.5, { size: 7.5, color: GRIS });
     ctx.y -= ALTO;
