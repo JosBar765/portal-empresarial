@@ -50,6 +50,7 @@ The repository has no test runner for features; pure rules get `node --test` scr
 - Local database migrated with the owner's permission (65_incidencias_reasignacion_en_cadena and 67_pantallas_nucleo). Browser run on the owner's server: desktop create, rich text color, preview, save, switch off, duplicate, reorder, delete, unsaved-changes guard, Excel paste; mobile list and editor. The owner opened the TV address on a real TV over the local network. NOT done: image upload, side-by-side comparison with the original, the other templates one by one, view-only user. Test data left locally: screen "PRUEBA entrada" and one announcement.
 - Fix: the multi-select inside a table pushed the page sideways (same CSS rule as the original); its list now floats. Checked at 1366x800 and 375x812.
 - Owner declined a TV pairing code: the keyed address stays.
+- P5: birthday paste test-first (RED observed), 16/16 tests; ci:sintaxis 903 OK. Browser on the owner's server: screen create/vertical/ticker/key change (old key 404)/delete; birthdays add/edit/import with a bad row/delete; settings groups, locations, category saved and restored; admin-only list in Accesos; mobile 375 px without page overflow. NOT done: Accesos edit dialog (no non-administrator has module access locally), view-only and edit-only users, logo upload, side-by-side comparison, replace-all import. Route: direct inline.
 
 ## Next step
-Side-by-side comparison for P3 and P4 and an image upload; then P5.
+P6: function-by-function review against the original, a non-administrator user, image and logo upload, side-by-side comparison, CLAUDE.md row.
