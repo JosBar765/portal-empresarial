@@ -1,0 +1,24 @@
+/* Texto con formato: fuentes, tamaños, colores y alineación (pantalla y editor del panel) */
+@font-face { font-family: 'Merriweather'; font-weight: 400; src: url(/tv/comun/fuentes/merriweather-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Merriweather'; font-weight: 700; src: url(/tv/comun/fuentes/merriweather-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Oswald'; font-weight: 400; src: url(/tv/comun/fuentes/oswald-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Oswald'; font-weight: 700; src: url(/tv/comun/fuentes/oswald-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Caveat'; font-weight: 400; src: url(/tv/comun/fuentes/caveat-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Caveat'; font-weight: 700; src: url(/tv/comun/fuentes/caveat-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Roboto Mono'; font-weight: 400; src: url(/tv/comun/fuentes/roboto-mono-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Roboto Mono'; font-weight: 700; src: url(/tv/comun/fuentes/roboto-mono-latin-700-normal.woff2) format('woff2'); }
+
+.rf-sans { font-family: Inter, 'Segoe UI', Roboto, Arial, sans-serif; letter-spacing: normal; }
+.rf-serif { font-family: 'Merriweather', Georgia, serif; letter-spacing: -0.01em; }
+.rf-display { font-family: 'Oswald', 'Arial Narrow', sans-serif; letter-spacing: 0; }
+.rf-mano { font-family: 'Caveat', 'Comic Sans MS', cursive; letter-spacing: 0; font-size: 1.25em; }
+.rf-mono { font-family: 'Roboto Mono', Consolas, monospace; letter-spacing: -0.02em; }
+
+.rt-xs { font-size: .6em; } .rt-s { font-size: .8em; } .rt-n { font-size: 1em; }
+.rt-l { font-size: 1.3em; } .rt-xl { font-size: 1.65em; } .rt-xxl { font-size: 2.1em; }
+
+.rc-normal { color: inherit; } .rc-gris { color: #9ca3af; } .rc-rojo { color: #f87171; } .rc-naranja { color: #fb923c; }
+.rc-amarillo { color: #facc15; } .rc-verde { color: #4ade80; } .rc-azul { color: #60a5fa; } .rc-morado { color: #c084fc; }
+.rc-acento { color: color-mix(in srgb, var(--acento, #C8102E) 55%, white); }
+
+.ra-centro { text-align: center; } .ra-der { text-align: right; }

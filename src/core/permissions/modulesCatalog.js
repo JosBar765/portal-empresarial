@@ -66,6 +66,15 @@ const MODULOS = [
     path: '/modules/proyectos',
     permission: 'proyectos.ver',
     color: '#7A3F5C'
+  },
+  {
+    id: 'pantallas',
+    nombre: 'Pantallas',
+    descripcion: 'Anuncios, cumpleaños, métricas y órdenes en las televisiones de la planta.',
+    icono: 'tv-outline',
+    path: '/modules/pantallas',
+    permission: 'pantallas.ver',
+    color: '#2F6B8A'
   }
 ];
 

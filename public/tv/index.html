@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla</title>
+<link rel="stylesheet" href="/tv/comun/plantillas.css">
+<link rel="stylesheet" href="/tv/comun/rico.css">
+</head>
+<body>
+<div id="lienzo">
+  <header class="marco-cabeza">
+    <img class="marco-logo" id="logo" alt="" hidden>
+    <div class="marco-nombres">
+      <div class="marco-empresa" id="empresa"></div>
+      <div class="marco-pantalla" id="nombrePantalla"></div>
+    </div>
+    <div class="marco-reloj" id="reloj">
+      <div class="marco-hora" id="hora"></div>
+      <div class="marco-fecha" id="fecha"></div>
+    </div>
+    <span class="marco-estado" id="estado" title="Sin conexión con el servidor"></span>
+  </header>
+  <main class="escena" id="escena">
+    <div class="capa" id="capaA"></div>
+    <div class="capa" id="capaB"></div>
+  </main>
+  <footer class="cinta" id="cinta" hidden>
+    <div class="cinta-etq" id="cintaEtq">Avisos</div>
+    <div class="cinta-pista"><div class="cinta-texto" id="cintaTexto"></div></div>
+  </footer>
+  <div class="progreso" id="progreso"></div>
+</div>
+<script src="/tv/comun/iconos.js"></script>
+<script src="/tv/comun/tipos.js"></script>
+<script src="/tv/comun/plantillas.js"></script>
+<script src="/tv/js/reproductor.js"></script>
+</body>
+</html>

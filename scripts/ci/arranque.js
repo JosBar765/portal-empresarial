@@ -74,7 +74,8 @@ async function verificar(base) {
     SUPABASE_STORAGE_BUCKET_VALES_BORRADORES: 'ci-bucket-vales-borradores',
     SUPABASE_STORAGE_BUCKET_VIATICOS: 'ci-bucket-viaticos',
     SUPABASE_STORAGE_BUCKET_VIATICOS_RECIBOS: 'ci-bucket-viaticos-recibos',
-    SUPABASE_STORAGE_BUCKET_INCIDENCIAS: 'ci-bucket-incidencias'
+    SUPABASE_STORAGE_BUCKET_INCIDENCIAS: 'ci-bucket-incidencias',
+    SUPABASE_STORAGE_BUCKET_PANTALLAS: 'ci-bucket-pantallas'
   };
 
   console.log(`Arranque: node src/server.js en el puerto ${puerto}`);
