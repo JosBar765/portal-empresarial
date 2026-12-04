@@ -156,6 +156,9 @@ export const TEXTOS_CUMPLIMIENTO = {
   ]
 };
 
+// Base de los porcentajes de recepción del reporte 6: los vales de los que ya se sabe si cumplieron.
+const vencidosORecibidos = (n) => plural(n, 'vencido o recibido', 'vencidos o recibidos');
+
 // Reporte 6.
 export const TEXTOS_VENDEDORES = {
   etiqueta: 'Vendedores y Tiendas',
@@ -169,12 +172,12 @@ export const TEXTOS_VENDEDORES = {
   resumen: (n) => plural(n, 'vale creado', 'vales creados'),
 
   creados: 'Vales creados',
-  autorizados: 'Autorizados',
+  baseCreados: vencidosORecibidos,
   aTiempo: 'Recibidos a tiempo',
-  deRecibidos: (pct) => `${pct} de los medidos`,
+  deRecibidos: (pct, n) => `${pct} de ${vencidosORecibidos(n)}`,
   atrasoSinRecibir: 'Con atraso / Sin recibir en plazo',
-  deRecibidosConAtraso: (pct) => `${pct} de los medidos con atraso`,
-  sinRecibidos: 'Sin vales medidos',
+  deRecibidosConAtraso: (pct, n) => `${pct} de ${vencidosORecibidos(n)}`,
+  sinRecibidos: 'Sin vales vencidos o recibidos',
   urgentes: 'Urgentes',
   modificaciones: 'Modificaciones',
   deCreados: (pct) => `${pct} de los creados`,
@@ -188,7 +191,7 @@ export const TEXTOS_VENDEDORES = {
   volumenSub: 'Vales creados, urgentes y modificaciones',
   series: { creados: 'Creados', urgentes: 'Urgentes', modificaciones: 'Modificaciones' },
   recepcionTitulo: 'Recepción a tiempo',
-  recepcionSub: (n) => (n ? `Porcentaje sobre ${n === 1 ? 'el' : 'los'} ${plural(n, 'vale medido', 'vales medidos')}` : 'Sin vales medidos'),
+  recepcionSub: (n) => (n ? `Porcentaje sobre ${n === 1 ? 'el' : 'los'} ${plural(n, 'vale vencido o recibido', 'vales vencidos o recibidos')}` : 'Sin vales vencidos o recibidos'),
   recepcion: { aTiempo: 'A tiempo', atrasados: 'Con atraso', noRecibidos: 'Sin recibir en plazo' },
   vales: (n) => plural(n, 'vale', 'vales'),
 
@@ -196,8 +199,8 @@ export const TEXTOS_VENDEDORES = {
   pdf: {
     sinCreados: 'Sin vales creados en el período: no hay urgentes ni modificaciones.',
     creados: (n) => `Se ${n === 1 ? 'creó' : 'crearon'} ${plural(n, 'vale', 'vales')}`,
-    medidos: (aTiempo, pct, atrasados) => `: ${aTiempo} sin atraso (${pct} de los medidos) y ${atrasados} con atraso.`,
-    sinMedidos: '; aún no hay vales medidos (los recibidos más los vencidos sin recibir).',
+    medidos: (aTiempo, pct, atrasados) => `: ${aTiempo} sin atraso (${pct} de los vencidos o recibidos) y ${atrasados} con atraso.`,
+    sinMedidos: '; aún no hay vales vencidos ni recibidos.',
     sinRecibirNinguno: 'Ningún vale queda sin recibir dentro de plazo.',
     sinRecibir: (n) => `${plural(n, 'vale', 'vales')} ${n === 1 ? 'sigue' : 'siguen'} sin recibir dentro de plazo.`,
     urgentesModificaciones: (urgentes, pctUrgentes, modificaciones, pctModificaciones) =>
@@ -222,7 +225,7 @@ export const TEXTOS_VENDEDORES = {
     '<strong>Período:</strong> se filtra por la <strong>fecha de entrega</strong>. Si ya terminó, las cifras son las del final de su último día; si sigue en curso, las de hoy.',
     '<strong>Recibido:</strong> el vale ya llegó al asesor. <strong>Sin recibir en plazo:</strong> todavía no le había llegado a la fecha del corte, pero su fecha de entrega no había vencido.',
     '<strong>Con atraso:</strong> llegó al asesor después de su fecha de entrega, o su fecha ya venció y todavía no le había llegado; <strong>sin atraso:</strong> llegó ese día o antes.',
-    `<strong>% a tiempo:</strong> vales sin atraso sobre los medidos (los recibidos más los vencidos sin recibir; los que siguen en plazo no se miden). Verde desde la meta de cumplimiento (${Number(meta)}%), ámbar desde 70% y rojo por debajo.`,
+    `<strong>% a tiempo:</strong> vales sin atraso sobre los vencidos o recibidos (los que siguen en plazo sin haber llegado no cuentan). Verde desde la meta de cumplimiento (${Number(meta)}%), ámbar desde 70% y rojo por debajo.`,
     '<strong>Comparación con el reporte de talleres:</strong> allí el % de cumplimiento mide solo lo ya entregado; aquí también pesan los vales vencidos que no llegaron, así que no son comparables entre sí.',
     '<strong>Urgentes</strong> y <strong>modificaciones:</strong> su porcentaje va sobre los vales creados.',
     '<strong>Tienda y asesor:</strong> cada vale cuenta en su tienda y a nombre de quien lo creó.',
