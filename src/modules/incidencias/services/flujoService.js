@@ -301,7 +301,7 @@ class FlujoService {
       else {
         const tecnico = await personal.tecnicoActivo(destinoId, tx);
         if (tecnico && await personal.tecnicoCubre(destinoId, fila.tienda_id, tx)) { nuevo = tecnico; comoTecnico = true; }
-        else nuevo = await personal.esDestino(destinoId, tx);
+        else nuevo = await personal.esDestino(destinoId, tx) || (await supervision.supervisoresDeEquipo(usuario.id)).find(p => p.id === destinoId) || null;
       }
       if (!nuevo) throw errorDeValidacion('Revisa los datos marcados.', { tecnicoId: 'Esa persona no puede recibir incidencias. Elige a otra.' });
       const dejaGestion = fila.estado === ESTADOS.EN_BUZON || fila.estado === ESTADOS.EN_GESTION;

@@ -40,8 +40,8 @@ function dondeDeVista(vista, usuarioId) {
     case 'tecnico': return { sql: 'i.tecnico_id = ?', params: [usuarioId] };
     // Lo que otra persona le pasó y aún no atiende: la tiene en gestión y decide qué hacer.
     case 'gestion': return { sql: "i.estado = 'en_gestion' AND i.tecnico_id = ?", params: [usuarioId] };
-    case 'verificar': return { sql: `i.estado = 'en_verificacion' AND ${personal.condicionVerificador('i.tienda_id')}`, params: [usuarioId, usuarioId] };
-    case 'tiendas': return { sql: personal.condicionVerificador('i.tienda_id'), params: [usuarioId, usuarioId] };
+    case 'verificar': return { sql: `i.estado = 'en_verificacion' AND ${personal.condicionVerificador('i.tienda_id')}`, params: [usuarioId, usuarioId, usuarioId] };
+    case 'tiendas': return { sql: personal.condicionVerificador('i.tienda_id'), params: [usuarioId, usuarioId, usuarioId] };
     case 'todas': return { sql: '1 = 1', params: [] };
     default: return null;
   }

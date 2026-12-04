@@ -2,6 +2,7 @@
 // La configuración del módulo editable desde Configuración: países, catálogos, prioridades y reglas, parámetros e historial.
 // Nada se borra: lo que ya no sirve se apaga (activo = 0) para no perder el historial de las incidencias que lo usaron.
 const configRepository = require('../repositories/configRepository');
+const personal = require('../repositories/personalRepository');
 const parametroRepository = require('../repositories/parametroRepository');
 const catalogoRepository = require('../repositories/catalogoRepository');
 const parametros = require('../parametros');
@@ -25,11 +26,11 @@ class ConfigService {
 
   // Lo que conviene mirar antes de abrir el módulo a más gente.
   async estado() {
-    const [paises, tecnicos, tiendas, verificadores, rolesConfiguran, rolesVerifican] = await Promise.all([
-      configRepository.paises(), configRepository.tecnicosActivos(), configRepository.tiendasHabilitadas(), configRepository.verificadores(),
+    const [paises, tecnicos, tiendas, verificadores, porEquipo, rolesConfiguran, rolesVerifican] = await Promise.all([
+      configRepository.paises(), configRepository.tecnicosActivos(), configRepository.tiendasHabilitadas(), configRepository.verificadores(), personal.verificadoresPorEquipo(),
       configRepository.rolesConPermiso('incidencias.configurar', 0), configRepository.rolesConPermiso('incidencias.verificar', 0)
     ]);
-    const conVerificador = (t) => verificadores.some(v => v.tienda_id === t.id) || verificadores.some(v => v.pais_id === t.pais_id);
+    const conVerificador = (t) => verificadores.some(v => v.tienda_id === t.id) || porEquipo.some(v => v.tienda_id === t.id) || verificadores.some(v => v.pais_id === t.pais_id);
     return {
       paisesHabilitados: paises.filter(p => p.habilitado).length,
       tecnicosActivos: tecnicos,

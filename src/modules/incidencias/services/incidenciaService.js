@@ -221,9 +221,16 @@ class IncidenciaService {
   // A quién se puede pasar: técnicos que cubren la tienda (la quedan «En proceso») y personas de los roles destino (la quedan
   // «En gestión»). Quien tiene el permiso de atender y no está registrado como técnico puede asignársela a sí mismo.
   async _destinos(inc, usuario, rel) {
-    const [tecnicos, personas] = await Promise.all([personal.tecnicosParaReasignar(inc.tienda_id), personal.personasDestino()]);
+    const [tecnicos, personas, supervisores] = await Promise.all([personal.tecnicosParaReasignar(inc.tienda_id), personal.personasDestino(), supervision.supervisoresDeEquipo(usuario.id)]);
     const lista = [];
     const vistos = new Set([inc.tecnico_id].filter(Boolean));
+    // Quien está en un equipo ve primero a sus supervisores, sea cual sea su rol.
+    for (const s of supervisores) {
+      if (vistos.has(s.id)) continue;
+      vistos.add(s.id);
+      const esTecnico = tecnicos.some(t => t.id === s.id);
+      lista.push({ id: s.id, nombre: s.nombre, grupo: 'supervisor', rol: s.detalle, queda: esTecnico ? ESTADOS.EN_PROCESO : ESTADOS.EN_GESTION });
+    }
     for (const t of tecnicos) {
       if (vistos.has(t.id)) continue;
       vistos.add(t.id);
@@ -232,7 +239,7 @@ class IncidenciaService {
     if (alcance.tiene(usuario, PERMISO.RESOLVER) && !vistos.has(usuario.id) && !(await personal.estaRegistrado(usuario.id))) {
       vistos.add(usuario.id);
       const abiertas = await db.query("SELECT COUNT(*) AS n FROM incidencias WHERE tecnico_id = ? AND estado IN ('en_proceso','en_espera','correccion_pedida')", [usuario.id], 'incidencias:abiertas_propias');
-      lista.unshift({ id: usuario.id, nombre: `${usuario.nombre} (tú)`, grupo: 'tecnico', rol: 'Técnico', queda: ESTADOS.EN_PROCESO, abiertas: Number(abiertas[0].n), especialidades: null });
+      lista.splice(supervisores.length, 0, { id: usuario.id, nombre: `${usuario.nombre} (tú)`, grupo: 'tecnico', rol: 'Técnico', queda: ESTADOS.EN_PROCESO, abiertas: Number(abiertas[0].n), especialidades: null });
     }
     for (const p of personas) {
       if (vistos.has(p.id)) continue;

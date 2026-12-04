@@ -12,8 +12,12 @@ const SOLO_REPORTA = `${conPermiso('u.rol_id', 'incidencias.reportar')} AND NOT 
 // Sin supervisor propio: ni un equipo activo con supervisores activos, ni supervisores asignados en Administración.
 const SIN_SUPERVISOR = `NOT EXISTS (SELECT 1 FROM incidencia_equipo_miembros m JOIN incidencia_equipos q ON q.id = m.equipo_id AND q.activo = 1
     JOIN incidencia_equipo_supervisores s ON s.equipo_id = q.id AND s.usuario_id <> m.usuario_id JOIN usuarios us ON us.id = s.usuario_id AND us.activo = 1
-    WHERE m.usuario_id = u.id)
-  AND NOT EXISTS (SELECT 1 FROM asesor_supervisores x JOIN usuarios ux ON ux.id = x.supervisor_id AND ux.activo = 1 WHERE x.asesor_id = u.id)`;
+    WHERE m.usuario_id = u.id AND ${conPermiso('us.rol_id', 'incidencias.asignar')})
+  AND NOT EXISTS (SELECT 1 FROM asesor_supervisores x JOIN usuarios ux ON ux.id = x.supervisor_id AND ux.activo = 1
+    WHERE x.asesor_id = u.id AND ${conPermiso('ux.rol_id', 'incidencias.asignar')})`;
+
+// Solo se ofrece como supervisor quien hoy puede abrir el módulo y repartir lo que le llegue.
+const PUEDE_SUPERVISAR = `${conPermiso('u.rol_id', 'incidencias.ver')} AND ${conPermiso('u.rol_id', 'incidencias.asignar')}`;
 
 class EquipoRepository {
   // --- «Pasar a…» ---
@@ -25,7 +29,7 @@ class EquipoRepository {
        FROM incidencia_equipo_miembros m JOIN incidencia_equipos q ON q.id = m.equipo_id AND q.activo = 1
        JOIN incidencia_equipo_supervisores s ON s.equipo_id = q.id
        JOIN usuarios u ON u.id = s.usuario_id AND u.activo = 1 JOIN roles ro ON ro.id = u.rol_id
-       WHERE m.usuario_id = ? AND u.id <> ? AND ${conPermiso('u.rol_id', 'incidencias.ver')}
+       WHERE m.usuario_id = ? AND u.id <> ? AND ${PUEDE_SUPERVISAR}
        GROUP BY u.id, u.nombre, ro.nombre ORDER BY MIN(q.orden), u.nombre`, [usuarioId, usuarioId], 'incidencias_equipos:supervisores_de_equipos');
   }
 
@@ -33,14 +37,14 @@ class EquipoRepository {
   async supervisoresAsignados(usuarioId) {
     return db.query(
       `SELECT u.id, u.nombre, ro.nombre AS rol FROM asesor_supervisores x JOIN usuarios u ON u.id = x.supervisor_id AND u.activo = 1 JOIN roles ro ON ro.id = u.rol_id
-       WHERE x.asesor_id = ? AND u.id <> ? AND ${conPermiso('u.rol_id', 'incidencias.ver')} ORDER BY u.nombre`, [usuarioId, usuarioId], 'incidencias_equipos:supervisores_asignados');
+       WHERE x.asesor_id = ? AND u.id <> ? AND ${PUEDE_SUPERVISAR} ORDER BY u.nombre`, [usuarioId, usuarioId], 'incidencias_equipos:supervisores_asignados');
   }
 
   async supervisoresDeSuTienda(usuarioId) {
     return db.query(
       `SELECT u.id, u.nombre, ro.nombre AS rol FROM asesores a JOIN supervisor_tiendas st ON st.tienda_id = a.tienda_id
        JOIN usuarios u ON u.id = st.usuario_id AND u.activo = 1 JOIN roles ro ON ro.id = u.rol_id
-       WHERE a.usuario_id = ? AND u.id <> ? AND ${conPermiso('u.rol_id', 'incidencias.ver')} ORDER BY u.nombre`, [usuarioId, usuarioId], 'incidencias_equipos:supervisores_tienda');
+       WHERE a.usuario_id = ? AND u.id <> ? AND ${PUEDE_SUPERVISAR} ORDER BY u.nombre`, [usuarioId, usuarioId], 'incidencias_equipos:supervisores_tienda');
   }
 
   async rolesDe(ids) {
@@ -49,16 +53,22 @@ class EquipoRepository {
     return new Map(filas.map(f => [f.id, f.rol]));
   }
 
+  async conAcceso(ids) {
+    if (!ids.length) return new Set();
+    const filas = await db.query(`SELECT u.id FROM usuarios u WHERE u.id IN (?) AND ${conPermiso('u.rol_id', 'incidencias.ver')}`, [ids], 'incidencias_equipos:con_acceso');
+    return new Set(filas.map(f => f.id));
+  }
+
   // --- Configuración › Equipos ---
 
   async listar() {
     return db.query(
-      `SELECT q.id, q.nombre, q.activo, (SELECT COUNT(*) FROM incidencia_equipo_miembros m WHERE m.equipo_id = q.id) AS miembros
+      `SELECT q.id, q.nombre, q.activo, q.verifica_tiendas, (SELECT COUNT(*) FROM incidencia_equipo_miembros m WHERE m.equipo_id = q.id) AS miembros
        FROM incidencia_equipos q ORDER BY q.orden, q.nombre`, [], 'incidencias_equipos:listar');
   }
 
   async obtener(id) {
-    const filas = await db.query('SELECT id, nombre, activo FROM incidencia_equipos WHERE id = ?', [id], 'incidencias_equipos:obtener');
+    const filas = await db.query('SELECT id, nombre, activo, verifica_tiendas FROM incidencia_equipos WHERE id = ?', [id], 'incidencias_equipos:obtener');
     return filas[0] || null;
   }
 
@@ -70,7 +80,8 @@ class EquipoRepository {
   // Supervisores de todos los equipos (o de uno), con la marca de si su rol ya no puede asignar.
   async supervisores(equipoId = null) {
     return db.query(
-      `SELECT s.equipo_id, u.id, u.nombre, u.email, ro.nombre AS rol, u.activo, ${conPermiso('u.rol_id', 'incidencias.asignar')} AS con_permiso
+      `SELECT s.equipo_id, u.id, u.nombre, u.email, ro.nombre AS rol, u.activo, ${conPermiso('u.rol_id', 'incidencias.asignar')} AS con_permiso,
+         ${conPermiso('u.rol_id', 'incidencias.verificar')} AS puede_verificar
        FROM incidencia_equipo_supervisores s JOIN usuarios u ON u.id = s.usuario_id JOIN roles ro ON ro.id = u.rol_id
        ${equipoId ? 'WHERE s.equipo_id = ?' : ''} ORDER BY u.nombre`, equipoId ? [equipoId] : [], 'incidencias_equipos:supervisores');
   }
@@ -88,8 +99,34 @@ class EquipoRepository {
     return r.insertId;
   }
 
-  async actualizar(id, { nombre, activo }) {
-    await db.query('UPDATE incidencia_equipos SET nombre = ?, activo = ? WHERE id = ?', [nombre, activo ? 1 : 0, id], 'incidencias_equipos:actualizar');
+  async actualizar(id, { nombre, activo, verificaTiendas }) {
+    await db.query('UPDATE incidencia_equipos SET nombre = ?, activo = ?, verifica_tiendas = ? WHERE id = ?', [nombre, activo ? 1 : 0, verificaTiendas ? 1 : 0, id], 'incidencias_equipos:actualizar');
+  }
+
+  // Miembros y supervisores se van con el equipo (llaves en cascada).
+  async eliminar(id) {
+    const r = await db.query('DELETE FROM incidencia_equipos WHERE id = ?', [id], 'incidencias_equipos:eliminar');
+    return r.affectedRows;
+  }
+
+  // Cambia el equipo de lugar con su vecino y renumera, todo junto. Devuelve false si ya está en la punta.
+  async mover(id, paso) {
+    return db.transaccion(async (tx) => {
+      const ids = (await tx.query('SELECT id FROM incidencia_equipos ORDER BY orden, nombre FOR UPDATE', [], 'incidencias_equipos:orden')).map(f => f.id);
+      const i = ids.indexOf(id);
+      const j = i + paso;
+      if (i < 0 || j < 0 || j >= ids.length) return false;
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+      for (let n = 0; n < ids.length; n += 1) await tx.query('UPDATE incidencia_equipos SET orden = ? WHERE id = ?', [n + 1, ids[n]], 'incidencias_equipos:reordenar');
+      return true;
+    });
+  }
+
+  // Las tiendas de los miembros activos: las que el equipo puede verificar.
+  async tiendasDeMiembros(equipoId) {
+    return db.query(
+      `SELECT DISTINCT t.id, t.codigo FROM incidencia_equipo_miembros m JOIN usuarios u ON u.id = m.usuario_id AND u.activo = 1
+       JOIN asesores a ON a.usuario_id = u.id JOIN tiendas t ON t.id = a.tienda_id WHERE m.equipo_id = ? ORDER BY t.codigo`, [equipoId], 'incidencias_equipos:tiendas_de_miembros');
   }
 
   // `tabla`: 'miembros' o 'supervisores' (valores fijos del código, nunca de la petición).

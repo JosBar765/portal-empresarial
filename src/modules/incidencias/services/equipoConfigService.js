@@ -10,7 +10,9 @@ const REVISAR = 'Revisa los datos marcados.';
 const LISTAS = ['miembros', 'supervisores'];
 const siNo = (v) => v === true || v === 'true' || v === 1 || v === '1';
 const aPersona = (f) => ({ id: f.id, nombre: f.nombre, email: f.email, rol: f.rol, tienda: f.tienda || null, activo: f.activo === undefined ? true : Boolean(f.activo) });
-const aSupervisor = (f) => ({ ...aPersona(f), sinPermiso: !f.con_permiso });
+const aSupervisor = (f) => ({ ...aPersona(f), sinPermiso: !f.con_permiso, puedeVerificar: Boolean(f.puede_verificar) });
+const aEquipo = (f) => ({ id: f.id, nombre: f.nombre, activo: Boolean(f.activo), verificaTiendas: Boolean(f.verifica_tiendas) });
+const PASOS = { arriba: -1, abajo: 1 };
 
 class EquipoConfigService {
   async _historial(usuario, clave, accion, antes, despues) {
@@ -31,15 +33,15 @@ class EquipoConfigService {
   async listar() {
     const [filas, supervisores, sinSupervisor] = await Promise.all([equipos.listar(), equipos.supervisores(), equipos.sinSupervisor()]);
     return {
-      equipos: filas.map(f => ({ id: f.id, nombre: f.nombre, activo: Boolean(f.activo), miembros: Number(f.miembros), supervisores: supervisores.filter(s => s.equipo_id === f.id).map(aSupervisor) })),
+      equipos: filas.map(f => ({ ...aEquipo(f), miembros: Number(f.miembros), supervisores: supervisores.filter(s => s.equipo_id === f.id).map(aSupervisor) })),
       sinSupervisor: sinSupervisor.length
     };
   }
 
   async detalle(id) {
     const equipo = await this._equipo(id);
-    const [miembros, supervisores] = await Promise.all([equipos.miembros(id), equipos.supervisores(id)]);
-    return { equipo: { id: equipo.id, nombre: equipo.nombre, activo: Boolean(equipo.activo) }, miembros: miembros.map(aPersona), supervisores: supervisores.map(aSupervisor) };
+    const [miembros, supervisores, tiendas] = await Promise.all([equipos.miembros(id), equipos.supervisores(id), equipos.tiendasDeMiembros(id)]);
+    return { equipo: aEquipo(equipo), miembros: miembros.map(aPersona), supervisores: supervisores.map(aSupervisor), tiendas: tiendas.map(t => t.codigo) };
   }
 
   async sinSupervisor() {
@@ -64,12 +66,35 @@ class EquipoConfigService {
   async actualizar(usuario, id, datos) {
     const equipo = await this._equipo(id);
     const nombre = datos.nombre === undefined ? equipo.nombre : await this._nombre(datos.nombre, id);
-    const activo = datos.activo === undefined ? Boolean(equipo.activo) : siNo(datos.activo);
-    if (nombre === equipo.nombre && activo === Boolean(equipo.activo)) return this.detalle(id);
-    await equipos.actualizar(id, { nombre, activo });
-    const accion = activo === Boolean(equipo.activo) ? 'cambiar' : (activo ? 'encender' : 'apagar');
-    await this._historial(usuario, nombre, accion, { nombre: equipo.nombre, activo: Boolean(equipo.activo) }, { nombre, activo });
+    const antes = aEquipo(equipo);
+    const activo = datos.activo === undefined ? antes.activo : this._siNo(datos.activo, 'activo');
+    const verificaTiendas = datos.verificaTiendas === undefined ? antes.verificaTiendas : this._siNo(datos.verificaTiendas, 'verificaTiendas');
+    if (nombre === antes.nombre && activo === antes.activo && verificaTiendas === antes.verificaTiendas) return this.detalle(id);
+    await equipos.actualizar(id, { nombre, activo, verificaTiendas });
+    const accion = activo === antes.activo ? 'cambiar' : (activo ? 'encender' : 'apagar');
+    await this._historial(usuario, nombre, accion, { nombre: antes.nombre, activo: antes.activo, verificaTiendas: antes.verificaTiendas }, { nombre, activo, verificaTiendas });
     return this.detalle(id);
+  }
+
+  _siNo(valor, campo) {
+    if (siNo(valor)) return true;
+    if (valor === false || valor === 'false' || valor === 0 || valor === '0') return false;
+    throw errorDeValidacion(REVISAR, { [campo]: 'Indica sí o no.' });
+  }
+
+  async eliminar(usuario, id) {
+    const antes = await this.detalle(id);
+    if (!(await equipos.eliminar(id))) throw conflicto('Ese equipo ya no existía.');
+    await this._historial(usuario, antes.equipo.nombre, 'quitar', { miembros: antes.miembros.map(m => m.nombre), supervisores: antes.supervisores.map(s => s.nombre) }, null);
+    return this.listar();
+  }
+
+  async mover(usuario, id, datos) {
+    const equipo = await this._equipo(id);
+    const paso = Object.prototype.hasOwnProperty.call(PASOS, datos.direccion) ? PASOS[datos.direccion] : 0;
+    if (!paso) throw errorDeValidacion(REVISAR, { direccion: 'Indica «arriba» o «abajo».' });
+    if (await equipos.mover(id, paso)) await this._historial(usuario, equipo.nombre, 'cambiar', null, { mueve: datos.direccion });
+    return this.listar();
   }
 
   async candidatos(id, lista, query = {}) {

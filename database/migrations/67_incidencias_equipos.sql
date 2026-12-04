@@ -7,17 +7,20 @@
 --
 -- Qué agrega:
 --   1. `incidencia_equipos`, `incidencia_equipo_miembros` e `incidencia_equipo_supervisores` (se manejan en Configuración › Equipos).
---   2. El rol «Técnico» (ver y atender incidencias).
+--      Con `verifica_tiendas`, los supervisores del equipo verifican las tiendas de sus miembros.
+--   2. El rol «Técnico» (ver, reportar y atender incidencias).
 --   3. Permisos de Incidencias: supervisores, encargados de taller y gerencia (ver, reportar, atender, verificar y asignar);
 --      asesores, diseñadores, asistentes y diseño local (ver y reportar). Solo agrega los que falten.
 --   4. Los roles de supervisión, encargados y gerencia como destinos de «Pasar a…».
 --   5. Las especialidades «UV/3D» y «Portal y eventos», con una categoría para cada una.
+--   6. El parámetro con los dominios de correo permitidos al crear usuarios (se edita en Administración › Usuarios).
 --
 -- Cómo se aplica (es idempotente: repetirlo no cambia nada):
 --   Automáticamente al iniciar el servidor en staging y producción; en desarrollo: npm run migrate.
 --
 -- Reversa:
 --   DROP TABLE IF EXISTS `incidencia_equipo_supervisores`, `incidencia_equipo_miembros`, `incidencia_equipos`;
+--   DELETE FROM `parametros_sistema` WHERE `clave` = 'admin.dominios_correo';
 --   (el rol, los permisos y las especialidades se quitan desde Administración y Configuración de Incidencias).
 
 SET NAMES utf8mb4;
@@ -27,6 +30,7 @@ CREATE TABLE IF NOT EXISTS `incidencia_equipos` (
   `id`     INT AUTO_INCREMENT PRIMARY KEY,
   `nombre` VARCHAR(80) NOT NULL UNIQUE,
   `activo` TINYINT(1) NOT NULL DEFAULT 1,
+  `verifica_tiendas` TINYINT(1) NOT NULL DEFAULT 0,
   `orden`  INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -73,7 +77,7 @@ WHERE r.`nombre` IN ('Asesor de Ventas', 'Diseñador', 'Asistente de Diseño', '
 INSERT INTO `rol_permisos` (`rol_id`, `permiso_id`)
 SELECT r.`id`, p.`id`
 FROM `roles` r
-JOIN `permisos` p ON p.`codigo` IN ('incidencias.ver', 'incidencias.resolver')
+JOIN `permisos` p ON p.`codigo` IN ('incidencias.ver', 'incidencias.reportar', 'incidencias.resolver')
 WHERE r.`nombre` = 'Técnico'
   AND NOT EXISTS (SELECT 1 FROM `rol_permisos` x WHERE x.`rol_id` = r.`id` AND x.`permiso_id` = p.`id`);
 
@@ -97,3 +101,8 @@ FROM (
   UNION ALL SELECT 'Portal y eventos', 'Portal y eventos', 8
 ) n
 WHERE NOT EXISTS (SELECT 1 FROM `incidencia_categorias` x WHERE x.`nombre` = n.`nombre`);
+
+-- 6. Dominios de correo permitidos (si ya existe, se respeta lo que el administrador haya puesto).
+INSERT INTO `parametros_sistema` (`clave`, `valor`, `descripcion`)
+SELECT 'admin.dominios_correo', 'grupopremia.com,trofex.com', 'Dominios permitidos al crear o cambiar el correo de un usuario (vacío: cualquiera)' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `parametros_sistema` WHERE `clave` = 'admin.dominios_correo');

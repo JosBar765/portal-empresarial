@@ -5,6 +5,7 @@ import * as api from '../../api/configApi.js';
 import { abrirHoja } from '../../components/modal.js';
 import { campoLinea, campoNumero, campoSelect, interruptor, nota } from '../../components/campos.js';
 import { nombreDeGrupo, nombreDeTienda } from '../../utils/tiendas.js';
+import { mostrarEspecialidades } from './especialidades.js';
 import { aviso, avisarError, tablaConfig, botonEditar, botonPrincipal, encabezadoPestana, tiendasDeConfig } from './comun.js';
 
 const SUB = [
@@ -22,7 +23,7 @@ const TEXTOS = {
 const recordarSub = (id) => { try { sessionStorage.setItem('incidencias:catalogo', id); } catch (e) { /* solo comodidad */ } };
 const subGuardada = () => { try { return sessionStorage.getItem('incidencias:catalogo'); } catch (e) { return null; } };
 
-export async function mostrarCatalogos(cont) {
+export async function mostrarCatalogos(cont, { alCambiar } = {}) {
   let sub = SUB.some(s => s[0] === subGuardada()) ? subGuardada() : 'categorias';
   const zona = h('div', { class: 'inc-config-subpanel' });
   const subtabs = h('div', { class: 'inc-tabs inc-tabs--sub', role: 'tablist', 'aria-label': 'Catálogos' });
@@ -33,7 +34,7 @@ export async function mostrarCatalogos(cont) {
   }
 
   // Un formulario para crear o editar un registro (`actual` es null al crear).
-  async function formulario(actual) {
+  async function formulario(actual, alGuardar = cargarSub) {
     const t = TEXTOS[sub];
     const campos = [];
     const nombre = campoLinea({ etiqueta: 'Nombre', nombre: 'nombre', max: 80, valor: actual ? actual.nombre : '', obligatorio: true });
@@ -56,7 +57,7 @@ export async function mostrarCatalogos(cont) {
         if (sub === 'tipos-activo') cuerpo.categoriaId = extra.valor() === '' ? undefined : Number(extra.valor());
         if (actual) await api.actualizarEnCatalogo(sub, actual.id, cuerpo); else await api.crearEnCatalogo(sub, cuerpo);
         aviso('success', actual ? 'Cambios guardados' : 'Creado', nombre.valor());
-        await cargarSub();
+        await alGuardar();
       } }]
     });
   }
@@ -72,13 +73,16 @@ export async function mostrarCatalogos(cont) {
       categorias: { columnas: ['Categoría', 'Tipos de activo', 'Especialidad que atiende', 'Últimos 30 días', 'Activa', ''], celdas: i => [nombreCelda(i), h('span', { class: 'inc-tenue', text: i.tipos || '—' }), i.especialidad || 'Cualquier técnico', String(i.incidencias30), interruptorActivo(i), editar(i)] },
       zonas: { columnas: ['Zona', 'Dónde se usa', 'Veces usada', 'Activa', ''], celdas: i => [nombreCelda(i), i.tienda || 'Todas las tiendas', String(i.usos), interruptorActivo(i), editar(i)] },
       'tipos-activo': { columnas: ['Tipo de activo', 'Categoría', 'Veces usado', 'Activo', ''], celdas: i => [nombreCelda(i), i.categoria, String(i.usos), interruptorActivo(i), editar(i)] },
-      especialidades: { columnas: ['Especialidad', 'Categorías', 'Técnicos', 'Activa', ''], celdas: i => [nombreCelda(i), String(i.categorias), String(i.tecnicos), interruptorActivo(i), editar(i)] },
       'motivos-espera': { columnas: ['Motivo', 'Activo', ''], celdas: i => [nombreCelda(i), interruptorActivo(i), editar(i)] }
     }[sub];
     return tablaConfig({ columnas: pliegues.columnas, filas: items.map(i => ({ celdas: pliegues.celdas(i) })), vacio: 'Todavía no hay nada aquí. Crea el primero con el botón de arriba.' });
   }
 
   async function cargarSub() {
+    if (sub === 'especialidades') {
+      await mostrarEspecialidades(zona, { alEditar: formulario, alCambiar });
+      return;
+    }
     const { items } = await api.catalogo(sub);
     montar(zona, encabezadoPestana(SUB.find(s => s[0] === sub)[1], TEXTOS[sub].ayuda, botonPrincipal(TEXTOS[sub].nueva, () => formulario(null))), tabla(items));
   }

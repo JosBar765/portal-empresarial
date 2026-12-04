@@ -31,6 +31,11 @@ router.get('/tecnicos/candidatos', configController.candidatos);
 router.post('/tecnicos', configController.agregarTecnico);
 router.put('/tecnicos/:usuarioId', configController.actualizarTecnico);
 
+router.get('/especialidades/:id', configController.especialidad);
+router.get('/especialidades/:id/candidatos', configController.candidatosEspecialidad);
+router.post('/especialidades/:id/tecnicos', configController.agregarAEspecialidad);
+router.delete('/especialidades/:id/tecnicos/:usuarioId', configController.quitarDeEspecialidad);
+
 router.get('/verificadores', configController.verificadores);
 router.get('/verificadores/candidatos', configController.candidatosVerificador);
 router.post('/verificadores', configController.agregarVerificador);
@@ -41,6 +46,8 @@ router.post('/equipos', configController.crearEquipo);
 router.get('/equipos/sin-supervisor', configController.sinSupervisor);
 router.get('/equipos/:id', configController.equipo);
 router.put('/equipos/:id', configController.actualizarEquipo);
+router.delete('/equipos/:id', configController.eliminarEquipo);
+router.post('/equipos/:id/mover', configController.moverEquipo);
 router.get('/equipos/:id/:lista/candidatos', configController.candidatosEquipo);
 router.post('/equipos/:id/:lista', configController.agregarAEquipo);
 router.delete('/equipos/:id/:lista/:usuarioId', configController.quitarDeEquipo);

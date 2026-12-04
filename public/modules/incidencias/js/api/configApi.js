@@ -48,6 +48,14 @@ export const candidatosEquipo = (id, lista, params) => pedir(`${BASE}/equipos/${
 export const agregarAEquipo = (id, lista, usuarioIds) => pedir(`${BASE}/equipos/${id}/${lista}`, enJson('POST', { usuarioIds }));
 export const quitarDeEquipo = (id, lista, usuarioId) => pedir(`${BASE}/equipos/${id}/${lista}/${usuarioId}`, { method: 'DELETE' });
 
+export const eliminarEquipo = (id) => pedir(`${BASE}/equipos/${id}`, { method: 'DELETE' });
+export const moverEquipo = (id, direccion) => pedir(`${BASE}/equipos/${id}/mover`, enJson('POST', { direccion }));
+
+export const especialidad = (id) => pedir(`${BASE}/especialidades/${id}`);
+export const candidatosEspecialidad = (id, q) => pedir(`${BASE}/especialidades/${id}/candidatos${consulta({ q })}`);
+export const agregarAEspecialidad = (id, usuarioIds) => pedir(`${BASE}/especialidades/${id}/tecnicos`, enJson('POST', { usuarioIds }));
+export const quitarDeEspecialidad = (id, usuarioId) => pedir(`${BASE}/especialidades/${id}/tecnicos/${usuarioId}`, { method: 'DELETE' });
+
 export const destinos = () => pedir(`${BASE}/destinos`);
 export const guardarDestinos = (roles) => pedir(`${BASE}/destinos`, enJson('PUT', { roles }));
 

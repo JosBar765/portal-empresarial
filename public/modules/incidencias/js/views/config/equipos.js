@@ -3,14 +3,20 @@
 import { h, montar, sinRebote } from '../../utils/dom.js';
 import * as api from '../../api/configApi.js';
 import { abrirHoja, confirmar } from '../../components/modal.js';
-import { campoLinea, errorDeCampos, nota } from '../../components/campos.js';
+import { campoLinea, errorDeCampos, interruptor, nota } from '../../components/campos.js';
 import { aviso, avisarError, mensajeDe, botonEditar, botonPrincipal, encabezadoPestana, tablaConfig } from './comun.js';
 
 const personas = (n) => `${n} persona${n === 1 ? '' : 's'}`;
+const ELEGIDO = 'incidencias:equipo';
+
+// Otra pestaña puede pedir que Equipos abra uno en particular.
+export const recordarEquipo = (id) => { try { sessionStorage.setItem(ELEGIDO, String(id)); } catch (e) { /* solo comodidad */ } };
+const equipoPedido = () => { try { const id = Number(sessionStorage.getItem(ELEGIDO)); sessionStorage.removeItem(ELEGIDO); return id; } catch (e) { return 0; } };
 
 export async function mostrarEquipos(cont, { alCambiar } = {}) {
   let datos = await api.equipos();
-  let elegidoId = datos.equipos.length ? datos.equipos[0].id : null;
+  const pedido = equipoPedido();
+  let elegidoId = datos.equipos.some(e => e.id === pedido) ? pedido : (datos.equipos.length ? datos.equipos[0].id : null);
   let detalle = elegidoId ? await api.equipo(elegidoId) : null;
   let filtro = '';
   const listaEquipos = h('ul', { class: 'inc-equipos-lista' });
@@ -23,13 +29,28 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
     dibujar();
   }
 
+  const posicion = (id) => datos.equipos.findIndex(e => e.id === id);
+
+  async function mover(equipo, direccion) {
+    try { await api.moverEquipo(equipo.id, direccion); await recargar(); } catch (error) { avisarError(error, 'No se pudo mover'); }
+  }
+
+  function flecha(equipo, direccion) {
+    const punta = direccion === 'arriba' ? 0 : datos.equipos.length - 1;
+    return h('button', { class: 'inc-equipo-flecha', type: 'button', disabled: posicion(equipo.id) === punta, 'aria-label': `${direccion === 'arriba' ? 'Subir' : 'Bajar'} «${equipo.nombre}»`, 'data-mover': direccion,
+      onclick: () => mover(equipo, direccion) }, direccion === 'arriba' ? '▲' : '▼');
+  }
+
   function pintarLista() {
     const visibles = datos.equipos.filter(e => e.nombre.toLowerCase().includes(filtro));
-    montar(listaEquipos, visibles.length ? visibles.map(e => h('li', null, h('button', {
+    montar(listaEquipos, visibles.length ? visibles.map(e => h('li', { class: 'inc-equipo-fila' },
+      // Con la lista filtrada, subir o bajar movería respecto a equipos que no se ven.
+      filtro ? null : h('span', { class: 'inc-equipo-flechas' }, flecha(e, 'arriba'), flecha(e, 'abajo')),
+      h('button', {
       class: `inc-equipo${e.id === elegidoId ? ' inc-equipo--activo' : ''}`, type: 'button', 'aria-current': e.id === elegidoId ? 'true' : null, 'data-equipo': e.id,
       onclick: async () => { try { await recargar(e.id); } catch (error) { avisarError(error, 'No se pudo abrir'); } }
     }, h('span', { class: 'inc-equipo-cabeza' }, h('strong', { text: e.nombre }), h('span', { class: 'inc-tenue', text: e.activo ? personas(e.miembros) : 'Apagado' })),
-      h('span', { class: 'inc-tenue', text: e.supervisores.length ? `Supervisa: ${e.supervisores.map(s => s.nombre).join(', ')}` : 'Sin supervisor' })))) : [h('li', { class: 'inc-tenue', text: 'Ningún equipo coincide.' })]);
+      h('span', { class: 'inc-tenue', text: e.supervisores.length ? `Supervisa: ${e.supervisores.map(s => s.nombre).join(', ')}` : 'Sin supervisor' })))) : [h('li', { class: 'inc-tenue', text: datos.equipos.length ? 'Ningún equipo coincide.' : 'Todavía no hay equipos.' })]);
   }
 
   function hojaNombre(equipo = null) {
@@ -115,6 +136,41 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
     try { await api.actualizarEquipo(detalle.equipo.id, { activo }); aviso('success', activo ? 'Equipo encendido' : 'Equipo apagado', nombre); await recargar(); } catch (error) { avisarError(error); }
   }
 
+  async function eliminar() {
+    const { equipo, miembros, supervisores } = detalle;
+    const cuantos = `Tiene ${miembros.length} miembro${miembros.length === 1 ? '' : 's'} y ${supervisores.length} supervisor${supervisores.length === 1 ? '' : 'es'}.`;
+    const mensaje = `${cuantos} Sus miembros verán el respaldo de su tienda al usar «Pasar a…»${equipo.verificaTiendas && supervisores.length ? ' y sus supervisores dejarán de verificar tiendas por este equipo' : ''}. Las incidencias y su historial no cambian. Si solo quieres pausarlo, usa «Apagar equipo».`;
+    if (!(await confirmar({ titulo: `¿Eliminar «${equipo.nombre}»?`, mensaje, aceptar: 'Eliminar equipo', peligro: true }))) return;
+    try {
+      await api.eliminarEquipo(equipo.id);
+      aviso('success', 'Equipo eliminado', equipo.nombre);
+      elegidoId = null;
+      await recargar();
+    } catch (error) { avisarError(error, 'No se pudo eliminar'); }
+  }
+
+  function textoCobertura() {
+    const { equipo, supervisores, tiendas } = detalle;
+    if (!equipo.verificaTiendas) return 'Apagado: sus supervisores no verifican tiendas por este equipo.';
+    if (!tiendas.length) return 'Hoy no cubre ninguna tienda: sus miembros no tienen tienda asignada.';
+    if (!equipo.activo) return 'No está cubriendo tiendas porque el equipo está apagado.';
+    if (!supervisores.some(s => s.activo && s.puedeVerificar)) return 'No está cubriendo tiendas: ningún supervisor tiene el permiso «Verificar incidencias».';
+    return `Se actualiza solo al cambiar miembros o supervisores. Hoy cubre ${tiendas.length} tienda${tiendas.length === 1 ? '' : 's'}: ${tiendas.join(', ')}.`;
+  }
+
+  function bloqueVerificacion() {
+    const { equipo } = detalle;
+    return h('div', { class: 'inc-equipos-verifica' },
+      interruptor({ activo: equipo.verificaTiendas, etiqueta: 'Sus supervisores verifican las tiendas de sus miembros', alCambiar: async (nuevo) => {
+        try {
+          await api.actualizarEquipo(equipo.id, { verificaTiendas: nuevo });
+          aviso('success', nuevo ? 'Verificación encendida' : 'Verificación apagada', equipo.nombre);
+          await recargar();
+        } catch (error) { avisarError(error); throw error; }
+      } }),
+      h('div', null, h('strong', { text: 'Sus supervisores verifican las tiendas de sus miembros' }), h('p', { class: 'inc-tenue', text: textoCobertura() })));
+  }
+
   async function hojaSinSupervisor() {
     let lista;
     try { lista = (await api.sinSupervisor()).personas; } catch (error) { avisarError(error, 'No se pudo abrir'); return; }
@@ -163,8 +219,11 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
     const { equipo, supervisores, miembros } = detalle;
     return h('section', { class: 'inc-equipos-panel', 'aria-label': `Equipo ${equipo.nombre}` },
       h('div', { class: 'inc-equipos-titulo' }, h('h3', { text: equipo.nombre }), h('span', { class: `inc-chip ${equipo.activo ? 'inc-chip--ok' : 'inc-chip--neutro'}`, text: equipo.activo ? 'Activo' : 'Apagado' }),
-        h('span', { class: 'inc-equipos-botones' }, botonEditar(() => hojaNombre(equipo), 'Renombrar'), botonEditar(() => encender(!equipo.activo), equipo.activo ? 'Apagar equipo' : 'Encender equipo'))),
-      h('p', { class: 'inc-tenue', text: 'Quienes reportan en este equipo ven solo a sus supervisores al usar «Pasar a…».' }),
+        h('span', { class: 'inc-equipos-botones' }, botonEditar(() => hojaNombre(equipo), 'Renombrar'), botonEditar(() => encender(!equipo.activo), equipo.activo ? 'Apagar equipo' : 'Encender equipo'),
+          h('button', { class: 'btn btn--ghost btn--sm inc-btn-eliminar', type: 'button', onclick: eliminar }, 'Eliminar'))),
+      h('div', { class: 'inc-equipos-mover' }, ['arriba', 'abajo'].map(d => h('button', { class: 'btn btn--ghost btn--sm', type: 'button', disabled: posicion(equipo.id) === (d === 'arriba' ? 0 : datos.equipos.length - 1), onclick: () => mover(equipo, d) }, d === 'arriba' ? '↑ Subir' : '↓ Bajar'))),
+      h('p', { class: 'inc-tenue', text: 'En «Pasar a…», quien solo reporta ve únicamente a sus supervisores; quien atiende los ve primero.' }),
+      bloqueVerificacion(),
       h('div', { class: 'inc-equipos-seccion' }, h('h4', { text: 'Supervisores' }), botonEditar(() => hojaPersonas('supervisores'), '+ Agregar supervisor')),
       supervisores.length ? h('div', { class: 'inc-fichas' }, supervisores.map(s => h('span', { class: 'inc-ficha' }, s.nombre,
         s.sinPermiso ? h('span', { class: 'inc-chip inc-chip--alerta', title: 'Su rol no puede asignar incidencias', text: 'Sin permiso' }) : null,
