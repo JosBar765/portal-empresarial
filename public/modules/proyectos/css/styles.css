@@ -285,6 +285,7 @@ a.btn { text-decoration: none; }
 .aviso ion-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; color: var(--color-info-text); }
 .aviso-titulo { font-size: var(--text-sm); font-weight: 700; color: var(--color-info-text); }
 .aviso-texto { font-size: var(--text-sm); color: var(--color-text); }
+.aviso-titulo, .aviso-texto, .texto-parrafo, .linea-titulo, .linea-nota { overflow-wrap: anywhere; } /* texto libre sin espacios */
 .aviso--advertencia { border-color: var(--color-warning); background: var(--color-warning-bg); }
 .aviso--advertencia ion-icon, .aviso--advertencia .aviso-titulo { color: var(--color-warning); }
 .aviso--error { border-color: var(--color-danger); background: var(--color-danger-bg); }
