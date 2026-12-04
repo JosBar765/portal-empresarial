@@ -38,7 +38,7 @@ Route: direct inline (the owner did not ask for subagents).
 The repository has no test runner for features; pure rules get `node --test` scripts under `scripts/pantallas/` from P2.
 
 ## Evidence
-- P1: ci:sintaxis 860 files OK; ci:migraciones scenarios A and B OK on a disposable mysql:8.0; the three permissions reach Administrator only. Not checked in the browser. Not applied to the local database.
+- P1: ci:sintaxis 860 files OK; ci:migraciones scenarios A and B OK on a disposable mysql:8.0; the three permissions reach Administrator only. Not checked in the browser. Not applied to the local database. Commit df0c70d0; review assessment: medium, not due (under_budget), pending in the slice from a0ebdf5e.
 
 ## Next step
 P2.
