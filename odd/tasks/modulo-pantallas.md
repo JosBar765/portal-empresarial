@@ -26,7 +26,7 @@ Management asked for the digital signage tool inside the portal.
 
 ## Tasks
 - [x] P1 Migration (tables, initial settings, permissions), `seed.sql`, catalog, placeholder page, initial docs. Check: `ci:sintaxis`, `ci:migraciones` on a disposable MySQL.
-- [ ] P2 Panel API (`/api/pantallas`), env var and bucket. Check: see/modify rules against the original.
+- [x] P2 Panel API (`/api/pantallas`), env var and bucket. Check: see/modify rules against the original.
 - [ ] P3 TV: templates, player, keyed public feed. Check: side by side, landscape and portrait.
 - [ ] P4 Panel: contents and editor (preview, rich text, Excel paste). Check: side by side, desktop and mobile.
 - [ ] P5 Panel: screens, birthdays, settings, access. Check: side by side, desktop and mobile.
@@ -39,6 +39,8 @@ The repository has no test runner for features; pure rules get `node --test` scr
 
 ## Evidence
 - P1: ci:sintaxis 860 files OK; ci:migraciones scenarios A and B OK on a disposable mysql:8.0; the three permissions reach Administrator only. Not checked in the browser. Not applied to the local database. Commit df0c70d0; review assessment: medium, not due (under_budget), pending in the slice from a0ebdf5e.
+- P2: RED observed (rules module missing), then 12/12 rule tests; verificar-api.js 41/41 on a disposable mysql:8.0 with in-memory Storage (it caught a wrong import in the upload, fixed); ci:sintaxis 877 files OK. Real Supabase upload and app.js boot not exercised. Route: direct inline.
+- P2 pending, needs the owner: add `SUPABASE_STORAGE_BUCKET_PANTALLAS` to `.env.example` (denied by permission settings), to `scripts/ci/arranque.js` and to the bucket lists in `.agents/reglas/reglas_entornos.md` and `reglas_despliegue.md` (edit denied by the auto mode classifier). CI start-up check fails until arranque.js has it.
 
 ## Next step
-P2.
+Owner's answer on the pending P2 files, then P3.
