@@ -131,16 +131,20 @@ async function verificar() {
   prueba('pasarla a su supervisor sin comentario → En gestión a su nombre', r.s === 200 && r.d.incidencia.estado === 'en_gestion' && r.d.incidencia.tecnico.id === S.id, `${r.s} ${j(r.d)}`);
 
   r = await A.get('?vista=reportadas');
+  prueba('sin pedirlas, la lista no calcula opciones', r.s === 200 && !r.d.opciones, r.s);
+  r = await A.get('?vista=reportadas&conOpciones=1');
   prueba('la lista ofrece las tiendas y prioridades que contiene', r.s === 200 && r.d.opciones.tiendas.map(x => x.id).join() === String(t) && r.d.opciones.prioridades.length === 1, j(r.d.opciones));
   const otraPrioridad = Number(r.d.opciones.prioridades[0].id) + 1000;
   r = await A.get(`?vista=reportadas&tiendaId=${t}`);
   prueba('filtrar por tienda conserva lo de esa tienda', r.s === 200 && r.d.total === 1, j(r.d.total));
-  r = await A.get(`?vista=reportadas&prioridadId=${otraPrioridad}`);
+  r = await A.get(`?vista=reportadas&prioridadId=${otraPrioridad}&conOpciones=1`);
   prueba('filtrar por otra prioridad deja la lista vacía sin perder las opciones', r.s === 200 && r.d.total === 0 && r.d.opciones.prioridades.length === 1, j(r.d));
   r = await A.get('?vista=reportadas&tiendaId=1%20OR%201=1');
   prueba('un filtro de tienda inválido → 400', r.s === 400, r.s);
-  r = await A.get('?vista=todas');
+  r = await A.get('?vista=todas&conOpciones=1');
   prueba('las opciones de una lista sin permiso no se entregan', r.s === 403 && !r.d.opciones, r.s);
+  r = await A.get('?vista=reportadas&conOpciones=1&q=zzzz');
+  prueba('las opciones no dependen de la búsqueda', r.s === 200 && r.d.total === 0 && r.d.opciones.tiendas.length === 1, j(r.d.total));
 
   const id2 = await reportar(D, 'La lámpara del estudio parpadea');
   r = await D.get(`/${id2}`);

@@ -1,6 +1,6 @@
 // public/modules/incidencias/js/views/config/catalogos.js
 // Catálogos: lo que aparece al reportar y lo que decide quién atiende cada incidencia. Nada se borra: lo que ya no sirve se apaga.
-import { h, montar } from '../../utils/dom.js';
+import { h, montar, montarSinSaltar } from '../../utils/dom.js';
 import * as api from '../../api/configApi.js';
 import { abrirHoja } from '../../components/modal.js';
 import { campoLinea, campoNumero, campoSelect, interruptor, nota } from '../../components/campos.js';
@@ -84,7 +84,7 @@ export async function mostrarCatalogos(cont, { alCambiar } = {}) {
       return;
     }
     const { items } = await api.catalogo(sub);
-    montar(zona, encabezadoPestana(SUB.find(s => s[0] === sub)[1], TEXTOS[sub].ayuda, botonPrincipal(TEXTOS[sub].nueva, () => formulario(null))), tabla(items));
+    montarSinSaltar(zona, encabezadoPestana(SUB.find(s => s[0] === sub)[1], TEXTOS[sub].ayuda, botonPrincipal(TEXTOS[sub].nueva, () => formulario(null))), tabla(items));
   }
 
   function dibujarSubtabs() {

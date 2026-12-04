@@ -27,7 +27,10 @@ export async function cargarUsuarios() {
   state.usuariosResumen = data.resumen;
   state.usuarios = data.usuarios;
   state.dominiosCorreo = dominios;
+  // Bloquear o editar a alguien no devuelve la tabla al principio.
+  const desplazado = document.querySelector('.usuarios-vista .tabla-wrapper')?.scrollTop || 0;
   renderUsuarios();
+  if (desplazado) $('.usuarios-vista .tabla-wrapper').scrollTop = desplazado;
 }
 
 // Renderiza el cascarón (toolbar + filtros + tabla vacía) UNA sola vez;

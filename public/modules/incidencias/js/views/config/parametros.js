@@ -1,6 +1,6 @@
 // public/modules/incidencias/js/views/config/parametros.js
 // Parámetros: la pantalla se dibuja desde lo que declara el servidor (un parámetro nuevo aparece solo).
-import { h, montar } from '../../utils/dom.js';
+import { h, montarSinSaltar } from '../../utils/dom.js';
 import * as api from '../../api/configApi.js';
 import { interruptor } from '../../components/campos.js';
 import { aviso, avisarError, encabezadoPestana } from './comun.js';
@@ -43,7 +43,7 @@ export async function mostrarParametros(cont) {
         avisarError(error);
       }
     });
-    montar(cont, encabezadoPestana('Parámetros', 'Límites y avisos del módulo. Cada cambio se aplica desde ese momento.'),
+    montarSinSaltar(cont, encabezadoPestana('Parámetros', 'Límites y avisos del módulo. Cada cambio se aplica desde ese momento.'),
       h('section', { class: 'inc-seccion' }, h('div', { class: 'inc-reglas' }, filas), h('div', { class: 'inc-config-pie' }, guardar)));
   }
   dibujar();

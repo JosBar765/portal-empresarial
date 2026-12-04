@@ -1,6 +1,6 @@
 // public/modules/incidencias/js/views/config/especialidades.js
 // Catálogos › Especialidades: qué categorías le llegan a cada una y quién la atiende.
-import { h, montar, sinRebote } from '../../utils/dom.js';
+import { h, montar, sinRebote, montarSinSaltar } from '../../utils/dom.js';
 import * as api from '../../api/configApi.js';
 import { abrirHoja, confirmar } from '../../components/modal.js';
 import { errorDeCampos, nota } from '../../components/campos.js';
@@ -107,7 +107,7 @@ export async function mostrarEspecialidades(cont, { alEditar, alCambiar } = {}) 
   }
 
   function dibujar() {
-    montar(cont,
+    montarSinSaltar(cont,
       encabezadoPestana('Especialidades', 'Lo que sabe atender cada técnico.', botonPrincipal('Nueva especialidad', () => alEditar(null, () => cambio(null)))),
       h('div', { class: 'inc-equipos' }, h('aside', { class: 'inc-equipos-lateral' }, lista()), panel()));
   }

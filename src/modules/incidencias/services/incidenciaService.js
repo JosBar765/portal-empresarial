@@ -286,7 +286,8 @@ class IncidenciaService {
       incidenciaRepository.contar(vista, usuario.id, filtros),
       parametros.valores(),
       vista === 'buzon' ? personal.especialidadesDe(usuario.id) : Promise.resolve([]),
-      pagina === 1 ? incidenciaRepository.opcionesFiltro(vista, usuario.id) : Promise.resolve(null)
+      // Solo cuando se piden; si fallan, la lista se entrega igual, sin filtros.
+      String(query.conOpciones) === '1' ? incidenciaRepository.opcionesFiltro(vista, usuario.id).catch(() => null) : Promise.resolve(null)
     ]);
     const ahora = Date.now();
     const items = filas.map(f => {

@@ -1,6 +1,6 @@
 // public/modules/incidencias/js/views/config/verificadores.js
 // Verificadores: quién aprueba que una incidencia quedó resuelta, por tienda o por país entero.
-import { h, montar } from '../../utils/dom.js';
+import { h, montar, conservarDesliz } from '../../utils/dom.js';
 import * as api from '../../api/configApi.js';
 import { abrirHoja, confirmar } from '../../components/modal.js';
 import { recordarEquipo } from './equipos.js';
@@ -70,19 +70,24 @@ export async function mostrarVerificadores(cont, { alCambiar } = {}) {
   const pills = h('div', { class: 'inc-chips-filtro', role: 'group', 'aria-label': 'Filtrar por origen' });
   const buscador = h('input', { type: 'search', class: 'inc-buscador', placeholder: 'Buscar tienda o persona', 'aria-label': 'Buscar tienda o persona', autocomplete: 'off' });
   buscador.addEventListener('input', () => { filtro.q = buscador.value.trim().toLowerCase(); pintarTabla(); });
+  // Los botones se crean una vez: quien filtra con el teclado no pierde el foco.
+  const botones = FILTROS.map(([valor, texto]) => h('button', { class: 'inc-filtro', type: 'button', 'data-tipo': valor, onclick: () => { filtro.tipo = valor; pintarTabla(); } }, texto));
+  montar(pills, botones);
 
   function pintarTabla() {
-    montar(pills, FILTROS.map(([valor, texto]) => h('button', { class: `inc-filtro${filtro.tipo === valor ? ' inc-filtro--activo' : ''}`, type: 'button', 'aria-pressed': String(filtro.tipo === valor), onclick: () => { filtro.tipo = valor; pintarTabla(); } }, texto)));
+    botones.forEach(b => { const activo = b.dataset.tipo === filtro.tipo; b.classList.toggle('inc-filtro--activo', activo); b.setAttribute('aria-pressed', String(activo)); });
     const todas = filas();
     const visibles = todas.filter(f => (!filtro.tipo || f.tipo === filtro.tipo) && (!filtro.q || f.texto.includes(filtro.q)));
     montar(zonaTabla, tablaConfig({ columnas: ['Tienda o país', 'Verifica', 'De dónde sale', ''], filas: visibles, vacio: todas.length ? 'Ninguna fila coincide con ese filtro.' : 'No hay países encendidos.' }));
   }
 
   function dibujar() {
-    pintarTabla();
-    montar(cont,
-      encabezadoPestana('Verificadores', 'Quién aprueba que una incidencia quedó resuelta', botonPrincipal('Agregar verificador', () => formulario())),
-      h('div', { class: 'inc-filtros' }, buscador, pills), zonaTabla);
+    conservarDesliz(cont, () => {
+      pintarTabla();
+      montar(cont,
+        encabezadoPestana('Verificadores', 'Quién aprueba que una incidencia quedó resuelta', botonPrincipal('Agregar verificador', () => formulario())),
+        h('div', { class: 'inc-filtros' }, buscador, pills), zonaTabla);
+    });
   }
   dibujar();
   return {};

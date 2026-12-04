@@ -344,6 +344,11 @@ a.sidebar-item, a.btn { text-decoration: none; }
 /* El título ocupa lo que sobra y se recorta: cada incidencia cabe en una fila. */
 .inc-celda-titulo { width: 100%; max-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .inc-celda-titulo strong { font-weight: 600; color: var(--color-text); margin-right: 8px; }
+/* En pantallas medianas el título conserva un ancho legible; si falta sitio, se desliza la tabla. */
+@media (max-width: 1100px) {
+  .inc-lista .inc-tabla .inc-celda-titulo { min-width: 220px; max-width: 280px; white-space: normal; }
+  .inc-celda-ubicacion { max-width: 160px; }
+}
 .inc-celda-numero { white-space: nowrap; color: var(--color-text-secondary); }
 .inc-lista .inc-tabla td { white-space: nowrap; }
 .inc-celda-ubicacion { max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -364,8 +369,9 @@ a.sidebar-item, a.btn { text-decoration: none; }
 
 /* --- Formulario de reportar --- */
 .inc-reportar { width: 100%; max-width: 1200px; margin: 0 auto; }
-.inc-reportar-formulario .inc-seccion:first-child { position: relative; }
-.inc-reportar-formulario .inc-fotos-encabezado { position: absolute; top: 16px; right: 16px; }
+/* El contador de fotos comparte renglón con el título de su sección. */
+.inc-reportar-formulario .inc-seccion--fotos { position: relative; }
+.inc-seccion--fotos .inc-fotos-encabezado { position: absolute; top: 16px; right: 16px; }
 .inc-reportar-formulario legend { float: left; width: 100%; }
 .inc-reportar-formulario legend + * { clear: both; }
 .inc-reportar .inc-pagina-titulo > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
@@ -628,8 +634,10 @@ a.sidebar-item, a.btn { text-decoration: none; }
 .inc-tabla--matriz input { width: 18px; height: 18px; accent-color: var(--color-primary); }
 @media (min-width: 641px) {
   .inc-tabla--matriz th:first-child { width: 230px; position: sticky; left: 0; z-index: 1; }
+  .inc-tabla--matriz thead th:first-child { z-index: 3; }
   .inc-tabla--matriz tbody th .inc-tenue { font-size: var(--text-xs); }
 }
+.inc-equipo[aria-busy="true"] { opacity: .6; cursor: progress; }
 .inc-ayuda-permisos summary { cursor: pointer; min-height: 28px; font-size: var(--text-sm); font-weight: 600; color: var(--color-primary); }
 .inc-leyenda { list-style: none; margin: 0; padding: 0; color: var(--color-text-secondary); font-size: var(--text-xs); display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 2px 16px; }
 .inc-historial-config { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -641,6 +649,7 @@ a.sidebar-item, a.btn { text-decoration: none; }
   .inc-config-pie .btn { width: 100%; }
   .inc-config-encabezado .btn { width: 100%; }
   .inc-seccion { padding: 12px; }
+  .inc-seccion--fotos .inc-fotos-encabezado { top: 12px; right: 12px; }
   /* Las tablas de configuración se vuelven tarjetas: nada queda escondido a un lado. */
   .inc-tabla-config { border: none; background: none; overflow: visible; }
   .inc-tabla-config .inc-tabla { min-width: 0; }
@@ -951,7 +960,7 @@ body { font-size: var(--text-base); }
   .inc-config-panel:has(.inc-equipos--detalle) > .inc-config-encabezado { display: none; }
   .inc-equipos-volver { display: inline-flex !important; align-self: flex-start; min-height: 44px; }
   .inc-equipos-mas { display: inline-flex !important; width: 44px; height: 44px; margin-left: auto; justify-content: center; padding: 0; }
-  .inc-equipos-botones { display: none; }
+  .inc-equipos--maestro .inc-equipos-botones { display: none; }
   .inc-boton-icono { width: 44px; height: 44px; }
   .inc-enlace { min-height: 44px; }
   .inc-equipos-acciones { width: 100%; justify-content: space-between; }

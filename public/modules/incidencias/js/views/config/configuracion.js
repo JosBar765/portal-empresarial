@@ -39,9 +39,10 @@ export async function mostrarConfiguracion(cont, { pestana } = {}) {
   const panel = h('div', { class: 'inc-config-panel', id: 'config-panel', role: 'tabpanel' });
   const sesion = { vista: null, vivo: true, generales: [], propios: [] };
 
+  const haySinGuardar = () => Boolean(sesion.vista && sesion.vista.sinGuardar && sesion.vista.sinGuardar());
   // Con cambios sin guardar se pregunta antes de salir de la pestaña. Devuelve si se puede salir.
   async function puedeSalir() {
-    if (!(sesion.vista && sesion.vista.sinGuardar && sesion.vista.sinGuardar())) return true;
+    if (!haySinGuardar()) return true;
     if (!(await confirmar({ titulo: '¿Salir sin guardar?', mensaje: 'Hiciste cambios que todavía no se guardan. Si sales de esta pestaña, se pierden.', aceptar: 'Salir sin guardar', peligro: true }))) return false;
     sesion.vista.descartar && sesion.vista.descartar();
     return true;
@@ -52,7 +53,7 @@ export async function mostrarConfiguracion(cont, { pestana } = {}) {
     PESTANAS.map(([id, texto]) => {
       const a = h('a', { class: `inc-pestana${id === actual[0] ? ' inc-pestana--activa' : ''}`, href: `#/configuracion/${id}`, 'aria-current': id === actual[0] ? 'page' : null, text: texto });
       a.addEventListener('click', async (e) => {
-        if (id === actual[0] || !(sesion.vista && sesion.vista.sinGuardar && sesion.vista.sinGuardar())) return;
+        if (id === actual[0] || !haySinGuardar()) return;
         e.preventDefault();
         if (await puedeSalir()) irA(id);
       });

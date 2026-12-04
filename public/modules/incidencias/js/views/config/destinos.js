@@ -1,7 +1,7 @@
 // public/modules/incidencias/js/views/config/destinos.js
 // Destinos: los roles cuyas personas pueden recibir una incidencia que alguien les pasa (supervisores, gerencia…). Los técnicos
 // que cubren la tienda siempre pueden recibirlas. Cada interruptor se guarda al momento.
-import { h, montar } from '../../utils/dom.js';
+import { h, montarSinSaltar } from '../../utils/dom.js';
 import * as api from '../../api/configApi.js';
 import { interruptor, nota } from '../../components/campos.js';
 import { aviso, avisarError, tablaConfig, encabezadoPestana } from './comun.js';
@@ -10,7 +10,7 @@ export async function mostrarDestinos(cont, { alCambiar } = {}) {
   let datos = await api.destinos();
 
   function dibujar() {
-    montar(cont,
+    montarSinSaltar(cont,
       encabezadoPestana('Destinos', 'Elige quién puede recibir una incidencia cuando alguien se la pasa.'),
       datos.vacia ? nota('No hay ningún rol elegido: solo se podrá pasar a técnicos que cubran la tienda.', 'peligro') : null,
       tablaConfig({

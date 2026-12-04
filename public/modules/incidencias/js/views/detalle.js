@@ -1,7 +1,7 @@
 // public/modules/incidencias/js/views/detalle.js
 // El detalle de una incidencia: lo que se reportó, cómo va, quién la atiende y quién la revisa, y todo lo que ha pasado con ella
 // en un solo historial. Los botones salen de `acciones` (lo que el servidor permite a esta persona en este momento).
-import { h, icono, montar } from '../utils/dom.js';
+import { h, icono, montar, conservarDesliz } from '../utils/dom.js';
 import { detalle as pedirDetalle, comentar } from '../api/incidenciasApi.js';
 import { miniaturaAbrible } from '../components/visorFotos.js';
 import { chipPrioridad, chipEstado, chipTexto, chipEvolucion } from '../components/chips.js';
@@ -239,7 +239,13 @@ export async function mostrarDetalle(cont, id, { pestana = 'resumen' } = {}) {
       h('aside', { class: 'inc-detalle-lateral' }, tarjetaCursos(), tarjetaDetalles()));
   }
 
+  // Solo al cambiar de pestaña se empieza desde arriba.
   function dibujar() {
+    if (ctx.dibujada === ctx.pestana) conservarDesliz(cont, pintar); else pintar();
+    ctx.dibujada = ctx.pestana;
+  }
+
+  function pintar() {
     const { incidencia: i } = ctx.d;
     const { lista, acc } = botones();
     const tabs = [['resumen', 'Resumen'], ['historial', `Historial (${ctx.d.eventos.length})`]];

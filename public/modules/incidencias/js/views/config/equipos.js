@@ -1,6 +1,6 @@
 // public/modules/incidencias/js/views/config/equipos.js
 // Equipos: quién supervisa a quien solo reporta. En «Pasar a…» esas personas ven únicamente a los supervisores de sus equipos.
-import { h, icono, montar, sinRebote } from '../../utils/dom.js';
+import { h, icono, montar, sinRebote, conservarDesliz } from '../../utils/dom.js';
 import * as api from '../../api/configApi.js';
 import { abrirHoja, confirmar } from '../../components/modal.js';
 import { campoLinea, errorDeCampos, interruptor, nota } from '../../components/campos.js';
@@ -69,7 +69,7 @@ export async function mostrarEquipos(cont, { alCambiar, avisar } = {}) {
       return h('li', { class: 'inc-equipo-fila' },
         h('button', {
           class: `inc-equipo inc-equipo--conteo${e.id === elegidoId ? ' inc-equipo--activo' : ''}`, type: 'button', 'aria-current': e.id === elegidoId ? 'true' : null, 'data-equipo': e.id,
-          onclick: () => abrir(e.id)
+          onclick: (ev) => abrir(e.id, ev.currentTarget)
         }, h('span', { class: 'inc-equipo-datos' }, h('strong', { text: e.nombre }),
           h('span', { class: `inc-tenue${supervisan ? '' : ' inc-equipo-sin'}`, title: supervisan, text: `${e.activo ? '' : 'Apagado · '}${supervisan || 'Sin supervisor'}` })),
         h('span', { class: 'inc-equipo-conteo', title: personas(e.miembros), text: String(e.miembros) })),
@@ -78,9 +78,12 @@ export async function mostrarEquipos(cont, { alCambiar, avisar } = {}) {
     }) : [h('li', { class: 'inc-tenue', text: datos.equipos.length ? 'Ningún equipo coincide.' : 'Todavía no hay equipos.' })]);
   }
 
-  async function abrir(id) {
+  async function abrir(id, boton) {
+    const antes = verDetalle;
     verDetalle = true;
-    await refrescar(id);
+    // Con red lenta se ve que el toque sí llegó; si falla, no se salta a la ficha de otro equipo.
+    boton.setAttribute('aria-busy', 'true');
+    try { await recargar(id); } catch (error) { verDetalle = antes; avisarError(error, 'No se pudo abrir el equipo'); return; } finally { boton.removeAttribute('aria-busy'); }
     if (window.matchMedia('(max-width: 860px)').matches) window.scrollTo({ top: 0 });
   }
 
@@ -183,16 +186,17 @@ export async function mostrarEquipos(cont, { alCambiar, avisar } = {}) {
     await refrescar();
   }
 
-  function textoCobertura() {
+  // El texto y si hay tiendas que mostrar salen de las mismas condiciones.
+  function cobertura() {
     const { equipo, supervisores, tiendas } = detalle;
-    if (!equipo.verificaTiendas) return 'Apagado: sus supervisores no verifican tiendas por este equipo.';
-    if (!tiendas.length) return 'Hoy no cubre ninguna tienda: sus miembros no tienen tienda asignada.';
-    if (!equipo.activo) return 'No está cubriendo tiendas porque el equipo está apagado.';
-    if (!supervisores.some(s => s.activo && s.puedeVerificar)) return 'No está cubriendo tiendas: ningún supervisor tiene el permiso «Verificar incidencias».';
-    return `Hoy cubre ${tiendas.length} tienda${tiendas.length === 1 ? '' : 's'}`;
+    const sin = (texto) => ({ texto, cubre: false });
+    if (!equipo.verificaTiendas) return sin('Apagado: sus supervisores no verifican tiendas por este equipo.');
+    if (!tiendas.length) return sin('Hoy no cubre ninguna tienda: sus miembros no tienen tienda asignada.');
+    if (!equipo.activo) return sin('No está cubriendo tiendas porque el equipo está apagado.');
+    if (!supervisores.some(s => s.activo && s.puedeVerificar)) return sin('No está cubriendo tiendas: ningún supervisor tiene el permiso «Verificar incidencias».');
+    return { texto: `Hoy cubre ${tiendas.length} tienda${tiendas.length === 1 ? '' : 's'}`, cubre: true };
   }
 
-  const cubre = () => detalle.equipo.verificaTiendas && detalle.equipo.activo && detalle.tiendas.length > 0 && detalle.supervisores.some(s => s.activo && s.puedeVerificar);
   const verTiendas = () => abrirHoja({
     titulo: `Tiendas que cubre «${detalle.equipo.nombre}»`, cancelar: 'Cerrar',
     contenido: h('div', { class: 'inc-formulario-hoja' }, nota('Se actualiza solo al cambiar miembros o supervisores.'), h('ul', { class: 'inc-fichas' }, detalle.tiendas.map(t => h('li', { class: 'inc-chip inc-chip--neutro', text: t }))))
@@ -200,6 +204,7 @@ export async function mostrarEquipos(cont, { alCambiar, avisar } = {}) {
 
   function bloqueVerificacion() {
     const { equipo } = detalle;
+    const { texto, cubre } = cobertura();
     return h('div', { class: 'inc-equipos-verifica' },
       interruptor({ activo: equipo.verificaTiendas, etiqueta: 'Sus supervisores verifican las tiendas de sus miembros', alCambiar: async (nuevo) => {
         try {
@@ -209,7 +214,7 @@ export async function mostrarEquipos(cont, { alCambiar, avisar } = {}) {
         await refrescar();
       } }),
       h('div', null, h('strong', { text: 'Sus supervisores verifican las tiendas de sus miembros' }),
-        h('p', { class: 'inc-tenue' }, textoCobertura(), cubre() ? [' · ', h('button', { class: 'inc-enlace', type: 'button', onclick: verTiendas }, 'Ver cuáles')] : null)));
+        h('p', { class: 'inc-tenue' }, texto, cubre ? [' · ', h('button', { class: 'inc-enlace', type: 'button', onclick: verTiendas }, 'Ver cuáles')] : null)));
   }
 
   async function hojaSinSupervisor() {
@@ -298,7 +303,6 @@ export async function mostrarEquipos(cont, { alCambiar, avisar } = {}) {
   function panelDetalle() {
     if (!detalle) return h('section', { class: 'inc-equipos-panel' }, h('p', { class: 'inc-tenue', text: 'Crea un equipo para empezar.' }));
     const { equipo, supervisores } = detalle;
-    const [cabezaMiembros, miembros] = bloqueMiembros();
     return h('section', { class: 'inc-equipos-panel', 'aria-label': `Equipo ${equipo.nombre}` },
       h('button', { class: 'inc-enlace inc-equipos-volver', type: 'button', onclick: () => { verDetalle = false; dibujar(); } }, '← Equipos'),
       h('div', { class: 'inc-equipos-titulo' }, h('h3', { text: equipo.nombre }), h('span', { class: `inc-chip ${equipo.activo ? 'inc-chip--ok' : 'inc-chip--neutro'}`, text: equipo.activo ? 'Activo' : 'Apagado' }),
@@ -313,10 +317,17 @@ export async function mostrarEquipos(cont, { alCambiar, avisar } = {}) {
           h('button', { class: 'inc-ficha-quitar', type: 'button', 'aria-label': `Quitar a ${s.nombre}`, onclick: () => quitar('supervisores', s) }, '×'))))
           : h('span', { class: 'inc-tenue', text: 'Sin supervisor: se usa el respaldo de la tienda.' }),
         h('button', { class: 'inc-enlace', type: 'button', 'aria-label': 'Agregar supervisor', onclick: () => hojaPersonas('supervisores') }, '+ Agregar')),
-      cabezaMiembros, miembros);
+      bloqueMiembros());
   }
 
+  // Al cambiar de equipo la ficha empieza arriba; al guardar algo del mismo, se queda donde estaba.
+  let dibujado = null;
   function dibujar() {
+    if (dibujado === elegidoId) conservarDesliz(cont, pintar); else pintar();
+    dibujado = elegidoId;
+  }
+
+  function pintar() {
     const buscador = h('input', { type: 'search', placeholder: 'Buscar equipo', 'aria-label': 'Buscar equipo', value: filtro, autocomplete: 'off' });
     buscador.addEventListener('input', () => { filtro = buscador.value.trim().toLowerCase(); pintarLista(); });
     const desplazado = listaEquipos.scrollTop;
