@@ -96,3 +96,11 @@ test('Incidencias: todos sus tipos tienen categoría', () => {
   assert.ok(tipos.size >= 13, `solo se hallaron ${tipos.size}`);
   for (const t of tipos) assert.ok(categorias.categoriaDeTipo('incidencias', t), t);
 });
+
+test('Incidencias: quien solo reporta puede activar todo aviso que se le envía por la reasignación', () => {
+  const flujo = fs.readFileSync(path.join(SRC, 'modules/incidencias/services/flujoService.js'), 'utf8');
+  const linea = flujo.split('\n').find(l => l.includes('`Tu incidencia ${fila.correlativo} pasó a'));
+  const tipo = linea.match(/usuario, '(incidencia_[a-z_]+)'/)[1];
+  const suyas = visibles('incidencias', ['incidencias.ver', 'incidencias.reportar']);
+  assert.ok(suyas.includes(categorias.categoriaDeTipo('incidencias', tipo)), tipo);
+});

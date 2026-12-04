@@ -309,7 +309,7 @@ class FlujoService {
     if (nuevo) {
       await this._aviso(fila, usuario, 'incidencia_reasignada', comoTecnico ? `Te asignaron ${fila.correlativo}: «${fila.titulo}».` : `Te pasaron ${fila.correlativo}: «${fila.titulo}». Decide qué hacer con ella.`, [nuevo.id], { involucrados: [fila.tecnico_id].filter(Boolean) });
       if (fila.tecnico_id) await this._aviso(fila, usuario, 'incidencia_reasignada', `${fila.correlativo} pasó a ${nuevo.nombre}.`, [fila.tecnico_id]);
-      if (fila.reportada_por !== nuevo.id && fila.reportada_por !== fila.tecnico_id) await this._aviso(fila, usuario, 'incidencia_reasignada', `Tu incidencia ${fila.correlativo} pasó a ${nuevo.nombre}.`, [fila.reportada_por]);
+      if (fila.reportada_por !== nuevo.id && fila.reportada_por !== fila.tecnico_id) await this._aviso(fila, usuario, 'incidencia_cambio_tecnico', `Tu incidencia ${fila.correlativo} pasó a ${nuevo.nombre}.`, [fila.reportada_por]);
     } else {
       const candidatos = await this._candidatos(fila);
       await this._aviso({ ...fila, tecnico_id: null }, usuario, 'incidencia_devuelta', `${fila.correlativo} volvió al buzón${anterior ? ` (la tenía ${anterior})` : ''}: «${fila.titulo}».`, candidatos, { involucrados: [fila.tecnico_id, fila.reportada_por].filter(Boolean) });
