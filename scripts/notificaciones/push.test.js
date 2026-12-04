@@ -115,6 +115,26 @@ test('registrar guarda y no se rompe si falla el push', async () => {
   assert.ok(consultas.some(c => c.tag === 'push:destinos'));
 });
 
+test('un mensaje más largo que la columna se recorta en vez de perder el aviso', async () => {
+  reiniciar();
+  responder = (tag) => (tag === 'notificacion:insert_varias' ? { insertId: 10 } : []);
+  const guardado = async (mensaje) => {
+    consultas.length = 0;
+    await notificacionService.registrar([7], { modulo: 'vales', tipo: null, mensaje });
+    const insert = consultas.find(c => c.tag === 'notificacion:insert_varias').params[0][0][7];
+    // La búsqueda posterior filtra por mensaje: debe usar el mismo texto que se insertó.
+    assert.strictEqual(consultas.find(c => c.tag === 'notificacion:find_varias').params[3], insert);
+    return insert;
+  };
+  await sinRuido(async () => {
+    assert.strictEqual(await guardado('a'.repeat(500)), 'a'.repeat(500));
+    assert.strictEqual(await guardado('a'.repeat(501)), `${'a'.repeat(499)}…`);
+    // VARCHAR cuenta caracteres: un emoji no se parte por la mitad.
+    assert.strictEqual(await guardado('😀'.repeat(600)), `${'😀'.repeat(499)}…`);
+    await esperar();
+  });
+});
+
 test('revocar un usuario borra sus suscripciones y nunca lanza', async () => {
   reiniciar();
   await pushService.revocarUsuario(7);

@@ -22,6 +22,7 @@ Cada aviso del portal llega a la **campana** del módulo. Además, cada persona 
 |---|---|
 | Todo empieza apagado | Nadie recibe avisos del sistema sin activar el dispositivo y marcar la categoría |
 | La campana no cambia | Sigue recibiendo todo; guarda los avisos 30 días |
+| Texto largo | El aviso admite 500 caracteres; lo que sobra se recorta y termina en «…». El texto completo queda en el registro del módulo |
 | Las casillas son del usuario | Se ven igual en cualquier equipo |
 | La activación es del dispositivo | Hay que activar cada navegador o teléfono; vale para todos los módulos |
 | Cada módulo configura lo suyo | El engranaje solo aparece si el usuario tiene categorías en ese módulo |

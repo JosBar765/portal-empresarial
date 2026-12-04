@@ -9,6 +9,13 @@ const { MODULOS } = require('../permissions/modulesCatalog');
 const { ErrorDeNegocio } = require('../utils/erroresHttp');
 
 const POR_PAGINA = 20;
+const MAX_MENSAJE = 500; // ancho de `notificaciones.mensaje`
+
+// Un texto que no cabe haría fallar el INSERT y nadie recibiría el aviso. Se cuenta por caracteres, no por unidades UTF-16.
+function recortar(mensaje) {
+  const letras = Array.from(String(mensaje));
+  return letras.length > MAX_MENSAJE ? `${letras.slice(0, MAX_MENSAJE - 1).join('')}…` : mensaje;
+}
 
 // El módulo debe existir en el catálogo del portal.
 function validarModulo(modulo) {
@@ -19,7 +26,7 @@ function validarModulo(modulo) {
 class NotificacionService {
   async registrar(usuariosIds, datos) {
     validarModulo(datos.modulo);
-    const porUsuario = await notificacionRepository.crearParaUsuarios([...new Set(usuariosIds)], datos);
+    const porUsuario = await notificacionRepository.crearParaUsuarios([...new Set(usuariosIds)], { ...datos, mensaje: recortar(datos.mensaje) });
     porUsuario.forEach((notificacion, usuarioId) => socketManager.sendToRooms([`usuario:${usuarioId}`], 'notificacion_nueva', notificacion));
     pushService.enviar(datos.modulo, datos.tipo, porUsuario); // sin esperar: el push nunca frena la operación
   }
