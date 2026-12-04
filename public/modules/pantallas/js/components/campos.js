@@ -77,6 +77,22 @@ function multiHTML(attrs, op, valor, vacio, cumpleanos) {
     <div class="multi-pop">${cuerpo}${typeof op === 'string' ? '<input class="multi-otro" placeholder="Otro… (escribe y Enter)">' : ''}</div></details>`;
 }
 
+// La lista de una celda va junto a su botón, hacia arriba si abajo no cabe.
+export function ubicarListaDeTabla(multi) {
+  const lista = multi.querySelector('.multi-pop');
+  const boton = multi.getBoundingClientRect();
+  const margen = 8;
+  lista.style.maxHeight = '';
+  const alto = lista.offsetHeight;
+  const abajo = window.innerHeight - boton.bottom - margen;
+  const arriba = boton.top - margen;
+  const haciaArriba = alto > abajo && arriba > abajo;
+  const altoFinal = Math.min(alto, haciaArriba ? arriba : abajo);
+  lista.style.maxHeight = `${altoFinal}px`;
+  lista.style.top = `${haciaArriba ? boton.top - altoFinal - 4 : boton.bottom + 4}px`;
+  lista.style.left = `${Math.max(margen, Math.min(boton.left, document.documentElement.clientWidth - lista.offsetWidth - margen))}px`;
+}
+
 // El estado «a medias» de un grupo solo se puede poner con JavaScript.
 export const marcarParciales = (raiz) => raiz.querySelectorAll('input[data-grupo][data-parcial]').forEach(x => { x.indeterminate = true; x.removeAttribute('data-parcial'); });
 export function sincronizarGrupos(multi) {

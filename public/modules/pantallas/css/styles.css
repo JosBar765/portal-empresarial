@@ -322,7 +322,6 @@ a.sidebar-item, a.btn { text-decoration: none; }
 
 /* --- tabla editable --- */
 .pa .tabla-ed-env { overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding-bottom: 2px; }
-.pa .tabla-ed-env:has(.multi[open]) { overflow: visible; }
 .pa .tabla-ed { border-collapse: collapse; width: 100%; }
 .pa .tabla-ed th { background: var(--color-surface-muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--color-text-secondary); text-align: left; padding: 8px; white-space: nowrap; }
 .pa .tabla-ed td { padding: 4px; border-top: 1px solid var(--color-border); }
@@ -345,6 +344,8 @@ a.sidebar-item, a.btn { text-decoration: none; }
 .pa .multi-pop .check { padding: 6px 8px; border-radius: var(--radius-sm); }
 .pa .multi-pop .check:hover { background: var(--color-surface-muted); }
 .pa .multi-otro { margin-top: 6px; }
+/* Flota sobre la página para que la tabla conserve su desplazamiento. */
+.pa .tabla-ed .multi-pop { position: fixed; }
 .pa .multi-grupo + .multi-grupo { border-top: 1px solid var(--color-border); margin-top: 4px; padding-top: 4px; }
 .pa .multi-grupo .grupo small { margin-left: auto; font-size: 12px; }
 .pa .multi-miembros { padding-left: 22px; display: flex; flex-direction: column; }

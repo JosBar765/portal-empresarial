@@ -7,6 +7,7 @@ import { seguirAltoEncabezado, wireAccountMenu, wireSidebar, marcarActivo } from
 import { confirmar } from './components/modal.js';
 import { mostrarContenidos, mostrarTipos } from './views/contenidos.js';
 import { mostrarEditor } from './views/editor.js';
+import { ubicarListaDeTabla } from './components/campos.js';
 
 const iniciales = (nombre) => String(nombre || '').split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('');
 let rutaActual = window.location.hash;
@@ -89,5 +90,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.addEventListener('beforeunload', (e) => { if (state.sucio) { e.preventDefault(); e.returnValue = ''; } });
   // Cierra las listas de selección múltiple al hacer clic fuera.
   document.addEventListener('click', (e) => document.querySelectorAll('details.multi[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
+  // «toggle» y «scroll» no burbujean: se escuchan en la fase de captura.
+  const ubicarAbiertas = () => document.querySelectorAll('.tabla-ed details.multi[open]').forEach(ubicarListaDeTabla);
+  document.addEventListener('toggle', (e) => { if (e.target.matches?.('.tabla-ed details.multi[open]')) ubicarListaDeTabla(e.target); }, true);
+  window.addEventListener('scroll', (e) => { if (!e.target.closest?.('.multi-pop')) ubicarAbiertas(); }, true);
+  window.addEventListener('resize', ubicarAbiertas);
   await abrir();
 });
