@@ -6,6 +6,7 @@ const usuarioValeRepository = require('./repositories/usuarioValeRepository');
 const valeCreacionService = require('./services/valeCreacionService');
 const valeEvents = require('./events');
 const calendarioService = require('../../core/calendario/calendarioService');
+const sinSolape = require('../../core/utils/sinSolape');
 const { ESTADOS, esValeDeModificacion } = require('./services/valeHelpers');
 
 const INTERVALO_MS = 60 * 1000;
@@ -50,7 +51,7 @@ async function eliminarVencidos() {
 }
 
 // Cada paso captura sus errores: que falle el aviso no impide los vencimientos.
-async function revisarVigencia() {
+const revisarVigencia = sinSolape(async () => {
   for (const paso of [avisarPorExpirar, eliminarVencidos]) {
     try {
       await paso();
@@ -58,7 +59,7 @@ async function revisarVigencia() {
       console.error('[VigenciaWatcher] Error revisando vigencias:', error.message);
     }
   }
-}
+});
 
 function iniciar() {
   setInterval(revisarVigencia, INTERVALO_MS);
