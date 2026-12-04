@@ -858,6 +858,8 @@ a.sidebar-item, a.btn { text-decoration: none; }
 .inc-equipos-verifica p { margin: 4px 0 0; overflow-wrap: anywhere; }
 .inc-especialidad-vacia { color: #92400E; font-size: var(--text-xs); }
 .inc-equipos-panel .inc-tabla-config { overflow-x: auto; }
+.inc-tabla-config .inc-fichas { min-width: 0; }
+.inc-tabla-config .inc-fichas .inc-chip { white-space: normal; }
 @media (max-width: 860px) {
   .inc-equipo-flechas { display: none; }
   .inc-equipos-mover { display: flex; }

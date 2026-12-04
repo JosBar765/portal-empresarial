@@ -49,7 +49,7 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
       h('button', {
       class: `inc-equipo${e.id === elegidoId ? ' inc-equipo--activo' : ''}`, type: 'button', 'aria-current': e.id === elegidoId ? 'true' : null, 'data-equipo': e.id,
       onclick: async () => { try { await recargar(e.id); } catch (error) { avisarError(error, 'No se pudo abrir'); } }
-    }, h('span', { class: 'inc-equipo-cabeza' }, h('strong', { text: e.nombre }), h('span', { class: 'inc-tenue', text: e.activo ? personas(e.miembros) : 'Apagado' })),
+    }, h('span', { class: 'inc-equipo-cabeza' }, h('strong', { text: e.nombre }), h('span', { class: 'inc-tenue', title: personas(e.miembros), text: e.activo ? String(e.miembros) : 'Apagado' })),
       h('span', { class: 'inc-tenue', text: e.supervisores.length ? `Supervisa: ${e.supervisores.map(s => s.nombre).join(', ')}` : 'Sin supervisor' })))) : [h('li', { class: 'inc-tenue', text: datos.equipos.length ? 'Ningún equipo coincide.' : 'Todavía no hay equipos.' })]);
   }
 
