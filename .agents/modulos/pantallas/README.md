@@ -2,8 +2,22 @@
 
 Señalización digital para las televisiones de la planta: anuncios, cumpleaños, actividades, descarga de material, limpieza, métricas, ranking, órdenes importantes e imágenes.
 
-> **Estado:** en construcción en la rama `module/pantallas`. Avance en `odd/tasks/modulo-pantallas.md`.
-> **Origen:** sistema «Pantallas de Planta» entregado por gerencia (Express y SQLite). Se conservan todas sus funciones.
+> **Estado:** funciones portadas en la rama `module/pantallas`; comprobaciones pendientes en `odd/tasks/modulo-pantallas.md`.
+> **Origen:** sistema «Pantallas de Planta» entregado por gerencia (Express y SQLite).
+
+## Diferencias con el original
+
+| Original | En el portal |
+|---|---|
+| Ingreso, usuarios, contraseñas y roles propios | Los del portal; el reparto de pantallas y cumpleaños queda en «Accesos» |
+| Un editor nuevo puede agregar cumpleaños | Sin registro en «Accesos» solo consulta |
+| No hay usuario de solo consulta | `pantallas.ver` no cambia nada |
+| Televisión en `/p/<pantalla>` | `/tv/<pantalla>/<clave>`, con clave regenerable |
+| Elimina un contenido encendido | Primero se apaga |
+| Imágenes de hasta 15 MB en disco | Hasta 10 MB en el bucket del módulo; se borran solo en producción |
+| Diseño propio, trato de «usted» | Diseño del portal, trato de «tú» (la televisión no cambia) |
+| — | Ajustes también avisa si sales sin guardar |
+| Datos de ejemplo, respaldo, usuarios por consola e instalación en servidor propio | No se portan; el kiosco de Raspberry sí |
 
 ## Reglas
 
@@ -61,7 +75,7 @@ Señalización digital para las televisiones de la planta: anuncios, cumpleaños
 
 ## Verificación
 
-- Reglas: `node --test scripts/pantallas/reglas.test.js`.
+- Reglas y pegado desde Excel: `node --test scripts/pantallas/reglas.test.js scripts/pantallas/excel.test.js`.
 - API sobre una base desechable: `scripts/pantallas/verificar-api.js` (instrucciones en su cabecera).
 
 ## Dónde vive

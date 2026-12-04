@@ -30,7 +30,7 @@ Management asked for the digital signage tool inside the portal.
 - [ ] P3 TV: templates, player, keyed public feed. Check: side by side, landscape and portrait.
 - [ ] P4 Panel: contents and editor (preview, rich text, Excel paste). Check: side by side, desktop and mobile.
 - [ ] P5 Panel: screens, birthdays, settings, access. Check: side by side, desktop and mobile.
-- [ ] P6 Function-by-function review, docs, `CLAUDE.md`.
+- [x] P6 Function-by-function review, docs, `CLAUDE.md`.
 
 Route: direct inline (the owner did not ask for subagents).
 
@@ -51,6 +51,7 @@ The repository has no test runner for features; pure rules get `node --test` scr
 - Fix: the multi-select inside a table pushed the page sideways (same CSS rule as the original); its list now floats. Checked at 1366x800 and 375x812.
 - Owner declined a TV pairing code: the keyed address stays.
 - P5: birthday paste test-first (RED observed), 16/16 tests; ci:sintaxis 903 OK. Browser on the owner's server: screen create/vertical/ticker/key change (old key 404)/delete; birthdays add/edit/import with a bad row/delete; settings groups, locations, category saved and restored; admin-only list in Accesos; mobile 375 px without page overflow. NOT done: Accesos edit dialog (no non-administrator has module access locally), view-only and edit-only users, logo upload, side-by-side comparison, replace-all import. Route: direct inline.
+- P6: server, panel, components, Excel parser, player, TV page, default settings and kiosk script read against the original. One gap fixed (editor empty-screens message); deliberate differences listed in the module README. 16/16 tests, ci:sintaxis 903 OK, imports resolve; no browser run in this phase. View-only and edit-only users are covered by verificar-api.js at API level only (P3 run), not in the panel. Route: direct inline.
 
 ## Next step
-P6: function-by-function review against the original, a non-administrator user, image and logo upload, side-by-side comparison, CLAUDE.md row.
+Pending checks: view-only and edit-only users in the panel (needs the owner's permission to create local test users), image and logo upload, replace-all birthday import, side-by-side comparison. Before merge: bucket and env var per environment.

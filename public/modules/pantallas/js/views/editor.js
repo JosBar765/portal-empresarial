@@ -33,7 +33,7 @@ function formularioHTML(c, tipo, pantallas, cumpleanos) {
       ${esAdmin ? `<label class="check"><input type="checkbox" id="pa-todas" ${c.todas ? 'checked' : ''}> Todas las pantallas (incluso las que se creen después)</label>`
     : '<p class="ayuda">Solo aparecen las pantallas que tienes asignadas.</p><input type="checkbox" id="pa-todas" hidden>'}
       <div class="chips" id="pa-pantallas">${pantallas.length ? marcas(pantallas.map(p => [p.id, p.nombre]), id => c.pantallas.includes(id))
-    : `<p class="ayuda">${esAdmin ? 'Aún no hay pantallas.' : 'No tienes pantallas asignadas. Pide a un administrador que te las asigne.'}</p>`}</div>
+    : `<p class="ayuda">${esAdmin ? 'Aún no hay pantallas. Créalas en la sección Pantallas.' :'No tienes pantallas asignadas. Pide a un administrador que te las asigne.'}</p>`}</div>
     </div>
     <div class="seccion"><h3><span class="num">3</span>¿Cuándo se muestra?</h3>
       <p class="ayuda">Deja vacío para mostrarlo siempre. Al pasar la fecha final deja de mostrarse solo.</p>
