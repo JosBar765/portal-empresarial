@@ -140,5 +140,7 @@ storage.viaticos = new SupabaseStorage(config.supabase.bucketViaticos);
 storage.viaticosRecibos = new SupabaseStorage(config.supabase.bucketViaticosRecibos);
 // Las fotos de Incidencias viven en su propio bucket, con su propia regla de conservación.
 storage.incidencias = new SupabaseStorage(config.supabase.bucketIncidencias);
+// Imágenes y logo que se ven en las televisiones.
+storage.pantallas = new SupabaseStorage(config.supabase.bucketPantallas);
 
 module.exports = storage;

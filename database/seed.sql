@@ -80,11 +80,14 @@ INSERT INTO `permisos` (`id`, `codigo`, `nombre`, `modulo`, `descripcion`) VALUE
 (28, 'vales.ver_reportes', 'Ver Reportes de Actividad', 'vales', 'Permite ver la pestaña Reportes (actividad propia o de su equipo según el rol) y exportarla a PDF'),
 (29, 'prompts.ver', 'Ver Generador de Prompts', 'prompts', 'Permite acceder al módulo Generador de Prompts'),
 (30, 'prompts.generar', 'Generar prompts', 'prompts', 'Permite completar los parámetros de un producto y generar su prompt'),
-(31, 'prompts.administrar', 'Administrar productos del Generador de Prompts', 'prompts', 'Permite crear productos y definir sus parámetros y plantilla');
+(31, 'prompts.administrar', 'Administrar productos del Generador de Prompts', 'prompts', 'Permite crear productos y definir sus parámetros y plantilla'),
+(32, 'pantallas.ver', 'Ver Pantallas', 'pantallas', 'Permite entrar al módulo y consultar'),
+(33, 'pantallas.editar', 'Editar contenidos de Pantallas', 'pantallas', 'Permite manejar los contenidos y la cinta de avisos de las pantallas asignadas'),
+(34, 'pantallas.administrar', 'Administrar Pantallas', 'pantallas', 'Permite manejar pantallas, ajustes, accesos y todos los contenidos');
 
 INSERT INTO `rol_permisos` (`rol_id`, `permiso_id`) VALUES
 -- Administrador: único rol con el historial de vales (27)
-(1, 1), (1, 8), (1, 19), (1, 20), (1, 21), (1, 22), (1, 23), (1, 27), (1, 28), (1, 29), (1, 30), (1, 31),
+(1, 1), (1, 8), (1, 19), (1, 20), (1, 21), (1, 22), (1, 23), (1, 27), (1, 28), (1, 29), (1, 30), (1, 31), (1, 32), (1, 33), (1, 34),
 -- Asesor de Ventas
 (2, 1), (2, 2), (2, 3), (2, 12), (2, 13), (2, 24), (2, 25), (2, 29), (2, 30),
 -- Supervisor de Ventas: además de supervisar, crea y gestiona sus propios vales (2 crear, 12 confirmar,
