@@ -43,7 +43,7 @@ async function verificar() {
   // ------------------------------------------------------------ lo que dejaron las migraciones
   console.log('Lo que dejan las migraciones');
   const permisosDe = async (rol) => (await db.query("SELECT p.codigo FROM roles r JOIN rol_permisos rp ON rp.rol_id = r.id JOIN permisos p ON p.id = rp.permiso_id WHERE r.nombre = ? AND p.modulo = 'incidencias' ORDER BY p.codigo", [rol], 'eq:permisos')).map(f => f.codigo.split('.')[1]).join(',');
-  prueba('el rol Técnico solo ve y atiende', await permisosDe('Técnico') === 'resolver,ver', await permisosDe('Técnico'));
+  prueba('el rol Técnico ve, reporta y atiende', await permisosDe('Técnico') === 'reportar,resolver,ver', await permisosDe('Técnico'));
   prueba('el Supervisor de Ventas ve, reporta, atiende, verifica y asigna', await permisosDe('Supervisor de Ventas') === 'asignar,reportar,resolver,ver,verificar', await permisosDe('Supervisor de Ventas'));
   prueba('el asesor solo ve y reporta', await permisosDe('Asesor de Ventas') === 'reportar,ver', await permisosDe('Asesor de Ventas'));
   const nuevos = await una("SELECT COUNT(*) AS n FROM usuarios WHERE password_hash = '!sin-clave'");
@@ -51,7 +51,7 @@ async function verificar() {
   const sinClave = await fetch(`${BASE}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'mpirir@grupopremia.com', password: '!sin-clave' }) });
   prueba('un usuario recién creado no puede entrar (sin error del servidor)', sinClave.status >= 400 && sinClave.status < 500, sinClave.status);
   const equiposSembrados = await una('SELECT COUNT(*) AS n FROM incidencia_equipos');
-  prueba('los 20 equipos quedan creados', Number(equiposSembrados.n) === 20, equiposSembrados.n);
+  prueba('los 21 equipos quedan creados', Number(equiposSembrados.n) === 21, equiposSembrados.n);
 
   // ------------------------------------------------------------ cuentas
   const A = new Persona('sanmarcos@trofex.com'); const S = new Persona('supervisor@trofex.com'); const S2 = new Persona('ventas1@grupopremia.com');

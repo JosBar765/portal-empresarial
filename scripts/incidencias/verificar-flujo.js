@@ -407,7 +407,7 @@ async function verificar() {
       await db.query('INSERT INTO incidencia_equipo_supervisores VALUES (?, ?)', [insertId, supervisor], 'inc:equipo_supervisor');
     }
     // Los supervisores deben poder entrar al módulo.
-    await db.query("INSERT IGNORE INTO rol_permisos (rol_id, permiso_id) SELECT u.rol_id, p.id FROM usuarios u JOIN permisos p ON p.codigo = 'incidencias.ver' WHERE u.id IN (?)", [[X, V2]], 'inc:equipo_ver');
+    await db.query("INSERT IGNORE INTO rol_permisos (rol_id, permiso_id) SELECT u.rol_id, p.id FROM usuarios u JOIN permisos p ON p.codigo IN ('incidencias.ver', 'incidencias.asignar') WHERE u.id IN (?)", [[X, V2]], 'inc:equipo_ver');
     r = await rep('POST', '/', nuevo({ tiendaId: TB, zonaId: Z1, tipoActivoId: '' }), [PNG]);
     const incG = r.datos.incidencia.id;
     r = await rep('GET', `/${incG}`);

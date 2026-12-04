@@ -73,7 +73,7 @@ async function verificar() {
   await db.query('DELETE FROM incidencia_roles_destino', [], 'cb:destinos_vaciar');
   for (const rol of new Set([cuentas.A.rol, cuentas.S.rol, cuentas.G.rol])) await db.query('INSERT INTO incidencia_roles_destino (rol_id, activo, orden) VALUES (?, 1, ?)', [rol, rol], 'cb:destino');
   // La base es desechable: se parte sin el personal que siembran las migraciones. A y B solo reportan: sus supervisores son
-  // S, S2 y G (equipo 1); G tampoco asigna, así que el suyo es S2 (equipo 2).
+  // S, S2 y G (equipo 1); G no puede asignar, así que no se ofrece; G tampoco asigna, y su supervisor es S2 (equipo 2).
   for (const tabla of ['incidencia_verificadores', 'incidencia_equipos']) await db.query(`DELETE FROM ${tabla}`, [], 'cb:partir_limpio');
   await db.query('DELETE FROM incidencia_tecnicos WHERE usuario_id <> ?', [cuentas.T.id], 'cb:otros_tecnicos');
   for (const [nombre, miembros, supervisores] of [['Caja negra asesoras', [cuentas.A, cuentas.B], [cuentas.S, cuentas.S2, cuentas.G]], ['Caja negra gerencia', [cuentas.G], [cuentas.S2]]]) {
@@ -141,7 +141,7 @@ async function verificar() {
     r = await A.get(`/api/incidencias/${id1}`);
     const destinos = (r.d.opciones && r.d.opciones.destinos) || [];
     prueba('quien reportó puede pasarla mientras nadie la toma', r.s === 200 && r.d.acciones.reasignar === true && r.d.incidencia.estado === 'en_buzon');
-    prueba('y ve SOLO a sus supervisores: ni técnicos, ni a sí misma, ni a nadie más', destinos.length === 3 && [S.id, S2.id, G.id].every(id => destinos.some(d => d.id === id)), j(destinos.map(d => d.nombre)));
+    prueba('y ve SOLO a sus supervisores que pueden asignar: ni técnicos, ni quien no asigna, ni nadie más', destinos.length === 2 && [S.id, S2.id].every(id => destinos.some(d => d.id === id)), j(destinos.map(d => d.nombre)));
     prueba('a quien la reciba le llega «En gestión» y la pantalla sabe que viene de su equipo', destinos.every(d => d.queda === 'en_gestion' && d.grupo === 'supervisor') && r.d.opciones.supervision.origen === 'equipo', j(r.d.opciones.supervision));
     r = await T.get('/api/incidencias?vista=buzon');
     prueba('un técnico la ve en el buzón mientras está sin tomar', r.s === 200 && r.d.items.some(i => i.id === id1));

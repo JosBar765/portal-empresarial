@@ -235,6 +235,8 @@ async function verificar() {
     prueba('sin incidencias abiertas sí se desactiva', r.status === 200 && r.datos.tecnicos.find(t => t.usuarioId === U1).activo === false);
 
     console.log('Verificadores');
+    // Aquí se prueban los puestos a mano; los que salen de equipos los cubre la auditoría.
+    await db.query('UPDATE incidencia_equipos SET verifica_tiendas = 0', [], 'cfg:sin_equipos');
     r = await adm('GET', '/configuracion/verificadores');
     const sin0 = r.datos.sinVerificador;
     prueba('lista las tiendas de los países encendidos con quién las verifica', r.status === 200 && r.datos.tiendas.length > 0 && r.datos.tiendas.every(t => t.pais === 'Guatemala') && sin0 === r.datos.tiendas.filter(t => !t.efectivo).length);
