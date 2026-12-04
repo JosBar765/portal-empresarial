@@ -29,6 +29,8 @@ const viaticosRoutes = require('./modules/viaticos/routes');
 const incidenciasRoutes = require('./modules/incidencias/routes');
 const tiemposRoutes = require('./modules/tiempos/routes');
 const proyectosRoutes = require('./modules/proyectos/routes');
+const pantallasRoutes = require('./modules/pantallas/routes');
+const { LIMITE_CUERPO: LIMITE_CUERPO_PANTALLAS } = require('./modules/pantallas/constantes');
 const notificacionRoutes = require('./core/notifications/notificacionRoutes');
 const { MENSAJE_INTERNO } = require('./core/utils/erroresHttp');
 
@@ -54,6 +56,8 @@ app.use(helmet({
 // explícito de tamaño de body (el default de Express ya es 100kb, esto
 // solo lo deja documentado) — los uploads de archivos van aparte, por
 // multer, con su propio límite.
+// Pantallas guarda tablas pegadas de Excel: su límite va antes del general.
+app.use('/api/pantallas', express.json({ limit: LIMITE_CUERPO_PANTALLAS }));
 app.use(express.json({ limit: '200kb' }));
 app.use(express.urlencoded({ extended: true, limit: '200kb' }));
 app.use(cookieParser());
@@ -144,6 +148,9 @@ app.use('/api/incidencias', requireAuth, requirePermission('incidencias.ver'), i
 app.use('/api/tiempos', requireAuth, requirePermission('tiempos.ver'), tiemposRoutes);
 // Rutas de API del módulo Proyectos (la administración exige además proyectos.administrar)
 app.use('/api/proyectos', requireAuth, requirePermission('proyectos.ver'), proyectosRoutes);
+
+// Panel del módulo Pantallas (administrar exige además pantallas.administrar)
+app.use('/api/pantallas', requireAuth, requirePermission('pantallas.ver'), pantallasRoutes);
 
 // Centro de notificaciones (de cualquier usuario autenticado, sin permiso de módulo)
 app.use('/api/notificaciones', requireAuth, notificacionRoutes);

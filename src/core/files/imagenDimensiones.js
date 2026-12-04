@@ -30,6 +30,11 @@ function dimensionesJpeg(b) {
   return null;
 }
 
+function dimensionesGif(b) {
+  // firma(6) y luego ancho y alto del lienzo.
+  return b.length < 10 ? null : { ancho: b.readUInt16LE(6), alto: b.readUInt16LE(8) };
+}
+
 function dimensionesWebp(b) {
   if (b.length < 30) return null;
   const tipo = b.toString('ascii', 12, 16);
@@ -52,6 +57,7 @@ function dimensionesDeImagen(buffer, mimetype) {
     if (mimetype === 'image/png') return dimensionesPng(buffer);
     if (mimetype === 'image/jpeg' || mimetype === 'image/jpg') return dimensionesJpeg(buffer);
     if (mimetype === 'image/webp') return dimensionesWebp(buffer);
+    if (mimetype === 'image/gif') return dimensionesGif(buffer);
   } catch {
     return null;
   }
