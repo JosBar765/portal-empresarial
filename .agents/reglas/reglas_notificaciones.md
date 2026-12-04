@@ -108,6 +108,7 @@ módulo ─► notificacionService.registrar ─► guarda en `notificaciones` +
 - Un dispositivo que el servicio da por vencido (404 o 410) se borra solo.
 - Nadie se avisa a sí mismo: quien hace la acción queda fuera de los destinatarios.
 - En los vigilantes, un aviso que falla se anota en el log y no frena los demás ni los vencimientos.
+- Si una vuelta de vigencia o de atraso tarda más que su intervalo, la siguiente no empieza encima (`core/utils/sinSolape`).
 - Reenviar un vale rechazado vuelve a habilitar su aviso «por expirar».
 - Si el servidor marca avisos como leídos, emite `notificaciones_cambiaron` y las campanas abiertas se actualizan.
 - El navegador recuerda quién activó el dispositivo. Al cargar el portal o volver a él, repara la suscripción de esa persona (perdida, vencida o creada con otras claves) sin pedir nada. En iPhone puede requerir tocar «Activar».
@@ -231,5 +232,7 @@ Probado en desarrollo (Brave de escritorio): activación, flujo de Vales, rechaz
 - iPhone o iPad.
 - Las categorías «Bajas y eliminaciones» y los avisos «por vencer».
 - La visibilidad de categorías por rol (se dedujo de los emisores) y los avisos de Viáticos, Incidencias y Proyectos.
+
+Comprobado en local (2026-12-04), sin push: abrir avisos de Incidencias y Proyectos desde la campana lleva a su pantalla.
 
 Actualizar esta sección al comprobarlos.
