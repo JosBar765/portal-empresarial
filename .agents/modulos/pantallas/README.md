@@ -31,6 +31,14 @@ Señalización digital para las televisiones de la planta: anuncios, cumpleaños
 | `/cumpleanos`, `POST /cumpleanos/importar` | Cumpleaños |
 | `POST /subir` (campo `archivo`) | Imagen al bucket |
 
+## Panel: contenidos
+
+- Rutas por hash: `#/contenidos[/<pantalla>]`, `#/nuevo`, `#/contenido/<id>`, `#/contenido/nuevo/<tipo>`.
+- La lista filtra, ordena, enciende, duplica y elimina; un contenido encendido se apaga antes de eliminarlo.
+- El editor arma el formulario desde `public/tv/comun/tipos.js`; la vista previa es la misma página de la televisión.
+- Con solo `pantallas.ver`, o con pantallas ajenas, el contenido se abre en solo lectura.
+- Salir con cambios sin guardar pide confirmación.
+
 ## Televisión
 
 - Dirección: `/tv/<pantalla>/<clave>`, sin sesión y de solo lectura; sus datos salen de `GET /api/tv/<pantalla>/<clave>`.
