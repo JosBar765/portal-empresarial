@@ -183,7 +183,7 @@ await prueba('(b) reporte 6: tarjetas, diagnóstico, volumen y recepción, tabla
   for (const rotulo of ['Vales creados', 'Recibidos a tiempo', 'Con atraso / Sin recibir en plazo', 'Urgentes', 'Modificaciones']) tiene(info, rotulo);
   tiene(info, `${t.atrasados} / ${t.noRecibidos}`);
   tiene(info, 'Diagnóstico ejecutivo');
-  incluye(info, `Se crearon ${t.creados} vales: ${t.aTiempo} sin atraso (${textoPorcentaje(t.cumplimiento)} de los medidos) y ${t.atrasados} con atraso.`);
+  incluye(info, `Se crearon ${t.creados} vales: ${t.aTiempo} sin atraso (${textoPorcentaje(t.cumplimiento)} de los vencidos o recibidos) y ${t.atrasados} con atraso.`);
   incluye(info, `${t.noRecibidos} vales siguen sin recibir dentro de plazo.`);
   incluye(info, `Urgentes: ${t.urgentes} (${textoPorcentaje(t.porcentajeUrgentes)} de los creados); modificaciones: ${t.modificaciones} (${textoPorcentaje(t.porcentajeModificaciones)}).`);
   for (const g of ['Volumen comercial por tienda', 'Recepción a tiempo']) tiene(info, g.toUpperCase());

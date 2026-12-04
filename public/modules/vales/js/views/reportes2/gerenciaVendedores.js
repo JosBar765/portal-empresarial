@@ -13,7 +13,7 @@ function sumar(cuenta, vale) {
   if (vale.esMod) cuenta.modificaciones += 1;
 }
 
-// Cumplimiento y atraso van sobre los medidos (recibidos más vencidos sin recibir); urgentes y modificaciones, sobre creados.
+// Cumplimiento y atraso van sobre los vencidos o recibidos; urgentes y modificaciones, sobre creados.
 function cifras(c, meta) {
   const recibidos = c.aTiempo + c.atrasados;
   return {

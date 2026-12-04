@@ -157,8 +157,8 @@ const datosVend = {
 caso('R6: cinco tarjetas, resumen, recepción sobre recibidos y texto escapado', () => {
   const html = htmlVendedoresTiendas(datosVend, periodo);
   assert.equal((html.match(/class="rger-tarjeta"/g) || []).length, 5);
-  for (const texto of ['52 / 11', '77% de los medidos', '23% de los medidos con atraso', '24% de los creados',
-    'sobre los 225 vales medidos', '173 · 77%', '52 · 23%', '11 vales', 'Total general', 'Recibidos sin atraso', 'Modificaciones']) {
+  for (const texto of ['52 / 11', '225 vencidos o recibidos<', '77% de 225 vencidos o recibidos', '23% de 225 vencidos o recibidos', '24% de los creados',
+    'sobre los 225 vales vencidos o recibidos', '173 · 77%', '52 · 23%', '11 vales', 'Total general', 'Recibidos sin atraso', 'Modificaciones']) {
     assert.ok(html.includes(texto), texto);
   }
   assert.ok(!html.includes('<i>MTC</i>'));
@@ -177,7 +177,7 @@ caso('R6: la columna a tiempo se colorea con la meta general', () => {
 caso('R6: sin recibidos muestra raya y lo dice; sin tiendas es el estado vacío', () => {
   const nada = vendedor({ creados: 0, aTiempo: 0, atrasados: 0, recibidos: 0, urgentes: 0, modificaciones: 0, cumplimiento: null, porcentajeAtrasados: null, porcentajeUrgentes: null, porcentajeModificaciones: null });
   const html = htmlVendedoresTiendas({ ...datosVend, totales: { ...nada, meta: 90 }, grafica: { nivel: 'grupo', items: [], recepcion: { total: 0, aTiempo: 0, atrasados: 0, noRecibidos: 0 } } }, periodo);
-  assert.ok(html.includes('Sin vales medidos'));
+  assert.ok(html.includes('Sin vales vencidos o recibidos'));
   assert.ok(html.includes('Sin vales creados'));
   assert.ok(html.includes('0 · —'));
   const vacio = htmlVendedoresTiendas({ ...datosVend, tiendas: [] }, periodo);
