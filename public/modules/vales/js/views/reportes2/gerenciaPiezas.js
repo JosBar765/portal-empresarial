@@ -66,8 +66,10 @@ export function htmlApiladas(grupos, segmentos, textoTotal) {
     // La cifra solo va dentro del tramo si cabe.
     const tramos = segmentos.filter(s => g[s.clave] > 0).map(s => `<span class="rger-tramo rger-color--${s.color}" data-parte="${s.color}" data-valor="${g[s.clave]}" style="flex:${g[s.clave]}">${g[s.clave] / maximo >= 0.1 ? g[s.clave] : ''}</span>`).join('');
     return `<li class="rger-col" ${conEmergente(g.nombre, segmentos.map(s => `${s.rotulo}: ${g[s.clave]}`))}>
+      <span class="rger-col-cuerpo">
       <span class="rger-col-total"><span class="rger-solo-ancho">${escapeHtml(textoTotal(g.total))}</span><span class="rger-solo-angosto">${g.total}</span></span>
       <span class="rger-pista"><span class="rger-pila" data-max="${maximo}" style="--razon:${razon(g.total, maximo)}">${tramos}</span></span>
+      </span>
       <span class="rger-col-nombre">${escapeHtml(g.nombre)}</span>
     </li>`;
   };
