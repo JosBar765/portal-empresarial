@@ -262,6 +262,7 @@
         estado.noLeidas += 1;
         render();
       });
+      socket.on('notificaciones_cambiaron', recargar); // el servidor marcó avisos como leídos
     }
     render();
     cargar(true);

@@ -26,7 +26,7 @@ class ValeRechazoRepository {
     return db.transaccion(async (tx) => {
       const res = await tx.query(
         `UPDATE vales SET estado_id = (SELECT id FROM estados_vale WHERE nombre = ?),
-           rechazado_por = NULL, rechazado_en = NULL, rechazo_motivo = NULL
+           rechazado_por = NULL, rechazado_en = NULL, rechazo_motivo = NULL, vigencia_aviso_en = NULL
          WHERE id = ? AND estado_id = (SELECT id FROM estados_vale WHERE nombre = 'RECHAZADO')`,
         [estadoDestino, valeId],
         'vale:reenviar'

@@ -120,7 +120,8 @@ class GestionService {
       }
     }
     try {
-      await notificacionService.registrar([solicitanteId], {
+      // Quien decide sobre su propia solicitud no se avisa a sí mismo.
+      await notificacionService.registrar([solicitanteId].filter(id => id !== actorId), {
         modulo: NOTIFICACION.MODULO,
         tipo: autorizada ? NOTIFICACION.TIPO_AUTORIZADA : NOTIFICACION.TIPO_RECHAZADA,
         nivel: autorizada ? NOTIFICACION.NIVEL : NOTIFICACION.NIVEL_RECHAZO,

@@ -310,7 +310,8 @@ class LiquidacionService {
   // Aviso a contabilidad y tiempo real; un fallo se registra y no deshace la liquidación.
   async despuesDelCommit(usuario, fila) {
     try {
-      const destinatarios = await destinatarioRepo.listarConPermiso(PERMISOS.LIQUIDAR);
+      // Nadie se avisa a sí mismo.
+      const destinatarios = (await destinatarioRepo.listarConPermiso(PERMISOS.LIQUIDAR)).filter(id => id !== usuario.id);
       await notificacionService.registrar(destinatarios, {
         modulo: NOTIFICACION.MODULO,
         tipo: NOTIFICACION.TIPO_LIQUIDADA,

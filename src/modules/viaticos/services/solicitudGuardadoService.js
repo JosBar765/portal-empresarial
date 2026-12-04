@@ -227,7 +227,8 @@ class SolicitudGuardadoService {
     }
     const detalle = await solicitudService.obtener(usuario, id);
     try {
-      const destinatarios = await destinatarioRepo.listarConPermiso(PERMISOS.AUTORIZAR);
+      // Nadie se avisa a sí mismo.
+      const destinatarios = (await destinatarioRepo.listarConPermiso(PERMISOS.AUTORIZAR)).filter(id => id !== usuario.id);
       await notificacionService.registrar(destinatarios, {
         modulo: NOTIFICACION.MODULO,
         tipo: esModificacion ? NOTIFICACION.TIPO_MODIFICADA : NOTIFICACION.TIPO_NUEVA,

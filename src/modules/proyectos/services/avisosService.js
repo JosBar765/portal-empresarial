@@ -6,6 +6,7 @@ const avisosRepository = require('../repositories/avisosRepository');
 const aprobadorService = require('./aprobadorService');
 const configRepository = require('../repositories/configRepository');
 const notificacionService = require('../../../core/notifications/notificacionService');
+const socketManager = require('../../../core/websocket/socketManager');
 const { ROLES, EVENTOS, evento } = require('../eventos');
 const { ErrorDeNegocio } = require('../../../core/utils/erroresHttp');
 const { errorDeValidacion } = require('../errores');
@@ -106,7 +107,8 @@ class AvisosService {
 
   // Cuando la acción que pedía un aviso ya se resolvió (p. ej. la activación pedida), el aviso deja de estar pendiente para todos.
   async resolver(clave, proyectoId) {
-    await avisosRepository.marcarLeidos(clave, proyectoId);
+    const afectados = await avisosRepository.marcarLeidos(clave, proyectoId);
+    socketManager.sendToRooms(afectados.map(id => `usuario:${id}`), 'notificaciones_cambiaron', {});
   }
 }
 
