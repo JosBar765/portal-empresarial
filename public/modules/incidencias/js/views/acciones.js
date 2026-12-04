@@ -238,7 +238,8 @@ export function crearAcciones(d, alCambiar) {
       let filtro = 'todos'; // en el celular: solo un tipo de destino (rol o técnicos)
       const tituloDe = (x) => (x.grupo === 'tecnico' ? 'Técnicos que cubren la tienda' : (x.grupo === 'supervisor' ? 'Tus supervisores' : x.rol));
       // Tus supervisores arriba y los técnicos al final.
-      const peso = (t) => (t === 'Tus supervisores' ? 0 : (t === 'Técnicos que cubren la tienda' ? 2 : 1));
+      const PESOS = { supervisor: 0, tecnico: 2 };
+      const peso = (x) => (x.grupo in PESOS ? PESOS[x.grupo] : 1);
       const filtros = h('div', { class: 'inc-filtros-destino', role: 'group', 'aria-label': 'Filtrar por tipo' });
       const buscador = h('input', { type: 'search', placeholder: 'Buscar por nombre', 'aria-label': 'Buscar por nombre', autocomplete: 'off' });
       const lista = h('div', { class: 'inc-destinos', 'data-campo': 'tecnicoId', role: 'radiogroup', 'aria-label': 'A quién se la pasas' });
@@ -256,10 +257,10 @@ export function crearAcciones(d, alCambiar) {
         for (const x of visibles) {
           const titulo = tituloDe(x);
           let g = grupos.find(y => y.titulo === titulo);
-          if (!g) { g = { titulo, filas: [] }; grupos.push(g); }
+          if (!g) { g = { titulo, peso: peso(x), filas: [] }; grupos.push(g); }
           g.filas.push(x);
         }
-        grupos.sort((a, b) => peso(a.titulo) - peso(b.titulo));
+        grupos.sort((a, b) => a.peso - b.peso);
         const partes = grupos.map(g => h('div', { class: 'inc-destinos-grupo' }, h('span', { class: 'inc-etiqueta', text: g.titulo.toUpperCase() }),
           g.filas.map(x => filaDe(x.id, x.nombre, x.grupo === 'tecnico' ? `${x.especialidades ? `${x.especialidades} · ` : ''}${x.abiertas} abierta${x.abiertas === 1 ? '' : 's'}` : x.rol,
             x.queda === 'en_proceso' ? 'Para trabajar' : 'Para decidir', x.queda === 'en_proceso' ? 'inc-chip--estado-en_proceso' : 'inc-chip--gestion'))));

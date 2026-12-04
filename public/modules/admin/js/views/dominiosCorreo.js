@@ -5,7 +5,12 @@ import { guardarDominiosCorreo } from '../api/adminApi.js';
 
 export function renderDominiosCorreo(cont) {
   const puede = Boolean(state.user && (state.user.rolId === 1 || (state.user.permissions || []).includes('admin.usuarios.gestionar')));
-  const dominios = state.dominiosCorreo || [];
+  // Si no se pudieron leer no se muestra una lista vacía: parecería que se acepta cualquiera y al guardar se perdería la real.
+  if (!state.dominiosCorreo) {
+    cont.innerHTML = '<h3>Dominios de correo permitidos</h3><p>No se pudieron cargar. Recarga la página para verlos o cambiarlos.</p>';
+    return;
+  }
+  const dominios = state.dominiosCorreo;
   cont.innerHTML = `
     <h3>Dominios de correo permitidos</h3>
     <p>Solo se pueden crear o cambiar correos con estos dominios. Las cuentas que ya existen no se bloquean. Sin dominios en la lista, se acepta cualquiera.</p>
@@ -16,13 +21,18 @@ export function renderDominiosCorreo(cont) {
   `;
   if (!puede) return;
 
+  // La lista se guarda completa: mientras tanto no se admite otro cambio, que partiría de la lista vieja.
+  const bloquear = (si) => cont.querySelectorAll('button, input').forEach(el => { el.disabled = si; });
+
   async function guardar(lista, mensaje) {
+    bloquear(true);
     try {
       state.dominiosCorreo = (await guardarDominiosCorreo(lista)).dominios;
       window.toast.success('Dominios actualizados', mensaje);
       renderDominiosCorreo(cont);
     } catch (error) {
       window.toast.error('No se pudo guardar', error.message);
+      bloquear(false);
     }
   }
 

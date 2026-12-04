@@ -21,18 +21,35 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
   let filtro = '';
   const listaEquipos = h('ul', { class: 'inc-equipos-lista' });
 
+  let turno = 0;
   async function recargar(id = elegidoId) {
-    datos = await api.equipos();
-    elegidoId = id || (datos.equipos[0] && datos.equipos[0].id) || null;
-    detalle = elegidoId ? await api.equipo(elegidoId) : null;
+    const mio = ++turno;
+    const nuevos = await api.equipos();
+    // El equipo elegido puede haberlo eliminado otra persona.
+    const elegido = nuevos.equipos.some(e => e.id === id) ? id : (nuevos.equipos.length ? nuevos.equipos[0].id : null);
+    const ficha = elegido ? await api.equipo(elegido) : null;
+    // Una respuesta atrasada no pisa a la de un clic posterior.
+    if (mio !== turno) return;
+    datos = nuevos; elegidoId = elegido; detalle = ficha;
     if (alCambiar) alCambiar();
     dibujar();
   }
 
+  // Fallar al refrescar no significa que el cambio no se haya guardado: se avisa aparte.
+  async function refrescar(id) {
+    try { await recargar(id); } catch (error) { avisarError(error, 'No se pudo actualizar la pantalla'); }
+  }
+
   const posicion = (id) => datos.equipos.findIndex(e => e.id === id);
 
+  let moviendo = false;
   async function mover(equipo, direccion) {
-    try { await api.moverEquipo(equipo.id, direccion); await recargar(); } catch (error) { avisarError(error, 'No se pudo mover'); }
+    // Un doble clic no debe saltar dos lugares.
+    if (moviendo) return;
+    moviendo = true;
+    try { await api.moverEquipo(equipo.id, direccion); } catch (error) { avisarError(error, 'No se pudo mover'); }
+    await refrescar();
+    moviendo = false;
   }
 
   function flecha(equipo, direccion) {
@@ -48,7 +65,7 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
       filtro ? null : h('span', { class: 'inc-equipo-flechas' }, flecha(e, 'arriba'), flecha(e, 'abajo')),
       h('button', {
       class: `inc-equipo${e.id === elegidoId ? ' inc-equipo--activo' : ''}`, type: 'button', 'aria-current': e.id === elegidoId ? 'true' : null, 'data-equipo': e.id,
-      onclick: async () => { try { await recargar(e.id); } catch (error) { avisarError(error, 'No se pudo abrir'); } }
+      onclick: () => refrescar(e.id)
     }, h('span', { class: 'inc-equipo-cabeza' }, h('strong', { text: e.nombre }), h('span', { class: 'inc-tenue', title: personas(e.miembros), text: e.activo ? String(e.miembros) : 'Apagado' })),
       h('span', { class: 'inc-tenue', text: e.supervisores.length ? `Supervisa: ${e.supervisores.map(s => s.nombre).join(', ')}` : 'Sin supervisor' })))) : [h('li', { class: 'inc-tenue', text: datos.equipos.length ? 'Ningún equipo coincide.' : 'Todavía no hay equipos.' })]);
   }
@@ -61,7 +78,7 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
         if (nombre.valor().length < 3) throw errorDeCampos({ nombre: 'Escribe un nombre de 3 a 80 caracteres.' });
         const r = equipo ? await api.actualizarEquipo(equipo.id, { nombre: nombre.valor() }) : await api.crearEquipo({ nombre: nombre.valor() });
         aviso('success', equipo ? 'Equipo renombrado' : 'Equipo creado', r.equipo.nombre);
-        await recargar(r.equipo.id);
+        await refrescar(r.equipo.id);
       } }]
     });
   }
@@ -110,7 +127,7 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
     abrirHoja({
       titulo: `${esSupervisor ? 'Agregar supervisor' : 'Agregar miembros'} a «${equipo.nombre}»`, alta: true,
       contenido: h('div', { class: 'inc-formulario-hoja' },
-        esSupervisor ? nota('Solo aparecen personas cuyo rol puede asignar incidencias.') : null,
+        esSupervisor ? nota('Solo aparecen personas cuyo rol puede ver el módulo y asignar incidencias.') : null,
         h('div', { class: 'inc-campo inc-campo--ancho' }, buscador),
         h('div', { class: 'inc-equipos-filtros' }, esSupervisor ? null : tiendas, h('label', { class: 'inc-equipos-check' }, soloLibres, h('span', { text: 'Solo sin equipo' }))),
         masivo, resultados, cuenta),
@@ -118,7 +135,7 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
         if (!marcadas.size) throw errorDeCampos({ usuarioId: 'Elige al menos a una persona.' });
         await api.agregarAEquipo(equipo.id, lista, [...marcadas.keys()]);
         aviso('success', 'Equipo actualizado', personas(marcadas.size));
-        await recargar();
+        await refrescar();
       } }]
     });
     buscar();
@@ -127,26 +144,27 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
   async function quitar(lista, p) {
     const deQue = lista === 'supervisores' ? 'dejará de supervisar' : 'dejará de ser parte de';
     if (!(await confirmar({ titulo: 'Quitar del equipo', mensaje: `${p.nombre} ${deQue} «${detalle.equipo.nombre}».`, aceptar: 'Quitar', peligro: true }))) return;
-    try { await api.quitarDeEquipo(detalle.equipo.id, lista, p.id); aviso('success', 'Quitado del equipo', p.nombre); await recargar(); } catch (error) { avisarError(error, 'No se pudo quitar'); }
+    try { await api.quitarDeEquipo(detalle.equipo.id, lista, p.id); aviso('success', 'Quitado del equipo', p.nombre); } catch (error) { avisarError(error, 'No se pudo quitar'); }
+    await refrescar();
   }
 
   async function encender(activo) {
     const nombre = detalle.equipo.nombre;
     if (!activo && !(await confirmar({ titulo: 'Apagar equipo', mensaje: `Los miembros de «${nombre}» dejarán de ver a sus supervisores de este equipo en «Pasar a…».`, aceptar: 'Apagar', peligro: true }))) return;
-    try { await api.actualizarEquipo(detalle.equipo.id, { activo }); aviso('success', activo ? 'Equipo encendido' : 'Equipo apagado', nombre); await recargar(); } catch (error) { avisarError(error); }
+    try { await api.actualizarEquipo(detalle.equipo.id, { activo }); aviso('success', activo ? 'Equipo encendido' : 'Equipo apagado', nombre); } catch (error) { avisarError(error); }
+    await refrescar();
   }
 
   async function eliminar() {
     const { equipo, miembros, supervisores } = detalle;
     const cuantos = `Tiene ${miembros.length} miembro${miembros.length === 1 ? '' : 's'} y ${supervisores.length} supervisor${supervisores.length === 1 ? '' : 'es'}.`;
-    const mensaje = `${cuantos} Sus miembros verán el respaldo de su tienda al usar «Pasar a…»${equipo.verificaTiendas && supervisores.length ? ' y sus supervisores dejarán de verificar tiendas por este equipo' : ''}. Las incidencias y su historial no cambian. Si solo quieres pausarlo, usa «Apagar equipo».`;
+    const mensaje = `${cuantos} Sus miembros dejarán de ver en «Pasar a…» a los supervisores de este equipo (quien no tenga otros verá el respaldo de su tienda)${equipo.verificaTiendas && supervisores.length ? ' y sus supervisores dejarán de verificar tiendas por este equipo' : ''}. Las incidencias y su historial no cambian. Si solo quieres pausarlo, usa «Apagar equipo».`;
     if (!(await confirmar({ titulo: `¿Eliminar «${equipo.nombre}»?`, mensaje, aceptar: 'Eliminar equipo', peligro: true }))) return;
     try {
       await api.eliminarEquipo(equipo.id);
       aviso('success', 'Equipo eliminado', equipo.nombre);
-      elegidoId = null;
-      await recargar();
     } catch (error) { avisarError(error, 'No se pudo eliminar'); }
+    await refrescar();
   }
 
   function textoCobertura() {
@@ -165,8 +183,8 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
         try {
           await api.actualizarEquipo(equipo.id, { verificaTiendas: nuevo });
           aviso('success', nuevo ? 'Verificación encendida' : 'Verificación apagada', equipo.nombre);
-          await recargar();
-        } catch (error) { avisarError(error); throw error; }
+        } catch (error) { avisarError(error); await refrescar(); throw error; }
+        await refrescar();
       } }),
       h('div', null, h('strong', { text: 'Sus supervisores verifican las tiendas de sus miembros' }), h('p', { class: 'inc-tenue', text: textoCobertura() })));
   }
@@ -187,7 +205,7 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
             aviso('success', 'Asignado al equipo', p.nombre);
             lista = lista.filter(x => x.id !== p.id);
             pintar();
-            await recargar();
+            await refrescar();
           } catch (error) { destino.value = ''; avisarError(error); }
         });
         return h('li', null, h('span', { class: 'inc-persona-datos' }, h('strong', { text: p.nombre }), h('span', { class: 'inc-tenue', text: [p.email, p.tienda || p.rol].filter(Boolean).join(' · ') })), destino);
@@ -226,9 +244,9 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
       bloqueVerificacion(),
       h('div', { class: 'inc-equipos-seccion' }, h('h4', { text: 'Supervisores' }), botonEditar(() => hojaPersonas('supervisores'), '+ Agregar supervisor')),
       supervisores.length ? h('div', { class: 'inc-fichas' }, supervisores.map(s => h('span', { class: 'inc-ficha' }, s.nombre,
-        s.sinPermiso ? h('span', { class: 'inc-chip inc-chip--alerta', title: 'Su rol no puede asignar incidencias', text: 'Sin permiso' }) : null,
+        s.sinPermiso ? h('span', { class: 'inc-chip inc-chip--alerta', title: 'Su rol no puede ver el módulo o asignar incidencias', text: 'Sin permiso' }) : null,
         h('button', { class: 'inc-ficha-quitar', type: 'button', 'aria-label': `Quitar a ${s.nombre}`, onclick: () => quitar('supervisores', s) }, '×'))))
-        : h('p', { class: 'inc-tenue', text: 'Sin supervisor: sus miembros usarán el respaldo de su tienda.' }),
+        : h('p', { class: 'inc-tenue', text: 'Sin supervisor: sus miembros verán a otros supervisores suyos o el respaldo de su tienda.' }),
       h('div', { class: 'inc-equipos-seccion' }, h('h4', { text: `Miembros · ${miembros.length}` }), botonPrincipal('Agregar miembros', () => hojaPersonas('miembros'))),
       tablaConfig({
         columnas: ['Nombre', 'Correo', 'Tienda', ''],

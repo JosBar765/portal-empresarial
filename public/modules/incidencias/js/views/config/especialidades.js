@@ -74,7 +74,8 @@ export async function mostrarEspecialidades(cont, { alEditar, alCambiar } = {}) 
     const queda = tecnicos.filter(x => x.activo && x.usuarioId !== t.usuarioId).length;
     const mensaje = `${t.nombre} dejará de atender «${especialidad.nombre}» como especialidad; sigue siendo técnico.${queda ? '' : ' La especialidad se queda sin técnicos: se avisará a todos.'}`;
     if (!(await confirmar({ titulo: 'Quitar de la especialidad', mensaje, aceptar: 'Quitar', peligro: true }))) return;
-    try { await api.quitarDeEspecialidad(especialidad.id, t.usuarioId); aviso('success', 'Especialidad actualizada', t.nombre); await cambio(especialidad.id); } catch (error) { avisarError(error, 'No se pudo quitar'); }
+    try { await api.quitarDeEspecialidad(especialidad.id, t.usuarioId); aviso('success', 'Especialidad actualizada', t.nombre); } catch (error) { avisarError(error, 'No se pudo quitar'); }
+    try { await cambio(especialidad.id); } catch (error) { avisarError(error, 'No se pudo actualizar la pantalla'); }
   }
 
   async function encender(activo) {

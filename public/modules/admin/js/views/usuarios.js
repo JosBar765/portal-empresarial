@@ -22,7 +22,7 @@ export async function asegurarCatalogosFiltro() {
 }
 
 export async function cargarUsuarios() {
-  const [{ res, data }, dominios] = await Promise.all([listarUsuariosRaw(), listarDominiosCorreo(), asegurarCatalogosFiltro()]);
+  const [{ res, data }, dominios] = await Promise.all([listarUsuariosRaw(), listarDominiosCorreo().catch(() => null), asegurarCatalogosFiltro()]);
   if (!res.ok) throw new Error(data.error || 'No se pudo completar la acción. Inténtalo de nuevo.');
   state.usuariosResumen = data.resumen;
   state.usuarios = data.usuarios;
