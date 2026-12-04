@@ -46,6 +46,7 @@ The repository has no test runner for features; pure rules get `node --test` scr
 - P3 commits d28b64c0 and 5f025357; assessment from a0ebdf5e: high (kiosk shell script), review due. Preflight STATUS stopped with managed_assets_outdated: needs gentle-ai sync (owner), then STATUS again. No review has run.
 - P3 review: the owner chose to continue without it (2026-12-04). P3 stays unreviewed.
 - P4: Excel parsing test-first (3/3); rules 12/12; ci:sintaxis 899 OK; panel imports resolve; function-by-function read against the original admin.js. NOT done: no browser run at all (the local database lacks 67_pantallas_nucleo; applying it needs the owner's permission), so no desktop, mobile or side-by-side check. Route: direct inline.
+- P4 commit e0ae62e5; assessment from a0ebdf5e still high (kiosk shell script). Not reviewed: gentle-ai sync is still the owner's.
 
 ## Next step
 Owner permission to migrate the local database, then the visual checks of P3 and P4; after that, P5.
