@@ -44,6 +44,8 @@ The repository has no test runner for features; pure rules get `node --test` scr
 - P2 follow-up (owner authorized): bucket variable added to scripts/ci/arranque.js, reglas_entornos.md and reglas_despliegue.md; node --check OK, ci:arranque not run (it starts a server). .env.example still pending: the owner adds it (denied by permission settings).
 - P3: feed checks added first (module missing), then verificar-api.js 55/55; templates, icons and types byte-identical to the original, stylesheets differ only in the font path; rules 12/12; ci:sintaxis 884 OK. Player deviations: new address and 404 handling (stops rotation, drops the cached copy). NOT done: side-by-side visual comparison in a browser (needs a running server), so P3 stays unchecked. Route: direct inline.
 - P3 commits d28b64c0 and 5f025357; assessment from a0ebdf5e: high (kiosk shell script), review due. Preflight STATUS stopped with managed_assets_outdated: needs gentle-ai sync (owner), then STATUS again. No review has run.
+- P3 review: the owner chose to continue without it (2026-12-04). P3 stays unreviewed.
+- P4: Excel parsing test-first (3/3); rules 12/12; ci:sintaxis 899 OK; panel imports resolve; function-by-function read against the original admin.js. NOT done: no browser run at all (the local database lacks 67_pantallas_nucleo; applying it needs the owner's permission), so no desktop, mobile or side-by-side check. Route: direct inline.
 
 ## Next step
-Visual check of the TV (owner's server or permission for a temporary one), then P4.
+Owner permission to migrate the local database, then the visual checks of P3 and P4; after that, P5.
