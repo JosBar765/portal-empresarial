@@ -1,7 +1,7 @@
 // public/modules/pantallas/js/views/pantallas.js
 // Las televisiones: su dirección, su configuración y la cinta de avisos.
 import { state } from '../state.js';
-import { $, esc, ion, avisar, avisarError, intentar } from '../utils/dom.js';
+import { $, esc, ion, avisar, avisarError, intentar, alPulsar } from '../utils/dom.js';
 import * as api from '../api/pantallasApi.js';
 import { modal, confirmar } from '../components/modal.js';
 
@@ -46,7 +46,7 @@ function editarPantalla(pantalla, alGuardar) {
         <textarea id="pa-cinta" rows="4" placeholder="Ej.: Recuerda usar tu equipo de protección personal">${esc(p.cinta || '')}</textarea></label></div>`,
     pie: '<button type="button" class="btn btn--ghost" data-cerrar>Cancelar</button><button type="button" class="btn btn--primary" data-ok>Guardar</button>'
   });
-  $('[data-ok]', m.el).addEventListener('click', intentar(async () => {
+  alPulsar($('[data-ok]', m.el), async () => {
     const v = (s) => $(s, m.el);
     const cuerpo = soloCinta ? { cinta: v('#pa-cinta').value } : {
       nombre: v('#pa-nombre').value.trim(), slug: v('#pa-slug').value.trim(), descripcion: v('#pa-desc').value,
@@ -58,7 +58,7 @@ function editarPantalla(pantalla, alGuardar) {
     m.cerrar();
     avisar('Pantalla guardada.');
     await alGuardar();
-  }));
+  });
 }
 
 export async function mostrarPantallas(cont) {

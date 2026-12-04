@@ -39,7 +39,7 @@ class ContenidoRepository {
     const filas = await db.query(
       `SELECT ${COLUMNAS} FROM pantalla_contenidos c WHERE c.activo = 1 AND (c.todas = 1 OR EXISTS
          (SELECT 1 FROM pantalla_contenido_destinos d WHERE d.contenido_id = c.id AND d.pantalla_id = ?))
-       ORDER BY c.orden, c.id`, [pantallaId], 'pantallas_contenidos:para_pantalla');
+       ORDER BY c.orden, c.id DESC`, [pantallaId], 'pantallas_contenidos:para_pantalla');
     return filas.map(f => aContenido(f, []));
   }
 

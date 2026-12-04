@@ -76,7 +76,8 @@ export async function mostrarContenidos(cont, filtroPantalla) {
       window.location.hash = `#/contenido/${copia.id}`;
       return;
     } else {
-      await api.moverContenido(id, accion);
+      // Se intercambia con el vecino que se ve: los filtros ocultan filas.
+      await api.moverContenido(id, accion, [...lista.querySelectorAll('.fila')].map(f => Number(f.dataset.id)));
       contenidos = await api.listarContenidos();
     }
     pintar();

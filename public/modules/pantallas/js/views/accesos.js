@@ -1,6 +1,6 @@
 // public/modules/pantallas/js/views/accesos.js
 // Qué pantallas maneja cada usuario del módulo y qué puede hacer con los cumpleaños.
-import { $, $$, esc, ion, avisar, intentar } from '../utils/dom.js';
+import { $, $$, esc, ion, avisar, alPulsar } from '../utils/dom.js';
 import * as api from '../api/pantallasApi.js';
 import { modal } from '../components/modal.js';
 
@@ -18,7 +18,7 @@ function editarAcceso(u, pantallas, alGuardar) {
       <label>Lista de cumpleaños<select id="pa-nivel">${NIVELES.map(([v, l]) => `<option value="${v}" ${u.permiso_cumple === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>`,
     pie: '<button type="button" class="btn btn--ghost" data-cerrar>Cancelar</button><button type="button" class="btn btn--primary" data-ok>Guardar</button>'
   });
-  $('[data-ok]', m.el).addEventListener('click', intentar(async () => {
+  alPulsar($('[data-ok]', m.el), async () => {
     await api.guardarAcceso(u.id, {
       pantallas: $$('.chips input:checked', m.el).map(x => Number(x.value)),
       permiso_cumple: $('#pa-nivel', m.el).value
@@ -26,7 +26,7 @@ function editarAcceso(u, pantallas, alGuardar) {
     m.cerrar();
     avisar('Acceso guardado.');
     await alGuardar();
-  }));
+  });
 }
 
 export async function mostrarAccesos(cont) {

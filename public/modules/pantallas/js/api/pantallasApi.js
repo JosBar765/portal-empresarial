@@ -40,7 +40,7 @@ export const obtenerContenido = (id) => pedir(`/contenidos/${id}`);
 export const guardarContenido = (id, cuerpo) => pedir(id ? `/contenidos/${id}` : '/contenidos', { metodo: id ? 'PUT' : 'POST', cuerpo });
 export const activarContenido = (id, activo) => pedir(`/contenidos/${id}`, { metodo: 'PATCH', cuerpo: { activo } });
 export const duplicarContenido = (id) => pedir(`/contenidos/${id}/duplicar`, { metodo: 'POST', cuerpo: {} });
-export const moverContenido = (id, direccion) => pedir(`/contenidos/${id}/mover`, { metodo: 'POST', cuerpo: { direccion } });
+export const moverContenido = (id, direccion, visibles) => pedir(`/contenidos/${id}/mover`, { metodo: 'POST', cuerpo: { direccion, visibles } });
 export const eliminarContenido = (id) => pedir(`/contenidos/${id}`, { metodo: 'DELETE' });
 
 export async function subirImagen(archivo) {

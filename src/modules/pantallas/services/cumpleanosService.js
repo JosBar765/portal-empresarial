@@ -29,6 +29,7 @@ async function importar(usuario, { filas, reemplazar } = {}) {
   if (reemplazar && actor.permisoCumple !== 'completo') throw new ErrorDeNegocio(TEXTOS.cumpleSinReemplazo, 403);
   // Se valida todo antes de guardar.
   const validas = (Array.isArray(filas) ? filas : []).map(f => reglas.normalizarCumple(f || {}));
+  reglas.exigirFilasParaReemplazar(validas, reemplazar);
   await cumpleanosRepository.importar(validas, !!reemplazar);
   return { ok: true, n: validas.length };
 }

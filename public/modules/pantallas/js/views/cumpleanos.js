@@ -1,7 +1,7 @@
 // public/modules/pantallas/js/views/cumpleanos.js
 // Lista de cumpleaños: según el nivel de cada quien se consulta, se agrega o se administra.
 import { state } from '../state.js';
-import { $, esc, ion, avisar, avisarError, intentar } from '../utils/dom.js';
+import { $, esc, ion, avisar, avisarError, intentar, alPulsar } from '../utils/dom.js';
 import { sinAcentos, leerCumpleanos } from '../utils/excel.js';
 import * as api from '../api/pantallasApi.js';
 import { modal, confirmar } from '../components/modal.js';
@@ -19,14 +19,14 @@ function editarPersona(persona, alGuardar) {
         <label>Área<input id="pa-area" value="${esc(p.area || '')}" list="pa-areas"><datalist id="pa-areas">${(state.ajustes.talleres || []).map(t => `<option value="${esc(t)}">`).join('')}</datalist></label></div></div>`,
     pie: '<button type="button" class="btn btn--ghost" data-cerrar>Cancelar</button><button type="button" class="btn btn--primary" data-ok>Guardar</button>'
   });
-  $('[data-ok]', m.el).addEventListener('click', intentar(async () => {
+  alPulsar($('[data-ok]', m.el), async () => {
     await api.guardarCumpleanos(persona?.id, {
       nombre: $('#pa-persona', m.el).value, dia: Number($('#pa-dia', m.el).value), mes: Number($('#pa-mes', m.el).value), area: $('#pa-area', m.el).value
     });
     m.cerrar();
     avisar('Guardado.');
     await alGuardar();
-  }));
+  });
 }
 
 function importarPersonas(alGuardar) {
@@ -46,7 +46,7 @@ function importarPersonas(alGuardar) {
     return validas;
   };
   $('.pegado', m.el).addEventListener('input', leer);
-  $('[data-ok]', m.el).addEventListener('click', intentar(async () => {
+  alPulsar($('[data-ok]', m.el), async () => {
     const filas = leer();
     if (!filas.length) { avisarError('No se detectaron personas. Revisa que las columnas sean Nombre, Fecha y Área.'); return; }
     const reemplazar = !!$('[data-reemplazar]', m.el)?.checked;
@@ -55,7 +55,7 @@ function importarPersonas(alGuardar) {
     m.cerrar();
     avisar(`${n} persona(s) importadas.`);
     await alGuardar();
-  }));
+  });
 }
 
 export async function mostrarCumpleanos(cont) {

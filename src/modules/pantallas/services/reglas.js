@@ -200,6 +200,17 @@ function urlsQuitadas(antes, despues, prefijo) {
 
 // ---- Orden
 
+// De lo que el actor puede ver, lo que tiene en la lista filtrada.
+function enVista(visibles, enPantalla) {
+  if (!Array.isArray(enPantalla)) return visibles;
+  const pedidos = new Set(enPantalla.map(Number));
+  return visibles.filter(id => pedidos.has(id));
+}
+
+function exigirFilasParaReemplazar(filas, reemplazar) {
+  if (reemplazar && !filas.length) throw new ErrorDeNegocio(TEXTOS.cumpleReemplazoVacio, 400);
+}
+
 // Intercambia con el vecino visible y renumera todo; devuelve solo las filas cuyo orden cambia.
 function reordenar(todos, visibles, id, paso) {
   const vecino = visibles[visibles.indexOf(id) + paso];
@@ -215,5 +226,5 @@ function reordenar(todos, visibles, id, paso) {
 module.exports = {
   actorDe, exigirEdicion, puedeVer, puedeModificar, validarDestinos, exigirCumple, exigirApagado,
   normalizarContenido, normalizarPantalla, slugify, slugLibre, normalizarCumple, normalizarAjustes,
-  urlsDeArchivo, urlsQuitadas, reordenar
+  urlsDeArchivo, urlsQuitadas, reordenar, enVista, exigirFilasParaReemplazar
 };

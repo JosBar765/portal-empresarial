@@ -31,7 +31,7 @@ Señalización digital para las televisiones de la planta: anuncios, cumpleaños
 - **Consultar:** con solo `pantallas.ver` no se cambia nada, ni los cumpleaños.
 - **Contenidos:** ve los de sus pantallas, los de «todas» (si tiene alguna) y sus borradores sin pantalla; cambia solo si todas las pantallas del contenido son suyas. Solo el administrador publica en «todas».
 - **Cinta:** quien edita cambia la cinta de sus pantallas; el resto de la pantalla, el administrador.
-- **Cumpleaños:** `agregar` solo añade; `completo` además cambia, borra y reemplaza la lista al importar.
+- **Cumpleaños:** `agregar` solo añade; `completo` además cambia, borra y reemplaza la lista al importar (reemplazar exige al menos una persona).
 - **Avisos:** el módulo no envía notificaciones.
 
 ## API del panel (`/api/pantallas`)
@@ -49,6 +49,8 @@ Señalización digital para las televisiones de la planta: anuncios, cumpleaños
 
 - Rutas por hash: `#/contenidos[/<pantalla>]`, `#/nuevo`, `#/contenido/<id>`, `#/contenido/nuevo/<tipo>`.
 - La lista filtra, ordena, enciende, duplica y elimina; un contenido encendido se apaga antes de eliminarlo.
+- El orden de la lista es el de la televisión. Con filtros, subir y bajar intercambian con el vecino que se ve.
+- No se guarda mientras una imagen se está subiendo.
 - El editor arma el formulario desde `public/tv/comun/tipos.js`; la vista previa es la misma página de la televisión.
 - Con solo `pantallas.ver`, o con pantallas ajenas, el contenido se abre en solo lectura.
 - Salir con cambios sin guardar pide confirmación.

@@ -3,6 +3,9 @@
 import { state } from '../state.js';
 import { esc, ion } from '../utils/dom.js';
 import { ricoHTML } from './richText.js';
+import { filaUtil } from '../utils/tablas.js';
+
+export { filaUtil };
 
 export const grupos = () => state.ajustes.grupos || [];
 export const todasUbicaciones = () => {
@@ -27,8 +30,6 @@ export function valorInicial(campo) {
   if (campo.t === 'multi') return [];
   return campo.def ?? '';
 }
-// Una fila cuenta si tiene algo escrito en alguna columna que no sea de lista (las listas traen valor por defecto).
-export const filaUtil = (campo, fila) => campo.columnas.some(col => col.t !== 'select' && String(fila?.[col.k] ?? '').trim() !== '');
 
 // Una sola ubicación, ordenada por grupo.
 function selectUbicacion(attrs, valor) {

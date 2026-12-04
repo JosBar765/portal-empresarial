@@ -118,3 +118,14 @@ test('move: swaps with the visible neighbour and renumbers everything', () => {
   assert.deepStrictEqual(r.reordenar(todos, [1, 3], 3, -1), [{ id: 3, orden: 0 }, { id: 1, orden: 20 }]);
   assert.deepStrictEqual(r.reordenar(todos, [1, 3], 1, -1), []);
 });
+
+test('move: only the rows on screen count, and never beyond what the actor sees', () => {
+  assert.deepStrictEqual(r.enVista([1, 2, 3], ['3', 1, 9]), [1, 3]);
+  assert.deepStrictEqual(r.enVista([1, 2, 3], undefined), [1, 2, 3]);
+});
+
+test('birthdays: replacing needs at least one person', () => {
+  assert.throws(() => r.exigirFilasParaReemplazar([], true), { status: 400 });
+  assert.doesNotThrow(() => r.exigirFilasParaReemplazar([], false));
+  assert.doesNotThrow(() => r.exigirFilasParaReemplazar([{}], true));
+});

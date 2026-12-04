@@ -31,6 +31,8 @@ Management asked for the digital signage tool inside the portal.
 - [x] P4 Panel: contents and editor (preview, rich text, Excel paste). Check: side by side, desktop and mobile.
 - [x] P5 Panel: screens, birthdays, settings, access. Check: side by side, desktop and mobile.
 - [x] P6 Function-by-function review, docs, `CLAUDE.md`.
+- [x] R1 Fix the code review findings (owner asked for all): table rows after a cancelled save, double submit, save during upload, TV order, move with filters, impossible birthday dates, empty replace.
+- [ ] R2 `.env.example`: confirm it carries `SUPABASE_STORAGE_BUCKET_PANTALLAS` and commit it (owner; the agent may not read it).
 
 Route: direct inline (the owner did not ask for subagents).
 
@@ -58,6 +60,7 @@ The repository has no test runner for features; pure rules get `node --test` scr
 - After the owner restarted the server: /tv/prueba-entrada renders in the browser with its announcement and ticker, no console errors; its feed and the preview address answer 200, an unknown screen 404. The owner then confirmed the new address opens on the real TV.
 - Television compared side by side with the running original (its sample data, in a copy of the data fed to both preview pages): the 9 templates, landscape and portrait, 23 slides, identical element geometry, colors, fonts and text. Template scripts and icons byte-identical; stylesheets and TV page differ only in paths; player differs only in address and 404 handling. The player rotation and header were covered by that diff, not by the browser comparison.
 - Panel compared with the running original (administrator, desktop): contents list and filters, new-content types, the 9 editors, screens and its dialogs, birthdays and its dialogs, settings, default settings. Fields and actions match; the only differences are the documented ones (address name instead of /p/, Accesos instead of users) and data loaded by the sample script. Compared by reading controls, without saving anything in either panel; behavior of saving actions rests on the earlier portal runs.
+- Review fixes (route: direct inline): 4 new tests RED, then 20/20; ci:sintaxis 905 OK; verificar-api.js 55/55 on a disposable mysql:8.0; in the browser with writes intercepted: table stays in step after a cancelled save, save blocked during upload, double click sends one request, invalid date reported, move sends the rows on screen. Double submit and upload guards have no automated test. These fixes depart from the original on purpose (the TV now rotates in the list order).
 
 ## Next step
 Before merge: bucket and env var per environment.

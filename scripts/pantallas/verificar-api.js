@@ -133,6 +133,9 @@ async function verificar() {
   await pedir('admin', 'POST', `/contenidos/${antes[1]}/mover`, { direccion: 'subir' });
   const despues = await orden();
   prueba('mover sube un lugar', despues[0] === antes[1] && despues[1] === antes[0], [antes, despues]);
+  await pedir('admin', 'POST', `/contenidos/${despues[2]}/mover`, { direccion: 'subir', visibles: [despues[0], despues[2]] });
+  const filtrado = await orden();
+  prueba('mover con filtro salta las filas ocultas', filtrado[0] === despues[2] && filtrado[2] === despues[0] && filtrado[1] === despues[1], [despues, filtrado]);
 
   prueba('no elimina encendido', (await pedir('editor', 'DELETE', `/contenidos/${c.id}`)).s === 409);
   await pedir('editor', 'PATCH', `/contenidos/${c.id}`, { activo: false });
@@ -149,6 +152,8 @@ async function verificar() {
   prueba('lector no agrega', (await pedir('lector', 'POST', '/cumpleanos', { nombre: 'B', dia: 1, mes: 1 })).s === 403);
   const mala = await pedir('admin', 'POST', '/cumpleanos/importar', { filas: [{ nombre: 'C', dia: 1, mes: 1 }, { nombre: 'D', dia: 40, mes: 1 }], reemplazar: true });
   prueba('una fila mala no importa nada', mala.s === 400 && (await pedir('lector', 'GET', '/cumpleanos')).b.length === 1, mala);
+  const vacia = await pedir('admin', 'POST', '/cumpleanos/importar', { filas: [], reemplazar: true });
+  prueba('reemplazar sin filas no borra la lista', vacia.s === 400 && (await pedir('admin', 'GET', '/cumpleanos')).b.length === 1, vacia);
   await pedir('admin', 'POST', '/cumpleanos/importar', { filas: [{ nombre: 'C', dia: 1, mes: 1 }], reemplazar: true });
   prueba('reemplaza la lista', (await pedir('admin', 'GET', '/cumpleanos')).b.map(x => x.nombre).join() === 'C');
 
@@ -176,6 +181,8 @@ async function verificar() {
   const titulos = (feed.b.contenidos || []).map(x => x.titulo);
   prueba('entra sin sesión', feed.s === 200 && feed.b.empresa === 'Mundi' && feed.b.pantalla.nombre === actual.nombre, feed.b);
   prueba('solo lo activo de esa pantalla', titulos.includes('En todas') && !titulos.includes('Apagado') && !titulos.includes('Solo la otra'), titulos);
+  const enPanel = (await pedir('admin', 'GET', '/contenidos')).b.filter(x => x.activo && (x.todas || x.pantallas.includes(p1.id))).map(x => x.titulo);
+  prueba('la televisión sigue el orden de la lista', titulos.join('|') === enPanel.join('|'), [enPanel, titulos]);
   prueba('no revela datos internos', feed.b.contenidos.every(x => !('pantallas' in x) && !('autor' in x) && !('creado_por' in x)), feed.b);
   prueba('sin cumpleaños si nadie los usa', feed.b.cumpleanos.length === 0, feed.b.cumpleanos);
   prueba('no se guarda en caché', feed.h.get('cache-control') === 'no-store', feed.h.get('cache-control'));

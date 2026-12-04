@@ -34,7 +34,7 @@ module.exports = {
   actualizarContenido: responder(req => contenidoService.actualizar(req.user, id(req), req.body || {})),
   duplicarContenido: responder(req => contenidoService.duplicar(req.user, id(req))),
   activarContenido: responder(req => contenidoService.cambiarActivo(req.user, id(req), req.body || {})),
-  moverContenido: responder(req => contenidoService.mover(req.user, id(req), req.body?.direccion)),
+  moverContenido: responder(req => contenidoService.mover(req.user, id(req), req.body?.direccion, req.body?.visibles)),
   eliminarContenido: responder(req => contenidoService.eliminar(req.user, id(req))),
 
   listarCumpleanos: responder(() => cumpleanosService.listar()),

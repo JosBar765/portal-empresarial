@@ -114,8 +114,9 @@ export function leerCumpleanos(texto) {
   const validas = [], malas = [];
   for (const f of lineas) {
     const iso = fecha(f[1], 2000);
-    if (!f[0] || !iso) { malas.push(f.join(' ')); continue; }
     const [, mes, dia] = iso.split('-').map(Number);
+    // Mismo rango que exige el servidor.
+    if (!f[0] || !(mes >= 1 && mes <= 12 && dia >= 1 && dia <= 31)) { malas.push(f.join(' ')); continue; }
     validas.push({ nombre: f[0], dia, mes, area: f[2] || '' });
   }
   return { validas, malas, total: lineas.length };

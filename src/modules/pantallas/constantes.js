@@ -42,6 +42,7 @@ const TEXTOS = {
   cumpleSoloAgregar: 'Tu usuario solo puede agregar cumpleaños, no modificarlos ni borrarlos.',
   cumpleSinPermiso: 'Tu usuario no tiene permiso para la lista de cumpleaños.',
   cumpleSinReemplazo: 'Tu usuario solo puede agregar cumpleaños; no puede reemplazar la lista.',
+  cumpleReemplazoVacio: 'No hay ninguna persona para importar, así que la lista actual no se reemplazó. Pega al menos una fila.',
   cumpleNoExiste: 'Ese cumpleaños ya no existe. Recarga la lista.',
   cumpleSinNombre: 'Falta el nombre.',
   cumpleFecha: (nombre) => `La fecha de «${nombre}» no es válida: el día va de 1 a 31 y el mes de 1 a 12.`,

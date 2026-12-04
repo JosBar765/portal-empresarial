@@ -5,10 +5,11 @@ import { $, $$, esc, ion, icoPlantilla, avisar, avisarError, intentar } from '..
 import { DIAS_CORTOS } from '../utils/formato.js';
 import * as api from '../api/pantallasApi.js';
 import { confirmar } from '../components/modal.js';
-import { campoHTML, opciones, grupos, todasUbicaciones, filaVacia, valorInicial, filaUtil, resumenMulti, marcarParciales, sincronizarGrupos } from '../components/campos.js';
+import { campoHTML, opciones, grupos, todasUbicaciones, filaVacia, valorInicial, resumenMulti, marcarParciales, sincronizarGrupos } from '../components/campos.js';
 import { activarEditorTexto } from '../components/richText.js';
 import { pegarExcel } from '../components/pegarExcel.js';
 import { crearPrevia } from '../components/previa.js';
+import { datosParaGuardar } from '../utils/tablas.js';
 
 function plantillaNueva(tipo, pantallas) {
   const c = {
@@ -115,6 +116,7 @@ export async function mostrarEditor(cont, id, tipoNuevo) {
     marcarParciales(form);
   };
   const cambio = () => { state.sucio = true; };
+  let subiendo = 0;
 
   form.addEventListener('input', (e) => {
     const el = e.target;
@@ -176,14 +178,20 @@ export async function mostrarEditor(cont, id, tipoNuevo) {
     const caja = el.closest('[data-img]');
     const k = caja.dataset.img;
     $('.ayuda', caja).textContent = 'Subiendo…';
+    cambio();
+    subiendo++;
     try {
-      c.datos[k] = await api.subirImagen(el.files[0]);
+      const url = await api.subirImagen(el.files[0]);
+      if (!form.isConnected) return; // ya se salió del editor
+      c.datos[k] = url;
     } catch (error) {
       $('.ayuda', caja).textContent = '';
       el.value = '';
       throw error;
+    } finally {
+      subiendo--;
     }
-    cambio(); repintarCampo(k); previa.pintar();
+    repintarCampo(k); previa.pintar();
   }));
 
   form.addEventListener('click', intentar(async (e) => {
@@ -212,6 +220,7 @@ export async function mostrarEditor(cont, id, tipoNuevo) {
   form.addEventListener('submit', intentar(async (e) => {
     e.preventDefault();
     if (soloLectura) return;
+    if (subiendo) { avisarError('Espera a que termine de subir la imagen y vuelve a guardar.'); return; }
     for (const f of tipo.campos) {
       const vacio = f.t === 'rico' ? !window.Plantillas.textoPlano(c.datos[f.k]) : !String(c.datos[f.k] || '').trim();
       if (f.req && vacio) {
@@ -219,10 +228,9 @@ export async function mostrarEditor(cont, id, tipoNuevo) {
         $(`[data-campo="${f.k}"] input, [data-campo="${f.k}"] textarea, [data-campo="${f.k}"] [data-rico-area]`, form)?.focus();
         return;
       }
-      if (f.t === 'tabla') c.datos[f.k] = (c.datos[f.k] || []).filter(fila => filaUtil(f, fila));
     }
     const cuerpo = {
-      tipo: c.tipo, datos: c.datos,
+      tipo: c.tipo, datos: datosParaGuardar(tipo.campos, c.datos),
       titulo: $('#pa-titulo', form).value.trim() || tipo.nombre,
       todas: $('#pa-todas', form).checked,
       pantallas: $$('#pa-pantallas input:checked', form).map(x => Number(x.value)),

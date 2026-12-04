@@ -81,13 +81,13 @@ async function cambiarActivo(usuario, id, cuerpo = {}) {
   return leer(actor, id);
 }
 
-async function mover(usuario, id, direccion) {
+async function mover(usuario, id, direccion, enPantalla) {
   if (!['subir', 'bajar'].includes(direccion)) throw new ErrorDeNegocio(TEXTOS.direccionInvalida, 400);
   const actor = await obtenerActor(usuario);
   await buscar(actor, id, true);
   const todos = await contenidoRepository.listar();
   const visibles = todos.filter(c => reglas.puedeVer(actor, c)).map(c => c.id);
-  const cambios = reglas.reordenar(todos, visibles, id, direccion === 'subir' ? -1 : 1);
+  const cambios = reglas.reordenar(todos, reglas.enVista(visibles, enPantalla), id, direccion === 'subir' ? -1 : 1);
   if (cambios.length) await contenidoRepository.guardarOrden(cambios);
   return { ok: true };
 }
