@@ -1,6 +1,6 @@
 // src/modules/incidencias/services/configService.js
 // La configuración del módulo editable desde Configuración: países, catálogos, prioridades y reglas, parámetros e historial.
-// Nada se borra: lo que ya no sirve se apaga (activo = 0) para no perder el historial de las incidencias que lo usaron.
+// Los catálogos no se borran: lo que ya no sirve se apaga (activo = 0) para no perder el historial de las incidencias que lo usaron.
 const configRepository = require('../repositories/configRepository');
 const personal = require('../repositories/personalRepository');
 const parametroRepository = require('../repositories/parametroRepository');

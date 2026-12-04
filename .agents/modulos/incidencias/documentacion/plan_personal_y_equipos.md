@@ -76,16 +76,16 @@ Tablas nuevas, aditivas:
 - `incidencia_equipo_supervisores(equipo_id, usuario_id)`
 
 **Quién ve a quién al pasar una incidencia:**
-1. Quien tiene el permiso de asignar, o es técnico/atiende (`resolver`): ve los destinos de hoy (roles destino y técnicos de la tienda). Sin cambios.
+1. Quien tiene el permiso de asignar, verificar o atender (`resolver`): ve los destinos de hoy (roles destino y técnicos de la tienda). Sin cambios.
 2. Quien **solo reporta o comenta** (no asigna ni atiende): ve **solamente los supervisores de sus equipos**. El servidor lo exige (un pase a otra persona se rechaza con 400), no solo la pantalla.
 3. Si no pertenece a ningún equipo: se usa lo que ya existe — `asesor_supervisores` y luego `supervisor_tiendas` de su tienda — y, si tampoco hay, los verificadores de la tienda o del país. Así el flujo nunca queda sin salida, y Configuración avisa «N personas no tienen supervisor».
 
 Pantalla **Configuración › Equipos** (permiso `incidencias.configurar`): lista de equipos, crear/renombrar/apagar, agregar y quitar miembros (buscador por nombre; se pueden agregar todos los asesores de una tienda), agregar y quitar supervisores, y la alerta de personas sin supervisor. Todo queda en el historial de cambios del módulo. **Se diseña primero un mockup en Figma para tu aprobación** (regla del proyecto).
 
 ### 5.2 Roles y permisos
-- **Rol nuevo «Técnico»**: `incidencias.ver` y `incidencias.resolver`.
+- **Rol nuevo «Técnico»**: ver, reportar y resolver.
 - **Supervisor de Ventas**: ver, reportar, resolver, verificar y asignar (probablemente ya los tiene; la migración solo agrega los que falten).
-- **Encargado de taller de Diseño, de Diseño 3D y de Protextil, y Gerente** (están en la lista de supervisores del Excel): ver, reportar y **asignar** — los roles son por persona única en esos casos, así que no se abre a nadie más.
+- **Encargado de taller de Diseño, de Diseño 3D y de Protextil, y Gerente** (están en la lista de supervisores del Excel): ver, reportar, resolver, verificar y asignar, como los demás supervisores. El rol Gerente puede tener varias cuentas: todas reciben estos permisos.
 - Resto de roles (Asesor, Diseñador, Asistente, Diseño Local): ver y reportar, nada más.
 - **Efecto a revisar:** los permisos son por rol. **Emilio Morales** y **Ashly Hernández** son Supervisor de Ventas pero no están en el Excel: tendrán los mismos permisos que sus compañeros. Si no deben, hay que decidirlo (§9).
 
@@ -94,11 +94,11 @@ Pantalla **Configuración › Equipos** (permiso `incidencias.configurar`): list
 - `incidencia_tecnicos` para los 10 técnicos (activos, `todas_las_tiendas = 1`; hoy solo Guatemala está habilitada) y sus especialidades según la tabla del §3.
 
 ### 5.4 Verificadores
-Hoy 17 tiendas no tienen verificador. Propuesta: los supervisores de cada equipo de asesores quedan como **verificadores de las tiendas de ese equipo** (Trofex → Pablo Orellana; Comercialización → Carlos Cornejo; Sala de Ventas → Milvia Esquivel; Premia → Benjamin Per) y los de otros países como verificadores de su **país**. Sin esto, quien tiene «asignar» no puede pasar incidencias en tiendas ajenas ni cerrar.
+Hoy 17 tiendas no tienen verificador. Propuesta original (reemplazada el 2026-12-04: la verificación sale automáticamente de los equipos, sin copiar filas): los supervisores de cada equipo de asesores quedan como **verificadores de las tiendas de ese equipo** (Trofex → Pablo Orellana; Comercialización → Carlos Cornejo; Sala de Ventas → Milvia Esquivel; Premia → Benjamin Per) y los de otros países como verificadores de su **país**. Sin esto, quien tiene «asignar» no puede pasar incidencias en tiendas ajenas ni cerrar.
 
 ## 6. Migraciones (aditivas, idempotentes; números 67 y 68, tras integrar dev)
-- **67_incidencias_equipos.sql** — esquema: las 3 tablas de equipos, rol «Técnico» y sus permisos, permisos que falten a los roles del §5.2, especialidades y categorías nuevas.
-- **68_incidencias_personal_inicial.sql** — datos: los 13 usuarios, sus filas de `supervisores`, técnicos con especialidades, equipos con miembros y supervisores, verificadores. Las personas existentes se buscan por **correo** (no por nombre ni id) y, si una no aparece, se omite sin error.
+- **incidencias_equipos.sql** — esquema: las 3 tablas de equipos, rol «Técnico» y sus permisos, permisos que falten a los roles del §5.2, especialidades y categorías nuevas.
+- **incidencias_personal_inicial.sql** — datos: los 13 usuarios, sus filas de `supervisores`, técnicos con especialidades, equipos con miembros y supervisores. Las personas existentes se buscan por **correo** (no por nombre ni id) y, si una no aparece, se omite sin error.
 - **Contraseñas:** la migración **no** lleva contraseñas. Los 13 usuarios nacen con una clave inutilizable; el administrador asigna la clave real desde Administración › Usuarios › Editar (hoy no existe restablecimiento automático). Nadie puede entrar antes de eso.
 - Reversa documentada en el encabezado de cada script. Los scripts viejos no se tocan.
 
