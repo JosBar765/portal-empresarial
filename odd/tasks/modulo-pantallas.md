@@ -1,0 +1,44 @@
+# Pantallas module
+
+## Objective
+Port the "Pantallas de Planta" artifact into the portal as the `pantallas` module, keeping every function.
+
+Source: `../portal-empresarial-recursos/pantallas/pantallas` (read-only reference).
+
+## Why
+Management asked for the digital signage tool inside the portal.
+
+## Constraints
+- Branch `module/pantallas` (from `dev` a0ebdf5e). One branch for the whole module. No push or PR without the owner asking.
+- Portal design for the admin panel only. The TV canvas and its 9 templates stay identical to the original.
+- No Figma mockup for this module (owner decision).
+- Portal auth, MySQL and Supabase Storage replace the original users, SQLite and local disk.
+- Commits in Spanish, Conventional Commits, no AI attribution.
+
+## Decisions
+- TV entry: no login, address carries an unguessable key that can be regenerated.
+- Permissions: `pantallas.ver`, `pantallas.editar`, `pantallas.administrar`. No new role. Migration grants Administrator only.
+- Per-user screen assignment and birthday level are module data (tab "Accesos"). No row: no screens, birthdays read-only.
+- Images: up to 10 MB, JPG/PNG/WEBP/GIF, own public bucket, new required env var `SUPABASE_STORAGE_BUCKET_PANTALLAS`.
+- Contents must be turned off before deletion (backend enforced). Screens and birthdays delete as in the original.
+- A file is deleted only when nothing references it (duplicate shares the image URL), and only in production.
+- No notifications (the original has none). Module starts empty. Backup, user and sample-data scripts are not ported; the Raspberry kiosk script is documented.
+
+## Tasks
+- [x] P1 Migration (tables, initial settings, permissions), `seed.sql`, catalog, placeholder page, initial docs. Check: `ci:sintaxis`, `ci:migraciones` on a disposable MySQL.
+- [ ] P2 Panel API (`/api/pantallas`), env var and bucket. Check: see/modify rules against the original.
+- [ ] P3 TV: templates, player, keyed public feed. Check: side by side, landscape and portrait.
+- [ ] P4 Panel: contents and editor (preview, rich text, Excel paste). Check: side by side, desktop and mobile.
+- [ ] P5 Panel: screens, birthdays, settings, access. Check: side by side, desktop and mobile.
+- [ ] P6 Function-by-function review, docs, `CLAUDE.md`.
+
+Route: direct inline (the owner did not ask for subagents).
+
+## Test policy
+The repository has no test runner for features; pure rules get `node --test` scripts under `scripts/pantallas/` from P2.
+
+## Evidence
+- P1: ci:sintaxis 860 files OK; ci:migraciones scenarios A and B OK on a disposable mysql:8.0; the three permissions reach Administrator only. Not checked in the browser. Not applied to the local database.
+
+## Next step
+P2.

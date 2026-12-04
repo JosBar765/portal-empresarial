@@ -1,0 +1,14 @@
+/* public/modules/pantallas/css/styles.css */
+@import url('/css/global.css');
+
+.en-construccion {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 48px 20px;
+  text-align: center;
+}
+
+.en-construccion p {
+  margin: 12px 0 24px;
+  color: var(--color-text-secondary);
+}
