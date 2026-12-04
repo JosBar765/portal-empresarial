@@ -27,7 +27,7 @@ Management asked for the digital signage tool inside the portal.
 ## Tasks
 - [x] P1 Migration (tables, initial settings, permissions), `seed.sql`, catalog, placeholder page, initial docs. Check: `ci:sintaxis`, `ci:migraciones` on a disposable MySQL.
 - [x] P2 Panel API (`/api/pantallas`), env var and bucket. Check: see/modify rules against the original.
-- [ ] P3 TV: templates, player, keyed public feed. Check: side by side, landscape and portrait.
+- [x] P3 TV: templates, player, keyed public feed. Check: side by side, landscape and portrait.
 - [ ] P4 Panel: contents and editor (preview, rich text, Excel paste). Check: side by side, desktop and mobile.
 - [ ] P5 Panel: screens, birthdays, settings, access. Check: side by side, desktop and mobile.
 - [x] P6 Function-by-function review, docs, `CLAUDE.md`.
@@ -56,6 +56,7 @@ The repository has no test runner for features; pure rules get `node --test` scr
 - Non-administrator run (owner authorized a temporary grant to a local supervisor role with one user): view-only saw only its assigned screen's contents, editor read-only, no admin menu, ten write requests answered 403; edit-only created, duplicated and deleted its own contents, shared content stayed read-only, only the ticker editable, birthdays add-only without replace, twelve forbidden requests answered 403. Accesos edit dialog checked. Role permissions restored and test data removed; the supervisor keeps an empty access row (no screens, birthdays read-only).
 - Key removed (owner authorized editing 67, which never left this branch, and dropping the column locally): reserved-slug test RED first, then 16/16; ci:sintaxis 903 OK; imports resolve; verificar-api.js 52/52 and ci:migraciones A and B on a disposable mysql:8.0. Local development database: `pantallas.clave` dropped; migrate:estado reports 67 as modified after applied (expected). NOT done: browser or TV run of the new address (needs the owner to restart the server). Earlier evidence that mentions keys describes the previous behavior.
 - After the owner restarted the server: /tv/prueba-entrada renders in the browser with its announcement and ticker, no console errors; its feed and the preview address answer 200, an unknown screen 404. The owner then confirmed the new address opens on the real TV.
+- Television compared side by side with the running original (its sample data, in a copy of the data fed to both preview pages): the 9 templates, landscape and portrait, 23 slides, identical element geometry, colors, fonts and text. Template scripts and icons byte-identical; stylesheets and TV page differ only in paths; player differs only in address and 404 handling. The player rotation and header were covered by that diff, not by the browser comparison.
 
 ## Next step
 Pending checks: side-by-side comparison with the original (needs the original running). Before merge: bucket and env var per environment.
