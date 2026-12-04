@@ -253,6 +253,8 @@
       if (e.key === 'Escape' && estado.abierto) { estado.abierto = false; render(); }
     });
     if (socket) {
+      // Lo emitido mientras no había conexión no se reenvía: al conectar se vuelve a pedir.
+      socket.on('connect', recargar);
       socket.on('notificacion_nueva', (n) => {
         if (n.modulo !== estado.modulo) return; // la de otro módulo no es de este centro
         if (estado.filtrada) { cargar(true); return; } // el servidor decide si entra en lo que se está viendo
@@ -260,6 +262,7 @@
         estado.noLeidas += 1;
         render();
       });
+      socket.on('notificaciones_cambiaron', recargar); // el servidor marcó avisos como leídos
     }
     render();
     cargar(true);

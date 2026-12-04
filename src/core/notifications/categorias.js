@@ -44,8 +44,8 @@ const CATALOGO = Object.freeze({
   incidencias: [
     cat('buzon_asignacion', 'Buzón y asignación', 'Incidencias nuevas, devueltas al buzón, reasignadas o con cambio de prioridad.',
       ['incidencias.resolver'], ['incidencia_nueva', 'incidencia_devuelta', 'incidencia_reasignada', 'incidencia_prioridad']),
-    cat('avance', 'Avance', 'Tu incidencia fue tomada, tiene un avance, quedó en espera o se reanudó.',
-      ['incidencias.reportar'], ['incidencia_tomada', 'incidencia_avance', 'incidencia_espera', 'incidencia_reanudada']),
+    cat('avance', 'Avance', 'Tu incidencia fue tomada, cambió de técnico, tiene un avance, quedó en espera o se reanudó.',
+      ['incidencias.reportar'], ['incidencia_tomada', 'incidencia_avance', 'incidencia_espera', 'incidencia_reanudada', 'incidencia_cambio_tecnico']),
     cat('verificacion_cierre', 'Verificación y cierre', 'Una incidencia pasó a verificación, pidió corrección, se cerró o se descartó.',
       ['incidencias.reportar', 'incidencias.resolver', 'incidencias.verificar'], ['incidencia_a_verificacion', 'incidencia_correccion', 'incidencia_cerrada', 'incidencia_descartada']),
     cat('comentarios', 'Comentarios', 'Comentarios nuevos en una incidencia.',
