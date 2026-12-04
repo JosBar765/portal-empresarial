@@ -10,6 +10,7 @@ const valeRepository = require('./repositories/valeRepository');
 const valeTallerRepository = require('./repositories/valeTallerRepository');
 const usuarioValeRepository = require('./repositories/usuarioValeRepository');
 const valeEvents = require('./events');
+const sinSolape = require('../../core/utils/sinSolape');
 const { ESTADOS_TALLER } = require('./services/valeService');
 const { SALA_FUSION } = require('./services/valeHelpers');
 
@@ -58,7 +59,7 @@ async function salasParaVale(vale) {
   return salas;
 }
 
-async function revisarAtrasos(ahora = new Date()) {
+const revisarAtrasos = sinSolape(async (ahora = new Date()) => {
   try {
     const momento = ahoraLocal(ahora);
     if (Number(momento.slice(11, 13)) < HORA_AVISO) return;
@@ -74,7 +75,7 @@ async function revisarAtrasos(ahora = new Date()) {
   } catch (error) {
     console.error('[AtrasoWatcher] Error revisando atrasos:', error);
   }
-}
+});
 
 function iniciar() {
   // No se revisa de inmediato: `database.js` conecta a MySQL de forma
