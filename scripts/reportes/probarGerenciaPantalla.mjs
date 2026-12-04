@@ -158,7 +158,7 @@ caso('R6: cinco tarjetas, resumen, recepción sobre recibidos y texto escapado',
   const html = htmlVendedoresTiendas(datosVend, periodo);
   assert.equal((html.match(/class="rger-tarjeta"/g) || []).length, 5);
   for (const texto of ['52 / 11', '225 vencidos o recibidos<', '77% de 225 vencidos o recibidos', '23% de 225 vencidos o recibidos', '24% de los creados',
-    'sobre los 225 vales vencidos o recibidos', '173 · 77%', '52 · 23%', '11 vales', 'Total general', 'Recibidos sin atraso', 'Modificaciones']) {
+    'sobre los 225 vales vencidos o recibidos', '173 · 77%', '52 · 23%', '11 vales', 'Total general', 'Recibidos a tiempo', 'Pendientes aún en plazo', 'Modificaciones']) {
     assert.ok(html.includes(texto), texto);
   }
   assert.ok(!html.includes('<i>MTC</i>'));
