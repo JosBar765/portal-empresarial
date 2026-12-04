@@ -10,9 +10,9 @@ const SERIES = [
 ].map(s => ({ ...s, rotulo: T.series[s.clave] }));
 
 function tarjetas(t) {
-  const sobre = (pct, texto, sinDato) => (pct === null ? sinDato : texto(textoPorcentaje(pct)));
+  const sobre = (pct, texto, sinDato) => (pct === null ? sinDato : texto(textoPorcentaje(pct), t.recibidos));
   return htmlTarjetas([
-    { rotulo: T.creados, valor: t.creados, detalle: T.autorizados },
+    { rotulo: T.creados, valor: t.creados, detalle: T.baseCreados(t.recibidos) },
     { rotulo: T.aTiempo, valor: t.aTiempo, tono: 'verde', detalle: sobre(t.cumplimiento, T.deRecibidos, T.sinRecibidos) },
     { rotulo: T.atrasoSinRecibir, valor: `${t.atrasados} / ${t.noRecibidos}`, tono: 'rojo', detalle: sobre(t.porcentajeAtrasados, T.deRecibidosConAtraso, T.sinRecibidos) },
     { rotulo: T.urgentes, valor: t.urgentes, tono: 'ambar', detalle: sobre(t.porcentajeUrgentes, T.deCreados, T.sinCreados) },
