@@ -32,9 +32,9 @@ export function htmlAvisoCorte(periodo) {
   </div>`;
 }
 
-// Qué se generó (filtros, fechas y totales) y el botón que devuelve los filtros del reporte a fábrica.
-export const htmlMostrando = (filtros = [], periodo, totales) => `<div class="rger-mostrando">
-    <p><strong>${escapeHtml(T.mostrando)}</strong> ${escapeHtml([...filtros, periodo.titulo, totales].filter(Boolean).join(' · '))}</p>
+// Qué se generó (filtros y fechas, una pastilla cada uno) y el botón que devuelve los filtros del reporte a fábrica.
+export const htmlMostrando = (filtros = [], periodo) => `<div class="rger-mostrando">
+    <ul class="rger-pastillas" aria-label="${escapeHtml(T.mostrando)}">${[...filtros, periodo.titulo].filter(Boolean).map(f => `<li class="rger-pastilla">${escapeHtml(f)}</li>`).join('')}</ul>
     <button type="button" class="btn btn--ghost btn--sm" data-limpiar>${escapeHtml(T.limpiarFiltros)}</button>
   </div>`;
 
