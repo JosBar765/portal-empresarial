@@ -12,7 +12,7 @@ Señalización digital para las televisiones de la planta: anuncios, cumpleaños
 | Ingreso, usuarios, contraseñas y roles propios | Los del portal; el reparto de pantallas y cumpleaños queda en «Accesos» |
 | Un editor nuevo puede agregar cumpleaños | Sin registro en «Accesos» solo consulta |
 | No hay usuario de solo consulta | `pantallas.ver` no cambia nada |
-| Televisión en `/p/<pantalla>` | `/tv/<pantalla>/<clave>`, con clave regenerable |
+| Televisión en `/p/<pantalla>` | `/tv/<pantalla>` |
 | Elimina un contenido encendido | Primero se apaga |
 | Imágenes de hasta 15 MB en disco | Hasta 10 MB en el bucket del módulo; se borran solo en producción |
 | Diseño propio, trato de «usted» | Diseño del portal, trato de «tú» (la televisión no cambia) |
@@ -22,7 +22,7 @@ Señalización digital para las televisiones de la planta: anuncios, cumpleaños
 ## Reglas
 
 - **Diseño:** el panel usa el diseño del portal; lo que se ve en la televisión (lienzo y 9 plantillas) queda idéntico al original.
-- **Televisión:** no pide sesión; su dirección lleva una clave imposible de adivinar que se puede regenerar. Es de solo lectura.
+- **Televisión:** no pide sesión y es de solo lectura. Su dirección es corta y sin clave (decisión de gerencia): quien la conozca o la adivine ve lo mismo que la televisión.
 - **Permisos:** `pantallas.ver` (consultar), `pantallas.editar` (contenidos y cinta de sus pantallas), `pantallas.administrar` (pantallas, ajustes, accesos y todos los contenidos). La migración solo los asigna al Administrador. No hay rol propio.
 - **Por persona:** las pantallas asignadas y el permiso de cumpleaños se guardan en el módulo. Sin registro: ninguna pantalla y cumpleaños en solo lectura.
 - **Imágenes:** hasta 10 MB (JPG, PNG, WEBP o GIF), en un bucket propio; en la base solo la URL.
@@ -40,7 +40,7 @@ Señalización digital para las televisiones de la planta: anuncios, cumpleaños
 |---|---|
 | `GET /contexto` | Quién entra y los ajustes |
 | `PUT /ajustes`, `GET /accesos`, `PUT /accesos/:id` | Administración |
-| `/pantallas`, `POST /pantallas/:id/clave` | Pantallas y nueva clave de televisión |
+| `/pantallas` | Pantallas |
 | `/contenidos`, `/:id/duplicar`, `/:id/mover` | Contenidos (`PATCH` enciende o apaga) |
 | `/cumpleanos`, `POST /cumpleanos/importar` | Cumpleaños |
 | `POST /subir` (campo `archivo`) | Imagen al bucket |
@@ -55,15 +55,16 @@ Señalización digital para las televisiones de la planta: anuncios, cumpleaños
 
 ## Panel: pantallas, cumpleaños, accesos y ajustes
 
-- `#/pantallas`: copiar o abrir la dirección de la televisión; administrar crea, configura, cambia la clave y elimina; editar cambia solo la cinta.
+- `#/pantallas`: copiar o abrir la dirección de la televisión; administrar crea, configura y elimina; editar cambia solo la cinta.
 - `#/cumpleanos`: las acciones dependen del nivel de cada usuario; pegar desde Excel usa Nombre, Fecha y Área.
 - `#/accesos` y `#/ajustes`: solo `pantallas.administrar`. Usuarios y permisos se crean en Administración Central.
 - Copiar la dirección necesita HTTPS o `localhost`; si no, queda seleccionada.
 
 ## Televisión
 
-- Dirección: `/tv/<pantalla>/<clave>`, sin sesión y de solo lectura; sus datos salen de `GET /api/tv/<pantalla>/<clave>`.
-- Cambiar la dirección corta de la pantalla o regenerar la clave deja sin efecto la dirección anterior: la televisión detiene la rotación y borra su copia guardada.
+- Dirección: `/tv/<pantalla>`, sin sesión y de solo lectura; sus datos salen de `GET /api/tv/<pantalla>`.
+- `comun` y `js` no se usan como dirección corta: son carpetas de la televisión.
+- Cambiar la dirección corta de la pantalla deja sin efecto la dirección anterior: la televisión detiene la rotación y borra su copia guardada.
 - Revisa cambios cada 30 segundos, se recarga cada 12 horas y, sin conexión, sigue con la última copia.
 - `/tv/?vista=previa` es la vista previa que usa el panel (recibe el contenido por mensaje).
 - Plantillas, íconos, estilos y fuentes en `public/tv/comun/` son los del original; solo cambia la ruta de las fuentes.

@@ -74,6 +74,9 @@ test('screen is normalized like the original', () => {
   assert.strictEqual(r.slugify('  Área de Producción #2 '), 'area-de-produccion-2');
   assert.strictEqual(r.slugify('***'), 'pantalla');
   assert.strictEqual(r.slugLibre('Planta', new Set(['planta', 'planta-2'])), 'planta-3');
+  // /tv/comun y /tv/js son carpetas de la televisión.
+  assert.strictEqual(r.slugLibre('Comun', new Set()), 'comun-2');
+  assert.strictEqual(r.slugLibre('JS', new Set()), 'js-2');
 });
 
 test('birthday rows', () => {

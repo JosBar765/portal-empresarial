@@ -85,10 +85,8 @@ async function verificar() {
   const p1 = (await pedir('admin', 'POST', '/pantallas', { nombre: 'Planta' })).b;
   const p2 = (await pedir('admin', 'POST', '/pantallas', { nombre: 'Planta', orientacion: 'vertical' })).b;
   prueba('slug único', p1.slug === 'planta' && p2.slug === 'planta-2', [p1.slug, p2.slug]);
-  prueba('clave de 32 caracteres', /^[a-f0-9]{32}$/.test(p1.clave), p1.clave);
+  prueba('la pantalla no tiene clave', !('clave' in p1), p1);
   prueba('editor no crea pantallas', (await pedir('editor', 'POST', '/pantallas', { nombre: 'X' })).s === 403);
-  const nueva = (await pedir('admin', 'POST', `/pantallas/${p1.id}/clave`)).b;
-  prueba('regenerar cambia la clave', nueva.clave !== p1.clave, nueva);
 
   console.log('Accesos');
   prueba('sin registro no ve pantallas', (await pedir('editor', 'GET', '/pantallas')).b.length === 0);
@@ -174,20 +172,18 @@ async function verificar() {
   await pedir('admin', 'POST', '/contenidos', { tipo: 'anuncio', titulo: 'Apagado', todas: true, activo: false });
   await pedir('admin', 'POST', '/contenidos', { tipo: 'anuncio', titulo: 'Solo la otra', pantallas: [p2.id] });
   const actual = (await pedir('admin', 'GET', '/pantallas')).b.find(p => p.id === p1.id);
-  const feed = await tv(`/api/tv/${actual.slug}/${actual.clave}`);
+  const feed = await tv(`/api/tv/${actual.slug}`);
   const titulos = (feed.b.contenidos || []).map(x => x.titulo);
   prueba('entra sin sesión', feed.s === 200 && feed.b.empresa === 'Mundi' && feed.b.pantalla.nombre === actual.nombre, feed.b);
   prueba('solo lo activo de esa pantalla', titulos.includes('En todas') && !titulos.includes('Apagado') && !titulos.includes('Solo la otra'), titulos);
-  prueba('no revela datos internos', feed.b.contenidos.every(x => !('pantallas' in x) && !('autor' in x) && !('creado_por' in x)) && !('clave' in feed.b.pantalla), feed.b);
+  prueba('no revela datos internos', feed.b.contenidos.every(x => !('pantallas' in x) && !('autor' in x) && !('creado_por' in x)), feed.b);
   prueba('sin cumpleaños si nadie los usa', feed.b.cumpleanos.length === 0, feed.b.cumpleanos);
   prueba('no se guarda en caché', feed.h.get('cache-control') === 'no-store', feed.h.get('cache-control'));
   await pedir('admin', 'POST', '/contenidos', { tipo: 'cumpleanos', todas: true });
-  const conCumple = (await tv(`/api/tv/${actual.slug}/${actual.clave}`)).b.cumpleanos;
+  const conCumple = (await tv(`/api/tv/${actual.slug}`)).b.cumpleanos;
   prueba('cumpleaños sin identificadores', conCumple.length === 1 && Object.keys(conCumple[0]).sort().join() === 'area,dia,mes,nombre', conCumple);
-  prueba('clave vieja no entra', (await tv(`/api/tv/${actual.slug}/${p1.clave}`)).s === 404);
-  prueba('clave de otra pantalla no entra', (await tv(`/api/tv/${actual.slug}/${p2.clave}`)).s === 404);
-  prueba('pantalla inexistente', (await tv(`/api/tv/nada/${actual.clave}`)).s === 404);
-  const pagina = await tv(`/tv/${actual.slug}/${actual.clave}`);
+  prueba('pantalla inexistente', (await tv('/api/tv/nada')).s === 404);
+  const pagina = await tv(`/tv/${actual.slug}`);
   prueba('sirve la página', pagina.s === 200 && pagina.b.includes('id="lienzo"'), pagina.s);
   for (const archivo of ['js/reproductor.js', 'comun/plantillas.js', 'comun/plantillas.css', 'comun/fuentes/inter-latin-400-normal.woff2']) {
     prueba(`sirve ${archivo}`, (await tv(`/tv/${archivo}`)).s === 200);

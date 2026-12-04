@@ -31,7 +31,6 @@ export const guardarCumpleanos = (id, cuerpo) => pedir(id ? `/cumpleanos/${id}` 
 export const importarCumpleanos = (filas, reemplazar) => pedir('/cumpleanos/importar', { metodo: 'POST', cuerpo: { filas, reemplazar } });
 export const eliminarCumpleanos = (id) => pedir(`/cumpleanos/${id}`, { metodo: 'DELETE' });
 export const guardarPantalla = (id, cuerpo) => pedir(id ? `/pantallas/${id}` : '/pantallas', { metodo: id ? 'PUT' : 'POST', cuerpo });
-export const cambiarClave = (id) => pedir(`/pantallas/${id}/clave`, { metodo: 'POST', cuerpo: {} });
 export const eliminarPantalla = (id) => pedir(`/pantallas/${id}`, { metodo: 'DELETE' });
 export const listarAccesos = () => pedir('/accesos');
 export const guardarAcceso = (id, cuerpo) => pedir(`/accesos/${id}`, { metodo: 'PUT', cuerpo });

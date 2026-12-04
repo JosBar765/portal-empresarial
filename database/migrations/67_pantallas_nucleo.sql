@@ -18,12 +18,10 @@
 
 SET NAMES utf8mb4;
 
--- `clave` es la parte secreta de la dirección que abre la televisión.
 CREATE TABLE IF NOT EXISTS `pantallas` (
   `id`            INT AUTO_INCREMENT PRIMARY KEY,
   `nombre`        VARCHAR(100) NOT NULL,
   `slug`          VARCHAR(70) NOT NULL UNIQUE,
-  `clave`         VARCHAR(32) NOT NULL,
   `descripcion`   VARCHAR(300) DEFAULT NULL,
   `orientacion`   ENUM('horizontal','vertical') NOT NULL DEFAULT 'horizontal',
   `tema`          CHAR(7) NOT NULL DEFAULT '#C8102E',

@@ -132,7 +132,7 @@ database/             # schema.sql, seed.sql, users.sql, migrations/
 | Calculadora de Viáticos (`viaticos`) | `.agents/modulos/viaticos/README.md` | Travel allowance requests: create, authorize, settle with receipts; catalogs set by the admin. |
 | Incidencias (`incidencias`) | `.agents/modulos/incidencias/README.md` | Store problem reports with photos; technicians take them from a shared inbox and a verifier approves; everything configurable in the module. |
 | Calculadora de Tiempos (`tiempos`) | `.agents/modulos/calculadora de tiempos/README.md` | Production time table as a tool: product + quantity give days per stage, days to promise the customer and a delivery date; the admin edits the table by versions. |
-| Pantallas (`pantallas`) | `.agents/modulos/pantallas/README.md` | Digital signage for the plant TVs: contents by template and schedule, screens, birthdays, settings; TVs open a keyed address without login. |
+| Pantallas (`pantallas`) | `.agents/modulos/pantallas/README.md` | Digital signage for the plant TVs: contents by template and schedule, screens, birthdays, settings; TVs open `/tv/<screen>` without login or key. |
 | Proyectos (`proyectos`) | `.agents/modulos/proyectos/README.md` | Sales projects by niche: global company base, equal split among advisors, follow-up and closing; admin configuration center. |
 
 - New module: `README.md` section 4 and `.agents/reglas/reglas_modulo.md`; document it under `.agents/modulos/<name>/` (`README.md` + `documentacion/`).

@@ -111,10 +111,13 @@ function slugify(s) {
     .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, LARGOS.SLUG) || 'pantalla';
 }
 
+// Carpetas de public/tv: una pantalla con ese nombre chocaría con ellas.
+const RESERVADOS = new Set(['comun', 'js']);
+
 function slugLibre(base, ocupados) {
   const raiz = slugify(base);
   let slug = raiz;
-  for (let i = 2; ocupados.has(slug); i++) slug = `${raiz}-${i}`;
+  for (let i = 2; ocupados.has(slug) || RESERVADOS.has(slug); i++) slug = `${raiz}-${i}`;
   return slug;
 }
 

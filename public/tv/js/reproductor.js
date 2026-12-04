@@ -4,9 +4,9 @@
   const P = window.Plantillas;
   const params = new URLSearchParams(location.search);
   const PREVIA = params.get('vista') === 'previa';
-  // La dirección es /tv/<pantalla>/<clave>.
-  const [, slug = '', clave = ''] = location.pathname.match(/\/tv\/([^/?#]+)\/([a-f0-9]{32})/) || [];
-  const CACHE = `pantalla:${slug}:${clave}`;
+  // La dirección es /tv/<pantalla>; la vista previa es /tv/?vista=previa.
+  const [, slug = ''] = location.pathname.match(/\/tv\/([^/]+)\/?$/) || [];
+  const CACHE = `pantalla:${slug}`;
   const REVISAR_CADA = 30 * 1000;            // busca cambios cada 30 s
   const RECARGAR_CADA = 12 * 60 * 60 * 1000; // recarga la página cada 12 h (memoria limpia)
   const inicio = Date.now();
@@ -108,7 +108,7 @@
   // ---------------- datos del servidor
   async function cargar() {
     try {
-      const resp = await fetch(`/api/tv/${slug}/${clave}`, { cache: 'no-store' });
+      const resp = await fetch(`/api/tv/${slug}`, { cache: 'no-store' });
       if (resp.status === 404) return retirar();
       if (!resp.ok) throw new Error(resp.status);
       const texto = await resp.text();

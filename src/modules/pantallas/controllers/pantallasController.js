@@ -26,7 +26,6 @@ module.exports = {
   listarPantallas: responder(req => pantallaService.listar(req.user)),
   crearPantalla: responder(req => pantallaService.crear(req.body || {})),
   actualizarPantalla: responder(req => pantallaService.actualizar(req.user, id(req), req.body || {})),
-  regenerarClave: responder(req => pantallaService.regenerarClave(id(req))),
   eliminarPantalla: responder(req => pantallaService.eliminar(id(req))),
 
   listarContenidos: responder(req => contenidoService.listar(req.user)),

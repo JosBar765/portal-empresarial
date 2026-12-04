@@ -6,7 +6,7 @@ import * as api from '../api/pantallasApi.js';
 import { modal, confirmar } from '../components/modal.js';
 
 const NUEVA = { nombre: '', slug: '', descripcion: '', orientacion: 'horizontal', tema: '#C8102E', cinta: '', duracion_def: 12, mostrar_reloj: true };
-const direccion = (p) => `${window.location.origin}/tv/${p.slug}/${p.clave}`;
+const direccion = (p) => `${window.location.origin}/tv/${p.slug}`;
 
 // Con su permiso, quien tiene la pantalla asignada puede cambiar la cinta.
 const puedeCinta = () => state.yo.puede_editar;
@@ -24,8 +24,7 @@ function tarjetaHTML(p) {
     <div class="acciones">
       ${puedeCinta() ? `<button type="button" class="btn btn--ghost btn--sm" data-acc="editar">${ion('create-outline')}${state.yo.es_admin ? 'Configurar' : 'Editar cinta'}</button>` : ''}
       <a class="btn btn--ghost btn--sm" href="#/contenidos/${p.id}">Ver contenidos</a>
-      ${state.yo.es_admin ? `<button type="button" class="btn btn--ghost btn--sm" data-acc="clave">${ion('key-outline')}Cambiar clave</button>
-        <button type="button" class="btn btn--danger btn--sm" data-acc="eliminar" title="Eliminar" aria-label="Eliminar">${ion('trash-outline')}</button>` : ''}
+      ${state.yo.es_admin ? `<button type="button" class="btn btn--danger btn--sm" data-acc="eliminar" title="Eliminar" aria-label="Eliminar">${ion('trash-outline')}</button>` : ''}
     </div></div>`;
 }
 
@@ -94,12 +93,6 @@ export async function mostrarPantallas(cont) {
       }
     }
     if (accion === 'editar') editarPantalla(p, recargar);
-    if (accion === 'clave') {
-      if (!await confirmar({ titulo: 'Cambiar la clave', texto: `La dirección actual de «${p.nombre}» dejará de funcionar y habrá que abrir la nueva en la TV.`, aceptar: 'Cambiar clave', peligro: true })) return;
-      await api.cambiarClave(p.id);
-      avisar('Clave cambiada. Abre la dirección nueva en la TV.');
-      await recargar();
-    }
     if (accion === 'eliminar') {
       if (!await confirmar({ titulo: 'Eliminar pantalla', texto: `¿Eliminar la pantalla «${p.nombre}»? La TV que la usa dejará de mostrar contenido.`, aceptar: 'Eliminar', peligro: true })) return;
       await api.eliminarPantalla(p.id);

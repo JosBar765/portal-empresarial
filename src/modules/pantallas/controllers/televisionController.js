@@ -5,7 +5,7 @@ const { responderError } = require('../../../core/utils/erroresHttp');
 async function pantalla(req, res) {
   res.set('Cache-Control', 'no-store');
   try {
-    res.json(await televisionService.obtener(req.params.slug, req.params.clave));
+    res.json(await televisionService.obtener(req.params.slug));
   } catch (error) {
     responderError(res, error);
   }

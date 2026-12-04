@@ -39,7 +39,6 @@ router.put('/accesos/:id', administrar, controller.guardarAcceso);
 router.get('/pantallas', controller.listarPantallas);
 router.post('/pantallas', administrar, controller.crearPantalla);
 router.put('/pantallas/:id', controller.actualizarPantalla);
-router.post('/pantallas/:id/clave', administrar, controller.regenerarClave);
 router.delete('/pantallas/:id', administrar, controller.eliminarPantalla);
 
 router.get('/contenidos', controller.listarContenidos);

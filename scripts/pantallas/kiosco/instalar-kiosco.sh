@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Deja la Raspberry Pi mostrando una pantalla a pantalla completa al encender.
 # Probado para Raspberry Pi OS Bookworm (escritorio). Uso:
-#   bash instalar-kiosco.sh https://PORTAL/tv/entrada-de-fabrica/CLAVE
+#   bash instalar-kiosco.sh https://PORTAL/tv/entrada-de-fabrica
 set -euo pipefail
 
 URL="${1:-}"
 if [[ -z "$URL" ]]; then
-  echo "Uso: bash instalar-kiosco.sh https://PORTAL/tv/nombre-de-pantalla/CLAVE (cópiela del panel)"; exit 1
+  echo "Uso: bash instalar-kiosco.sh https://PORTAL/tv/nombre-de-pantalla (cópiela del panel)"; exit 1
 fi
 if [[ $EUID -eq 0 ]]; then echo "Ejecútelo como su usuario normal (sin sudo)."; exit 1; fi
 

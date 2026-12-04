@@ -91,7 +91,7 @@ app.get(['/sw.js', '/manifest.webmanifest'], (req, res) => {
   res.sendFile(path.join(__dirname, '../public', req.path));
 });
 
-// Televisiones del módulo Pantallas: sin sesión, la dirección lleva la clave.
+// Televisiones del módulo Pantallas: sin sesión, en /tv/<pantalla>.
 app.use(rutasTelevision);
 
 // Rutas de API de autenticación (los endpoints internos deciden si requieren token)

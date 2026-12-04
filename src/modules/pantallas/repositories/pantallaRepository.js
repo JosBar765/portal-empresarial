@@ -1,7 +1,7 @@
 // src/modules/pantallas/repositories/pantallaRepository.js
 const db = require('../../../config/database');
 
-const COLUMNAS = 'p.id, p.nombre, p.slug, p.clave, p.descripcion, p.orientacion, p.tema, p.cinta, p.duracion_def, p.mostrar_reloj, p.creado_en';
+const COLUMNAS = 'p.id, p.nombre, p.slug, p.descripcion, p.orientacion, p.tema, p.cinta, p.duracion_def, p.mostrar_reloj, p.creado_en';
 const aPantalla = (f) => ({ ...f, mostrar_reloj: !!f.mostrar_reloj });
 
 class PantallaRepository {
@@ -32,9 +32,9 @@ class PantallaRepository {
 
   async crear(p) {
     const r = await db.query(
-      `INSERT INTO pantallas (nombre, slug, clave, descripcion, orientacion, tema, cinta, duracion_def, mostrar_reloj)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [p.nombre, p.slug, p.clave, p.descripcion, p.orientacion, p.tema, p.cinta, p.duracion_def, p.mostrar_reloj ? 1 : 0], 'pantallas:crear');
+      `INSERT INTO pantallas (nombre, slug, descripcion, orientacion, tema, cinta, duracion_def, mostrar_reloj)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [p.nombre, p.slug, p.descripcion, p.orientacion, p.tema, p.cinta, p.duracion_def, p.mostrar_reloj ? 1 : 0], 'pantallas:crear');
     return r.insertId;
   }
 
@@ -47,10 +47,6 @@ class PantallaRepository {
 
   async guardarCinta(id, cinta) {
     await db.query('UPDATE pantallas SET cinta = ? WHERE id = ?', [cinta, id], 'pantallas:cinta');
-  }
-
-  async guardarClave(id, clave) {
-    await db.query('UPDATE pantallas SET clave = ? WHERE id = ?', [clave, id], 'pantallas:clave');
   }
 
   async eliminar(id) {

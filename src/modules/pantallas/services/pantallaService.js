@@ -1,13 +1,9 @@
 // src/modules/pantallas/services/pantallaService.js
-const crypto = require('crypto');
 const pantallaRepository = require('../repositories/pantallaRepository');
 const { ErrorDeNegocio } = require('../../../core/utils/erroresHttp');
 const reglas = require('./reglas');
 const { obtenerActor } = require('./actorService');
 const { TEXTOS } = require('../constantes');
-
-// Parte secreta de la dirección que abre la televisión.
-const nuevaClave = () => crypto.randomBytes(16).toString('hex');
 
 async function buscar(id) {
   const pantalla = await pantallaRepository.obtener(id);
@@ -23,7 +19,7 @@ async function listar(usuario) {
 async function crear(cuerpo = {}) {
   const datos = reglas.normalizarPantalla(cuerpo);
   const slug = reglas.slugLibre(cuerpo.slug || cuerpo.nombre, await pantallaRepository.slugs());
-  return buscar(await pantallaRepository.crear({ ...datos, slug, clave: nuevaClave() }));
+  return buscar(await pantallaRepository.crear({ ...datos, slug }));
 }
 
 // Quien no administra solo cambia la cinta de avisos de sus pantallas.
@@ -43,17 +39,10 @@ async function actualizar(usuario, id, cuerpo = {}) {
   return buscar(id);
 }
 
-// La dirección anterior deja de funcionar.
-async function regenerarClave(id) {
-  await buscar(id);
-  await pantallaRepository.guardarClave(id, nuevaClave());
-  return buscar(id);
-}
-
 async function eliminar(id) {
   await buscar(id);
   await pantallaRepository.eliminar(id);
   return { ok: true };
 }
 
-module.exports = { listar, crear, actualizar, regenerarClave, eliminar };
+module.exports = { listar, crear, actualizar, eliminar };
