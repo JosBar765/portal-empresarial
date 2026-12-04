@@ -17,6 +17,11 @@ class PantallaRepository {
     return fila ? aPantalla(fila) : null;
   }
 
+  async obtenerPorSlug(slug) {
+    const [fila] = await db.query(`SELECT ${COLUMNAS} FROM pantallas p WHERE p.slug = ?`, [slug], 'pantallas:por_slug');
+    return fila ? aPantalla(fila) : null;
+  }
+
   async ids() {
     return (await db.query('SELECT id FROM pantallas', [], 'pantallas:ids')).map(f => f.id);
   }

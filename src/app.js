@@ -30,6 +30,7 @@ const incidenciasRoutes = require('./modules/incidencias/routes');
 const tiemposRoutes = require('./modules/tiempos/routes');
 const proyectosRoutes = require('./modules/proyectos/routes');
 const pantallasRoutes = require('./modules/pantallas/routes');
+const rutasTelevision = require('./modules/pantallas/rutasPublicas');
 const { LIMITE_CUERPO: LIMITE_CUERPO_PANTALLAS } = require('./modules/pantallas/constantes');
 const notificacionRoutes = require('./core/notifications/notificacionRoutes');
 const { MENSAJE_INTERNO } = require('./core/utils/erroresHttp');
@@ -89,6 +90,9 @@ app.get(['/sw.js', '/manifest.webmanifest'], (req, res) => {
   res.set('Cache-Control', 'no-cache');
   res.sendFile(path.join(__dirname, '../public', req.path));
 });
+
+// Televisiones del módulo Pantallas: sin sesión, la dirección lleva la clave.
+app.use(rutasTelevision);
 
 // Rutas de API de autenticación (los endpoints internos deciden si requieren token)
 app.use('/api/auth.php', authRoutes);

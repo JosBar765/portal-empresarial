@@ -15,6 +15,8 @@ const IMAGEN = {
   VENTANA_MS: 10 * 60 * 1000
 };
 
+const TELEVISION = { CONSULTAS_POR_VENTANA: 600, VENTANA_MS: 60 * 1000 };
+
 // El cuerpo de un contenido (tablas pegadas de Excel) o una importación pasa del límite general del portal.
 const LIMITE_CUERPO = '2mb';
 
@@ -47,9 +49,11 @@ const TEXTOS = {
   imagenTipo: (nombre) => `«${nombre}» no es una imagen válida. Usa JPG, PNG, WEBP o GIF.`,
   imagenPesada: 'La imagen pesa más de 10 MB. Redúcela y vuelve a subirla.',
   imagenDimensiones: (nombre) => `«${nombre}» tiene dimensiones demasiado grandes o no se puede leer (máximo 40 megapíxeles).`,
+  televisionNoExiste: 'Esta dirección ya no muestra ninguna pantalla. Copia la dirección nueva desde el panel.',
+  demasiadasConsultas: 'Demasiadas consultas seguidas.',
   demasiadasSubidas: 'Subiste demasiadas imágenes seguidas. Espera unos minutos.',
   usuarioSinModulo: 'Ese usuario no tiene acceso al módulo Pantallas.',
   usuarioAdmin: 'Un administrador de Pantallas ya tiene todas las pantallas y el permiso completo de cumpleaños.'
 };
 
-module.exports = { PERMISOS, TIPOS, NIVEL_CUMPLE, IMAGEN, LIMITE_CUERPO, LARGOS, DEFECTOS, TEXTOS };
+module.exports = { PERMISOS, TIPOS, NIVEL_CUMPLE, IMAGEN, TELEVISION, LIMITE_CUERPO, LARGOS, DEFECTOS, TEXTOS };

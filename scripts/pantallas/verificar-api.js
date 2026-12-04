@@ -13,6 +13,7 @@ const config = require('../../src/config/env');
 const storage = require('../../src/core/files/supabaseStorage');
 const { requirePermission } = require('../../src/core/permissions/permissionMiddleware');
 const rutas = require('../../src/modules/pantallas/routes');
+const rutasTelevision = require('../../src/modules/pantallas/rutasPublicas');
 const { LIMITE_CUERPO } = require('../../src/modules/pantallas/constantes');
 
 const PREFIJO = `${config.supabase.url.replace(/\/+$/, '')}/storage/v1/object/public/${config.supabase.bucketPantallas}/`;
@@ -39,6 +40,7 @@ const PERMISOS = {
 
 async function levantar() {
   const app = express();
+  app.use(rutasTelevision);
   app.use('/api/pantallas', express.json({ limit: LIMITE_CUERPO }));
   app.use((req, res, next) => {
     const nivel = req.headers['x-nivel'];
@@ -159,6 +161,37 @@ async function verificar() {
   const ajustes = (await pedir('admin', 'PUT', '/ajustes', { logo: '' })).b;
   prueba('guarda solo lo enviado', ajustes.empresa === 'Mundi' && ajustes.logo === '' && ajustes.talleres.length === 8, ajustes);
   prueba('borra el logo quitado', borrados.includes(logo), borrados);
+
+  console.log('Televisión');
+  const raiz = `http://127.0.0.1:${servidor.address().port}`;
+  const tv = async (ruta) => {
+    const r = await fetch(raiz + ruta);
+    const tipo = r.headers.get('content-type') || '';
+    return { s: r.status, h: r.headers, b: tipo.includes('json') ? await r.json() : await r.text() };
+  };
+  await pedir('admin', 'PUT', '/ajustes', { empresa: 'Mundi' });
+  await pedir('admin', 'POST', '/contenidos', { tipo: 'anuncio', titulo: 'En todas', todas: true });
+  await pedir('admin', 'POST', '/contenidos', { tipo: 'anuncio', titulo: 'Apagado', todas: true, activo: false });
+  await pedir('admin', 'POST', '/contenidos', { tipo: 'anuncio', titulo: 'Solo la otra', pantallas: [p2.id] });
+  const actual = (await pedir('admin', 'GET', '/pantallas')).b.find(p => p.id === p1.id);
+  const feed = await tv(`/api/tv/${actual.slug}/${actual.clave}`);
+  const titulos = (feed.b.contenidos || []).map(x => x.titulo);
+  prueba('entra sin sesión', feed.s === 200 && feed.b.empresa === 'Mundi' && feed.b.pantalla.nombre === actual.nombre, feed.b);
+  prueba('solo lo activo de esa pantalla', titulos.includes('En todas') && !titulos.includes('Apagado') && !titulos.includes('Solo la otra'), titulos);
+  prueba('no revela datos internos', feed.b.contenidos.every(x => !('pantallas' in x) && !('autor' in x) && !('creado_por' in x)) && !('clave' in feed.b.pantalla), feed.b);
+  prueba('sin cumpleaños si nadie los usa', feed.b.cumpleanos.length === 0, feed.b.cumpleanos);
+  prueba('no se guarda en caché', feed.h.get('cache-control') === 'no-store', feed.h.get('cache-control'));
+  await pedir('admin', 'POST', '/contenidos', { tipo: 'cumpleanos', todas: true });
+  const conCumple = (await tv(`/api/tv/${actual.slug}/${actual.clave}`)).b.cumpleanos;
+  prueba('cumpleaños sin identificadores', conCumple.length === 1 && Object.keys(conCumple[0]).sort().join() === 'area,dia,mes,nombre', conCumple);
+  prueba('clave vieja no entra', (await tv(`/api/tv/${actual.slug}/${p1.clave}`)).s === 404);
+  prueba('clave de otra pantalla no entra', (await tv(`/api/tv/${actual.slug}/${p2.clave}`)).s === 404);
+  prueba('pantalla inexistente', (await tv(`/api/tv/nada/${actual.clave}`)).s === 404);
+  const pagina = await tv(`/tv/${actual.slug}/${actual.clave}`);
+  prueba('sirve la página', pagina.s === 200 && pagina.b.includes('id="lienzo"'), pagina.s);
+  for (const archivo of ['js/reproductor.js', 'comun/plantillas.js', 'comun/plantillas.css', 'comun/fuentes/inter-latin-400-normal.woff2']) {
+    prueba(`sirve ${archivo}`, (await tv(`/tv/${archivo}`)).s === 200);
+  }
 
   await pedir('admin', 'DELETE', `/pantallas/${p2.id}`);
   prueba('eliminar pantalla', (await pedir('admin', 'GET', '/pantallas')).b.length === 1);

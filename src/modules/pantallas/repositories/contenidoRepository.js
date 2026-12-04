@@ -34,6 +34,15 @@ class ContenidoRepository {
     return filas.map(f => aContenido(f, porContenido.get(f.id) || []));
   }
 
+  // Lo encendido que sale en una pantalla, en el orden en que rota.
+  async listarParaPantalla(pantallaId) {
+    const filas = await db.query(
+      `SELECT ${COLUMNAS} FROM pantalla_contenidos c WHERE c.activo = 1 AND (c.todas = 1 OR EXISTS
+         (SELECT 1 FROM pantalla_contenido_destinos d WHERE d.contenido_id = c.id AND d.pantalla_id = ?))
+       ORDER BY c.orden, c.id`, [pantallaId], 'pantallas_contenidos:para_pantalla');
+    return filas.map(f => aContenido(f, []));
+  }
+
   async obtener(id) {
     const [fila] = await db.query(`SELECT ${COLUMNAS} FROM pantalla_contenidos WHERE id = ?`, [id], 'pantallas_contenidos:obtener');
     if (!fila) return null;
