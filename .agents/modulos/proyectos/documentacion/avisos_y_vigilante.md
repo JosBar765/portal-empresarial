@@ -44,7 +44,7 @@ Cada 15 minutos, en el mismo proceso (como los de Vales), revisa:
 
 - **Seguimiento que vence:** el de hoy cuya hora ya llegó (o llega dentro de la anticipación). **Seguimiento vencido:** el de un día anterior. Los dos solo en proyectos activos y empresas sin resultado final.
 - **Proyecto por cerrar:** la fecha de fin está dentro de la anticipación (días). **Proyecto vencido:** la fecha de fin más los días hábiles de gracia (`vencimiento.gracia_dias_habiles`, los de la foto de configuración del proyecto) ya pasó; se sella en `proy_proyectos.aviso_vencido_en`.
-- Cada aviso sale **una sola vez** (sello por evento y fecha). **No cierra nada solo**: el cierre pide las conclusiones.
+- Cada aviso sale **una sola vez** (sello por evento y fecha). Si no se pudo entregar, el sello se quita y la siguiente vuelta lo reintenta. **No cierra nada solo**: el cierre pide las conclusiones.
 
 ## Código
 

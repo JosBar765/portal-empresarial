@@ -106,6 +106,10 @@ módulo ─► notificacionService.registrar ─► guarda en `notificaciones` +
 - El envío nunca bloquea ni rompe la operación que generó el aviso.
 - Máximo 10 envíos a la vez, 8 s de espera por envío; el servicio push reintenta hasta 24 h. Las alertas van con urgencia alta.
 - Un dispositivo que el servicio da por vencido (404 o 410) se borra solo.
+- Nadie se avisa a sí mismo: quien hace la acción queda fuera de los destinatarios.
+- En los vigilantes, un aviso que falla se anota en el log y no frena los demás ni los vencimientos.
+- Reenviar un vale rechazado vuelve a habilitar su aviso «por expirar».
+- Si el servidor marca avisos como leídos, emite `notificaciones_cambiaron` y las campanas abiertas se actualizan.
 - El navegador recuerda quién activó el dispositivo. Al cargar el portal o volver a él, repara la suscripción de esa persona (perdida, vencida o creada con otras claves) sin pedir nada. En iPhone puede requerir tocar «Activar».
 - Si entra otra persona, el dispositivo se suelta; no pasa a su nombre.
 - Celulares y tabletas cuentan como **celular**.

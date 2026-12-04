@@ -93,11 +93,21 @@ class AvisosRepository {
     return res.affectedRows === 1;
   }
 
+  quitarSello(clave) {
+    return db.query('DELETE FROM idempotency_keys WHERE idempotency_key = ?', [clave], 'proyectos_avisos:quitar_sello');
+  }
+
+  desmarcarVencido(id) {
+    return db.query('UPDATE proy_proyectos SET aviso_vencido_en = NULL WHERE id = ?', [id], 'proyectos_avisos:desmarcar_vencido');
+  }
+
   // Marca como leídos, para todos, los avisos de un tipo sobre un proyecto cuando la acción que pedían ya se resolvió.
+  // Devuelve a quiénes les cambió la campana.
   async marcarLeidos(tipo, proyectoId) {
-    await db.query(
-      "UPDATE notificaciones SET leida_en = NOW() WHERE modulo = 'proyectos' AND tipo = ? AND referencia_tipo = 'proyecto' AND referencia_id = ? AND leida_en IS NULL",
-      [tipo, proyectoId], 'proyectos_avisos:marcar_leidos');
+    const condicion = "modulo = 'proyectos' AND tipo = ? AND referencia_tipo = 'proyecto' AND referencia_id = ? AND leida_en IS NULL";
+    const filas = await db.query(`SELECT DISTINCT usuario_id FROM notificaciones WHERE ${condicion}`, [tipo, proyectoId], 'proyectos_avisos:sin_leer');
+    await db.query(`UPDATE notificaciones SET leida_en = NOW() WHERE ${condicion}`, [tipo, proyectoId], 'proyectos_avisos:marcar_leidos');
+    return filas.map(f => f.usuario_id);
   }
 }
 
