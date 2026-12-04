@@ -30,7 +30,7 @@ export async function cargarUsuarios() {
   renderUsuarios();
 }
 
-// Renderiza el cascarón (toolbar + tarjetas + tabla vacía) UNA sola vez;
+// Renderiza el cascarón (toolbar + filtros + tabla vacía) UNA sola vez;
 // el filtro de búsqueda solo repinta el <tbody> (renderFilasUsuarios) para
 // no perder el foco del input de búsqueda en cada tecla — reconstruir todo
 // el panel_content en cada input, con un <input> nuevo, dejaba al anterior
@@ -39,27 +39,26 @@ export function renderUsuarios() {
   const r = state.usuariosResumen;
   state.filtroTiendaUsuarios = valorVigente(state.filtroTiendaUsuarios, v => resolverTiendaIds(v, state.catalogoTiendas));
   $('#panel-content').innerHTML = `
+    <div class="usuarios-vista">
     <div class="panel-toolbar">
-      <h2>Gestionar Usuarios</h2>
-      <div class="panel-toolbar-acciones">
-        <input type="text" id="buscar-usuarios" placeholder="Buscar por nombre, correo o rol..." value="${escapeHtml(state.busquedaUsuarios)}">
-        <div id="filtro-tienda-usuarios-cont"></div>
-        <div id="filtro-rol-usuarios-cont"></div>
-        <button class="btn btn--primary" id="btn-nuevo-usuario"><ion-icon name="add-outline"></ion-icon> Nuevo Usuario</button>
+      <div class="usuarios-titulo">
+        <h2>Gestionar Usuarios</h2>
+        <p>${r.total} usuarios · ${r.activos} activos · ${r.inactivos} inactivos · ${r.rolesEnUso} roles en uso</p>
       </div>
+      <button class="btn btn--primary" id="btn-nuevo-usuario"><ion-icon name="add-outline"></ion-icon> Nuevo Usuario</button>
+    </div>
+    <div class="panel-toolbar-acciones usuarios-filtros">
+      <input type="text" id="buscar-usuarios" placeholder="Buscar por nombre, correo o rol..." value="${escapeHtml(state.busquedaUsuarios)}">
+      <div id="filtro-tienda-usuarios-cont"></div>
+      <div id="filtro-rol-usuarios-cont"></div>
     </div>
     <section class="dominios-card" id="dominios-correo" aria-label="Dominios de correo permitidos"></section>
-    <div class="resumen-grid">
-      <div class="resumen-card"><div class="valor">${r.total}</div><div class="etiqueta">Total de Usuarios</div></div>
-      <div class="resumen-card"><div class="valor">${r.activos}</div><div class="etiqueta">Activos</div></div>
-      <div class="resumen-card"><div class="valor">${r.inactivos}</div><div class="etiqueta">Inactivos</div></div>
-      <div class="resumen-card"><div class="valor">${r.rolesEnUso}</div><div class="etiqueta">Roles en uso</div></div>
-    </div>
     <div class="tabla-wrapper">
       <table class="data-table sticky-header">
         <thead><tr><th>Nombre</th><th>Correo electrónico</th><th>Rol</th><th>Países asignados</th><th>Estado</th><th>Acciones</th></tr></thead>
         <tbody id="usuarios-tbody"></tbody>
       </table>
+    </div>
     </div>
   `;
   renderDominiosCorreo($('#dominios-correo'));
