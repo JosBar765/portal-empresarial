@@ -27,8 +27,8 @@
 .rger-aviso { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-bottom: 14px; padding: 10px 14px; font-size: var(--text-sm); color: var(--color-info-text); background: var(--color-primary-light); border: 1px solid var(--color-primary-border); border-radius: var(--radius-sm); }
 .rger-aviso-corte { font-weight: 700; }
 .rger-mostrando { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; font-size: var(--text-sm); color: var(--color-text-secondary); }
-.rger-mostrando p { min-width: 0; overflow-wrap: anywhere; }
-.rger-mostrando strong { color: var(--color-text); }
+.rger .rger-pastillas { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.rger-pastilla { padding: 4px 12px; font-size: 12px; font-weight: 600; color: var(--color-info-text); background: var(--color-primary-light); border: 1px solid var(--color-primary-border); border-radius: var(--radius-full); overflow-wrap: anywhere; }
 
 .rger-tarjetas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
 .rger-tarjeta { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 14px 16px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
