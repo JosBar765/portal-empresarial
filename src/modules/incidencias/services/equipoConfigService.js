@@ -70,7 +70,8 @@ class EquipoConfigService {
     const activo = datos.activo === undefined ? antes.activo : this._siNo(datos.activo, 'activo');
     const verificaTiendas = datos.verificaTiendas === undefined ? antes.verificaTiendas : this._siNo(datos.verificaTiendas, 'verificaTiendas');
     if (nombre === antes.nombre && activo === antes.activo && verificaTiendas === antes.verificaTiendas) return this.detalle(id);
-    await equipos.actualizar(id, { nombre, activo, verificaTiendas });
+    const cambiado = (nuevo, previo) => (nuevo === previo ? undefined : nuevo);
+    await equipos.actualizar(id, { nombre: cambiado(nombre, antes.nombre), activo: cambiado(activo, antes.activo), verificaTiendas: cambiado(verificaTiendas, antes.verificaTiendas) });
     const accion = activo === antes.activo ? 'cambiar' : (activo ? 'encender' : 'apagar');
     await this._historial(usuario, nombre, accion, { nombre: antes.nombre, activo: antes.activo, verificaTiendas: antes.verificaTiendas }, { nombre, activo, verificaTiendas });
     return this.detalle(id);
@@ -113,7 +114,7 @@ class EquipoConfigService {
     if (!ids.length) throw errorDeValidacion(REVISAR, { usuarioId: 'Elige al menos a una persona.' });
     const validos = await equipos.usuariosValidos(ids, { supervisor: lista === 'supervisores' });
     if (validos.length !== ids.length) {
-      throw errorDeValidacion(REVISAR, { usuarioId: lista === 'supervisores' ? 'Solo puede supervisar quien tiene el permiso «Asignar incidencias».' : 'Alguna de esas personas no existe o está desactivada.' });
+      throw errorDeValidacion(REVISAR, { usuarioId: lista === 'supervisores' ? 'Solo puede supervisar quien puede ver el módulo y tiene el permiso «Asignar incidencias».' : 'Alguna de esas personas no existe o está desactivada.' });
     }
     await equipos.agregar(lista, id, ids);
     await this._historial(usuario, equipo.nombre, 'cambiar', null, { [`agrega_${lista}`]: validos.map(v => v.nombre) });

@@ -25,8 +25,9 @@ const EQUIPOS_QUE_VERIFICAN = `incidencia_equipos qv
   JOIN incidencia_equipo_miembros mv ON mv.equipo_id = qv.id
   JOIN usuarios umv ON umv.id = mv.usuario_id AND umv.activo = 1
   JOIN asesores av ON av.usuario_id = mv.usuario_id`;
-const VERIFICA_POR_EQUIPO = `qv.activo = 1 AND qv.verifica_tiendas = 1
-  AND EXISTS (SELECT 1 FROM rol_permisos rpv JOIN permisos pv ON pv.id = rpv.permiso_id AND pv.codigo = 'incidencias.verificar' WHERE rpv.rol_id = usv.rol_id)`;
+// Sin «ver» no podría abrir el módulo, y contarlo dejaría la tienda sin respaldo.
+const tienePermiso = (codigo) => `EXISTS (SELECT 1 FROM rol_permisos rpv JOIN permisos pv ON pv.id = rpv.permiso_id AND pv.codigo = '${codigo}' WHERE rpv.rol_id = usv.rol_id)`;
+const VERIFICA_POR_EQUIPO = `qv.activo = 1 AND qv.verifica_tiendas = 1 AND ${tienePermiso('incidencias.verificar')} AND ${tienePermiso('incidencias.ver')}`;
 
 const porTiendaEquipo = (col, deQuien = '') => `EXISTS (SELECT 1 FROM ${EQUIPOS_QUE_VERIFICAN}
   WHERE ${VERIFICA_POR_EQUIPO} AND av.tienda_id = ${col}${deQuien ? ` AND sv.usuario_id = ${deQuien}` : ''})`;
@@ -102,26 +103,26 @@ class PersonalRepository {
   }
 
   // Quién verifica la tienda: los de la tienda (a mano o por equipo); sin ninguno, los del país; sin ninguno, quienes tengan el permiso.
-  async verificadoresDe(tiendaId) {
-    const propios = await db.query(
+  async verificadoresDe(tiendaId, ejecutor = db) {
+    const propios = await ejecutor.query(
       `SELECT u.id, u.nombre FROM usuarios u WHERE u.activo = 1 AND (${porTiendaManual('?', 'u.id')} OR ${porTiendaEquipo('?', 'u.id')}) ORDER BY u.nombre`,
       [tiendaId, tiendaId], 'incidencias_personal:verificadores_tienda');
     if (propios.length) return { origen: 'tienda', personas: propios };
-    const pais = await db.query(
+    const pais = await ejecutor.query(
       `SELECT DISTINCT u.id, u.nombre FROM incidencia_verificadores v JOIN usuarios u ON u.id = v.usuario_id AND u.activo = 1
        JOIN tiendas t ON t.id = ? JOIN empresas e ON e.id = t.empresa_id WHERE v.pais_id = e.pais_id`,
       [tiendaId], 'incidencias_personal:verificadores_pais');
     if (pais.length) return { origen: 'pais', personas: pais };
-    const conPermiso = await db.query(
+    const conPermiso = await ejecutor.query(
       `SELECT DISTINCT u.id, u.nombre FROM usuarios u JOIN rol_permisos rp ON rp.rol_id = u.rol_id
        JOIN permisos p ON p.id = rp.permiso_id AND p.codigo = 'incidencias.verificar' WHERE u.activo = 1`,
       [], 'incidencias_personal:verificadores_permiso');
     return { origen: conPermiso.length ? 'permiso' : null, personas: conPermiso };
   }
 
-  async nombresDeUsuarios(ids) {
+  async nombresDeUsuarios(ids, ejecutor = db) {
     if (!ids.length) return new Map();
-    const filas = await db.query('SELECT id, nombre FROM usuarios WHERE id IN (?)', [ids], 'incidencias_personal:nombres');
+    const filas = await ejecutor.query('SELECT id, nombre FROM usuarios WHERE id IN (?)', [ids], 'incidencias_personal:nombres');
     return new Map(filas.map(f => [f.id, f.nombre]));
   }
 

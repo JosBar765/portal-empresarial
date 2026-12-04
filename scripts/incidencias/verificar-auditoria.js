@@ -92,7 +92,7 @@ async function verificar() {
   const dominios = (cuerpo, quien = ADM) => quien.http(cuerpo === undefined ? 'GET' : 'PUT', '/api/admin/usuarios/dominios', cuerpo);
   let r = await dominios();
   prueba('la lista nace con grupopremia.com y trofex.com', r.s === 200 && j(r.d.dominios) === j(['grupopremia.com', 'trofex.com']), j(r.d));
-  prueba('los dos correos mal escritos quedaron corregidos', Number((await una("SELECT COUNT(*) AS n FROM usuarios WHERE email LIKE '%@grupropremia.com' OR email LIKE '%@grupopremeia.com'")).n) === 0
+  prueba('no quedan correos con dominios mal escritos y hay al menos uno corregido', Number((await una("SELECT COUNT(*) AS n FROM usuarios WHERE email LIKE '%@grupropremia.com' OR email LIKE '%@grupopremeia.com'")).n) === 0
     && Number((await una("SELECT COUNT(*) AS n FROM usuarios WHERE email IN ('ventas13@grupopremia.com', 'escalon@grupopremia.com')")).n) >= 1);
   for (const p of [A, S]) {
     prueba(`${p.email.split('@')[0]} no ve ni cambia los dominios → 403`, (await dominios(undefined, p)).s === 403 && (await dominios({ dominios: [] }, p)).s === 403);
@@ -262,6 +262,24 @@ async function verificar() {
   prueba('devuelto el permiso, se vuelve a ofrecer', v.destinos.some(d => d.id === SN.id), j(v.destinos));
 
   // ------------------------------------------------------------ eliminar y ordenar equipos
+  console.log('Sin «ver» no se puede supervisar ni verificar');
+  const quitarVer = () => db.query("DELETE rp FROM rol_permisos rp JOIN permisos p ON p.id = rp.permiso_id AND p.codigo = 'incidencias.ver' WHERE rp.rol_id = ?", [rolSupervisor], 'aud:sin_ver');
+  const darVer = () => db.query("INSERT IGNORE INTO rol_permisos (rol_id, permiso_id) SELECT ?, id FROM permisos WHERE codigo = 'incidencias.ver'", [rolSupervisor], 'aud:con_ver');
+  const eqVer = (await ADM.post('/configuracion/equipos', { nombre: 'Equipo sin ver' })).d.equipo.id;
+  await ADM.put(`/configuracion/equipos/${eqVer}`, { verificaTiendas: true });
+  await ADM.post(`/configuracion/equipos/${eqVer}/miembros`, { usuarioIds: [A.id] });
+  r = await ADM.post(`/configuracion/equipos/${eqVer}/supervisores`, { usuarioIds: [SN.id] });
+  const antesCubria = await cubre(SN.id);
+  await quitarVer();
+  prueba('un supervisor que pierde «ver» deja de contar como verificador', r.s === 201 && antesCubria && !(await cubre(SN.id)), `${r.s} ${antesCubria}`);
+  r = await ADM.get(`/configuracion/equipos/${eqVer}`);
+  prueba('y el equipo lo marca sin permiso', r.d.supervisores[0].sinPermiso === true, j(r.d.supervisores));
+  await ADM.del(`/configuracion/equipos/${eqVer}/supervisores/${SN.id}`);
+  r = await ADM.post(`/configuracion/equipos/${eqVer}/supervisores`, { usuarioIds: [SN.id] });
+  prueba('ni se puede agregar como supervisor → 400', r.s === 400, `${r.s} ${j(r.d)}`);
+  await darVer();
+  await ADM.del(`/configuracion/equipos/${eqVer}`);
+
   console.log('Eliminar y ordenar equipos');
   const nombres = async () => (await ADM.get('/configuracion/equipos')).d.equipos.map(e => e.nombre);
   let orden = await nombres();
@@ -345,6 +363,13 @@ async function verificar() {
   prueba('ni diseñador, gerencia o técnica cambian los dominios', dom.every(x => x.s === 403), j(dom.map(x => x.s)));
 
   // ------------------------------------------------------------ entradas hostiles
+  console.log('Muchos pases a la vez');
+  const simultaneas = [];
+  for (let n = 0; n < 14; n += 1) simultaneas.push((await reportar(A, cat, `Pase simultáneo número ${n + 1}`)).d.incidencia.id);
+  const quienRecibe = (await destinosDe(A, simultaneas[0])).destinos[0];
+  const pases = await Promise.all(simultaneas.map(id => fetch(`${BASE}/api/incidencias/${id}/reasignar`, { method: 'POST', headers: { Cookie: A.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ tecnicoId: quienRecibe.id }), signal: AbortSignal.timeout(20000) }).then(x => x.status).catch(() => 'sin respuesta')));
+  prueba('14 pases simultáneos de quien solo reporta terminan todos', pases.every(s => s === 200), j(pases));
+
   console.log('Entradas hostiles');
   const RAROS = ['abc', '-1', '0', '1e30', '999999999999999999', '1%27%20OR%201=1', 'null', '%00'];
   const CUERPOS = [{}, [], { usuarioIds: 'todos' }, { usuarioIds: [null, {}, [], -5, 1e30] }, { usuarioId: { $ne: 0 } }, { direccion: {} }, { nombre: 'x'.repeat(5000) }, { dominios: [null] }, '{"roto":', '"texto"', 'null'];
