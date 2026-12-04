@@ -70,8 +70,9 @@
 .rger-tip { position: absolute; z-index: 5; display: flex; flex-direction: column; width: max-content; max-width: min(260px, 100%); padding: 8px 10px; font-size: 12px; text-align: left; color: var(--color-surface); background: var(--color-primary-dark); border-radius: var(--radius-sm); box-shadow: var(--shadow-md); overflow-wrap: anywhere; pointer-events: none; }
 
 /* Filas compartidas (barras | nombre): un nombre de dos líneas no sube la base de su barra. */
-.rger .rger-columnas, .rger .rger-pares { display: grid; grid-auto-flow: column; grid-template-rows: 1fr auto; gap: 0 8px; overflow-x: auto; }
-.rger .rger-columnas { grid-auto-columns: minmax(74px, 1fr); }
+.rger .rger-columnas, .rger .rger-pares { display: grid; grid-auto-flow: column; grid-template-rows: 1fr auto; justify-content: safe center; gap: 0 40px; overflow-x: auto; }
+/* Ancho y separación fijos: con muchos grupos la gráfica se desplaza en vez de juntarlos. */
+.rger .rger-columnas { grid-auto-columns: 90px; }
 .rger-col, .rger-par { display: grid; grid-row: span 2; grid-template-rows: subgrid; justify-items: center; row-gap: 4px; text-align: center; }
 .rger-col-cuerpo { display: flex; flex-direction: column; align-items: center; align-self: end; gap: 4px; }
 .rger-col-total { font-size: 12px; font-weight: 700; color: var(--color-text); }
@@ -106,7 +107,7 @@
 .rger-vistas button[aria-pressed="true"] { color: var(--color-primary); background: var(--color-surface); box-shadow: var(--shadow-sm); }
 .rger-vistas button:focus-visible, .rger-vistas-lista:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .rger-vistas-lista { display: none; width: 100%; min-height: 44px; padding: 0 12px; font: inherit; font-size: var(--text-sm); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
-.rger .rger-pares { grid-auto-columns: minmax(90px, 1fr); }
+.rger .rger-pares { grid-auto-columns: 92px; }
 .rger-par-barras { display: flex; align-items: flex-end; align-self: end; gap: 14px; }
 .rger-par-barra { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: var(--color-text); }
 .rger-par-valor { order: -1; }
@@ -219,6 +220,7 @@ button.rger-plegar[aria-expanded="false"] ion-icon { transform: rotate(-90deg); 
   .rger-vistas { display: none; }
   .rger-vistas-lista { display: block; }
   .rger-par { display: block; justify-items: normal; }
+  .rger-par + .rger-par { margin-top: 10px; } /* 16 px entre grupos frente a 6 px dentro del grupo */
   .rger-par-barras { display: block; }
   .rger-par-barra { display: grid; grid-template-columns: minmax(0, 34%) minmax(0, 1fr) 4ch; align-items: center; gap: 8px; padding: 3px 0; }
   .rger .rger-par-rotulo { display: block; grid-area: 1 / 1; text-align: right; color: var(--color-text-secondary); overflow-wrap: anywhere; }
