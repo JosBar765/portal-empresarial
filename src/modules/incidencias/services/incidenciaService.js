@@ -281,11 +281,12 @@ class IncidenciaService {
     if (query.q) filtros.q = limpio(query.q).slice(0, 60);
     const limite = Math.min(Math.max(aEntero(query.limite) || 20, 1), 50);
     const pagina = Math.max(aEntero(query.pagina) || 1, 1);
-    const [filas, total, config, especialidades] = await Promise.all([
+    const [filas, total, config, especialidades, opciones] = await Promise.all([
       incidenciaRepository.listar(vista, usuario.id, filtros, { limite, desplazamiento: (pagina - 1) * limite }),
       incidenciaRepository.contar(vista, usuario.id, filtros),
       parametros.valores(),
-      vista === 'buzon' ? personal.especialidadesDe(usuario.id) : Promise.resolve([])
+      vista === 'buzon' ? personal.especialidadesDe(usuario.id) : Promise.resolve([]),
+      pagina === 1 ? incidenciaRepository.opcionesFiltro(vista, usuario.id) : Promise.resolve(null)
     ]);
     const ahora = Date.now();
     const items = filas.map(f => {
@@ -297,7 +298,10 @@ class IncidenciaService {
       if (vista === 'buzon') base.especialidad = !f.especialidad_id || especialidades.includes(f.especialidad_id) ? 'tuya' : 'otra';
       return base;
     });
-    return { vista, items, total, pagina, limite, hayMas: pagina * limite < total };
+    return { vista, items, total, pagina, limite, hayMas: pagina * limite < total, ...(opciones && { opciones: {
+      tiendas: opciones.tiendas.map(t => ({ id: t.id, codigo: t.codigo, empresa: t.empresa })),
+      prioridades: opciones.prioridades.map(p => ({ id: p.id, codigo: p.codigo, nombre: p.nombre }))
+    } }) };
   }
 
   // Los números de las pestañas y de las tarjetas de arriba, según lo que puede ver cada persona.

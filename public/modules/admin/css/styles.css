@@ -838,6 +838,8 @@
 }
 /* Escritorio: la página queda quieta y solo se desliza la tabla. */
 @media (min-width: 901px) and (min-height: 560px) {
+  body:has(.usuarios-vista) .app-header { padding-top: 4px; padding-bottom: 4px; }
+  body:has(.usuarios-vista) .app-header .account-widget { padding-top: 4px; padding-bottom: 4px; }
   body:has(.usuarios-vista) .app-shell { height: calc(100vh - var(--header-height)); height: calc(100dvh - var(--header-height)); min-height: 0; }
   body:has(.usuarios-vista) .app-footer { display: none; }
   body:has(.usuarios-vista) .app-layout { flex: 1; min-height: 0; display: flex; flex-direction: column; }

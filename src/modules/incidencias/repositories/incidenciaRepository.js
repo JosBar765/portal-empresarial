@@ -93,6 +93,18 @@ class IncidenciaRepository {
     return Number(filas[0].n);
   }
 
+  // Las tiendas y prioridades que existen dentro de una lista, para ofrecer solo filtros con resultados.
+  async opcionesFiltro(vista, usuarioId) {
+    const donde = dondeDeVista(vista, usuarioId);
+    if (!donde) return { tiendas: [], prioridades: [] };
+    const de = `FROM incidencias i JOIN tiendas t ON t.id = i.tienda_id JOIN empresas e ON e.id = t.empresa_id JOIN incidencia_prioridades pr ON pr.id = i.prioridad_id WHERE ${donde.sql}`;
+    const [tiendas, prioridades] = await Promise.all([
+      db.query(`SELECT DISTINCT t.id, t.codigo, e.nombre AS empresa ${de} ORDER BY t.codigo`, donde.params, 'incidencias:filtroTiendas'),
+      db.query(`SELECT DISTINCT pr.id, pr.codigo, pr.nombre, pr.orden ${de} ORDER BY pr.orden`, donde.params, 'incidencias:filtroPrioridades')
+    ]);
+    return { tiendas, prioridades };
+  }
+
   // El buzón del técnico en resumen: cuántas esperan, cuántas son de la prioridad más alta y cuál es la más antigua.
   async resumenBuzon(usuarioId) {
     const donde = dondeDeVista('buzon', usuarioId);

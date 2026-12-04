@@ -325,6 +325,7 @@ a.sidebar-item, a.btn { text-decoration: none; }
 .inc-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
 .inc-buscador, .inc-select-filtro { font-family: var(--font-body); font-size: var(--text-base); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); padding: 4px 12px; min-height: 32px; }
 .inc-buscador { flex: 1 1 240px; max-width: 320px; }
+.inc-select-filtro[data-filtro] { max-width: 240px; text-overflow: ellipsis; }
 .inc-chips-filtro { display: flex; flex-wrap: wrap; gap: 8px; }
 .inc-filtro { border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-secondary); border-radius: var(--radius-full); padding: 4px 12px; font-family: var(--font-body); font-size: var(--text-sm); font-weight: 500; cursor: pointer; min-height: 32px; }
 .inc-filtro:hover { border-color: var(--color-primary-border); color: var(--color-text); }
@@ -704,6 +705,8 @@ body { font-size: var(--text-base); }
   .inc-filtros { gap: 8px; margin-bottom: 10px; }
   .inc-buscador { flex: 1 1 140px; min-width: 0; }
   .inc-select-filtro { flex: 0 0 auto; max-width: 45%; }
+  .inc-select-filtro[data-filtro] { flex: 1 1 45%; max-width: none; min-width: 0; }
+  .inc-filtros .inc-buscador, .inc-filtros .inc-select-filtro { min-height: 44px; }
   .inc-tarjetas { gap: 10px; }
   .inc-tarjeta { padding: 12px 14px; gap: 6px; }
 }
@@ -994,7 +997,8 @@ body { font-size: var(--text-base); }
 /* ---- Escritorio: la pantalla queda quieta y solo se desliza la lista, la tabla o el formulario ---- */
 .inc-tabla thead th { position: sticky; top: 0; z-index: 2; }
 @media (min-width: 901px) and (min-height: 560px) {
-  .app-header { padding-top: 6px; padding-bottom: 6px; }
+  .app-header { padding-top: 4px; padding-bottom: 4px; }
+  .app-header .account-widget { padding-top: 4px; padding-bottom: 4px; }
   body.inc-fija .app-shell { height: calc(100vh - var(--header-height)); height: calc(100dvh - var(--header-height)); min-height: 0; }
   body.inc-fija .app-footer { display: none; }
   body.inc-fija .app-layout { flex: 1; min-height: 0; display: flex; flex-direction: column; }

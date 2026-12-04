@@ -85,7 +85,7 @@ export async function mostrarLista(cont, { vista = 'mis', tab: tabPedida } = {})
     : pestanasDe(permisos);
   const guardada = state.tab && tabs.some(t => t.id === state.tab) ? state.tab : null;
   const tabInicial = (tabPedida && tabs.find(t => t.id === tabPedida)) || tabs.find(t => t.id === guardada) || tabs.find(t => !t.condicion) || tabs[0];
-  const sesion = { tab: tabInicial, q: '', estado: tabInicial.estados || '', pagina: 1, items: [], hayMas: false, total: 0, resumen: null, cargando: false, vivo: true };
+  const sesion = { tab: tabInicial, q: '', estado: tabInicial.estados || '', tiendaId: '', prioridadId: '', opciones: null, pagina: 1, items: [], hayMas: false, total: 0, resumen: null, cargando: false, vivo: true };
 
   const buscador = h('input', { type: 'search', class: 'inc-buscador', placeholder: 'Buscar por título o número INC-…', 'aria-label': 'Buscar incidencias', autocomplete: 'off' });
   const zonaTabs = h('div', { class: 'inc-tabs', role: 'tablist', 'aria-label': 'Listas de incidencias' });
@@ -102,7 +102,7 @@ export async function mostrarLista(cont, { vista = 'mis', tab: tabPedida } = {})
     if (reiniciar) { sesion.pagina = 1; if (!silencioso) montar(zonaLista, cargando('Cargando incidencias…')); }
     try {
       const [datos, res] = await Promise.all([
-        listar({ vista: sesion.tab.vista, estado: sesion.estado, q: sesion.q, pagina: sesion.pagina, limite: 20 }),
+        listar({ vista: sesion.tab.vista, estado: sesion.estado, q: sesion.q, tiendaId: sesion.tiendaId, prioridadId: sesion.prioridadId, pagina: sesion.pagina, limite: 20 }),
         reiniciar || !sesion.resumen ? pedirResumen() : Promise.resolve(sesion.resumen)
       ]);
       if (!sesion.vivo) return;
@@ -110,6 +110,7 @@ export async function mostrarLista(cont, { vista = 'mis', tab: tabPedida } = {})
       sesion.items = reiniciar ? datos.items : sesion.items.concat(datos.items);
       sesion.hayMas = datos.hayMas;
       sesion.total = datos.total;
+      if (datos.opciones) sesion.opciones = datos.opciones;
       dibujar();
     } catch (error) {
       if (sesion.vivo) mostrarError(zonaLista, error, () => cargar());
@@ -135,23 +136,45 @@ export async function mostrarLista(cont, { vista = 'mis', tab: tabPedida } = {})
   function cambiarTab(tab) {
     if (tab.id === sesion.tab.id) return;
     sesion.tab = tab; sesion.estado = tab.estados || ''; sesion.q = ''; buscador.value = '';
+    sesion.tiendaId = ''; sesion.prioridadId = ''; sesion.opciones = null;
     state.tab = tab.id;
     try { sessionStorage.setItem('incidencias:tab', tab.id); } catch (e) { /* solo comodidad */ }
     cargar();
+  }
+
+  // Un filtro solo se ofrece si hay entre qué elegir (o si ya está puesto).
+  function filtroDe(campo, lista, todas, etiqueta, texto) {
+    if (lista.length < 2 && !sesion[campo]) return null;
+    const sel = h('select', { class: 'inc-select-filtro', 'aria-label': etiqueta, 'data-filtro': campo, onchange: () => { sesion[campo] = sel.value; cargar(); } },
+      h('option', { value: '', text: todas }),
+      lista.map(o => h('option', { value: String(o.id), text: texto(o), selected: String(o.id) === sesion[campo] })));
+    return sel;
+  }
+
+  // Redibujar mueve los controles: quien está escribiendo o eligiendo no pierde el foco.
+  function ponerFiltros(...controles) {
+    const activo = document.activeElement;
+    const campo = activo && zonaFiltros.contains(activo) ? activo.dataset.filtro : null;
+    const op = sesion.opciones || { tiendas: [], prioridades: [] };
+    montar(zonaFiltros, ...controles,
+      filtroDe('tiendaId', op.tiendas, 'Todas las tiendas', 'Filtrar por tienda', t => `${t.codigo} · ${t.empresa}`),
+      filtroDe('prioridadId', op.prioridades, 'Toda prioridad', 'Filtrar por prioridad', p => `${p.codigo} · ${p.nombre}`));
+    if (activo === buscador) buscador.focus();
+    else if (campo) zonaFiltros.querySelector(`[data-filtro="${campo}"]`)?.focus();
   }
 
   function dibujarFiltros() {
     const tab = sesion.tab;
     if (tab.filtroChips) {
       const opciones = [['', 'Todas'], ['abiertas', 'Abiertas'], ['en_verificacion', 'En verificación'], ['cerrada', 'Cerradas']];
-      montar(zonaFiltros, h('div', { class: 'inc-chips-filtro', role: 'group', 'aria-label': 'Filtrar por estado' },
+      ponerFiltros(h('div', { class: 'inc-chips-filtro', role: 'group', 'aria-label': 'Filtrar por estado' },
         opciones.map(([valor, texto]) => h('button', { class: `inc-filtro${sesion.estado === valor ? ' inc-filtro--activo' : ''}`, type: 'button', 'aria-pressed': String(sesion.estado === valor), onclick: () => { sesion.estado = valor; cargar(); } }, texto))), buscador);
     } else if (tab.filtroEstado) {
       const sel = h('select', { class: 'inc-select-filtro', 'aria-label': 'Filtrar por estado', onchange: () => { sesion.estado = sel.value; cargar(); } },
         ESTADOS_FILTRO.map(([valor, texto]) => h('option', { value: valor, text: texto, selected: valor === sesion.estado })));
-      montar(zonaFiltros, sel, buscador);
+      ponerFiltros(sel, buscador);
     } else {
-      montar(zonaFiltros, buscador);
+      ponerFiltros(buscador);
     }
   }
 
@@ -222,7 +245,7 @@ export async function mostrarLista(cont, { vista = 'mis', tab: tabPedida } = {})
   function dibujarLista() {
     if (!sesion.items.length) {
       const [t, texto] = VACIO[sesion.tab.id] || ['No hay incidencias', null];
-      const hayFiltro = sesion.q || (sesion.estado && sesion.estado !== (sesion.tab.estados || ''));
+      const hayFiltro = sesion.q || sesion.tiendaId || sesion.prioridadId || (sesion.estado && sesion.estado !== (sesion.tab.estados || ''));
       montar(zonaLista, vacio({ icono: sesion.tab.id === 'reportadas' ? 'file-tray-outline' : 'checkmark-done-outline', titulo: hayFiltro ? 'No encontramos incidencias con ese filtro' : t, texto: hayFiltro ? 'Prueba con otra búsqueda o quita el filtro.' : texto,
         acciones: sesion.tab.id === 'reportadas' && !hayFiltro && permisos.includes('incidencias.reportar') ? [botonEnlace('Reportar incidencia', '#/reportar', true, 'add-outline')] : [] }));
       return;
