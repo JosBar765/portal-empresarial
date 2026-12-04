@@ -39,7 +39,8 @@ export async function mostrarRoles(cont, { alCambiar } = {}) {
     });
     montar(cont, encabezadoPestana('Roles y permisos', 'Qué puede hacer cada rol en Incidencias. Los roles y las personas se crean en Administración.'),
       h('div', { class: 'inc-tabla-config' }, h('table', { class: 'inc-tabla inc-tabla--matriz' }, h('thead', null, cabecera), h('tbody', null, filas))),
-      h('ul', { class: 'inc-leyenda' }, datos.permisos.map(p => h('li', null, h('strong', { text: `${p.nombre}: ` }), p.descripcion))));
+      h('details', { class: 'inc-ayuda-permisos' }, h('summary', { text: 'Qué permite cada permiso' }),
+        h('ul', { class: 'inc-leyenda' }, datos.permisos.map(p => h('li', null, h('strong', { text: `${p.nombre}: ` }), p.descripcion)))));
   }
   dibujar();
   return { sinGuardar: () => pendientes.size > 0, descartar: () => pendientes.clear() };

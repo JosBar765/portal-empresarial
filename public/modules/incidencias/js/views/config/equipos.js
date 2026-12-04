@@ -1,6 +1,6 @@
 // public/modules/incidencias/js/views/config/equipos.js
 // Equipos: quién supervisa a quien solo reporta. En «Pasar a…» esas personas ven únicamente a los supervisores de sus equipos.
-import { h, montar, sinRebote } from '../../utils/dom.js';
+import { h, icono, montar, sinRebote } from '../../utils/dom.js';
 import * as api from '../../api/configApi.js';
 import { abrirHoja, confirmar } from '../../components/modal.js';
 import { campoLinea, errorDeCampos, interruptor, nota } from '../../components/campos.js';
@@ -13,12 +13,15 @@ const ELEGIDO = 'incidencias:equipo';
 export const recordarEquipo = (id) => { try { sessionStorage.setItem(ELEGIDO, String(id)); } catch (e) { /* solo comodidad */ } };
 const equipoPedido = () => { try { const id = Number(sessionStorage.getItem(ELEGIDO)); sessionStorage.removeItem(ELEGIDO); return id; } catch (e) { return 0; } };
 
-export async function mostrarEquipos(cont, { alCambiar } = {}) {
+export async function mostrarEquipos(cont, { alCambiar, avisar } = {}) {
   let datos = await api.equipos();
   const pedido = equipoPedido();
   let elegidoId = datos.equipos.some(e => e.id === pedido) ? pedido : (datos.equipos.length ? datos.equipos[0].id : null);
   let detalle = elegidoId ? await api.equipo(elegidoId) : null;
   let filtro = '';
+  let filtroMiembro = '';
+  // En pantallas angostas se ve la lista o la ficha, no las dos.
+  let verDetalle = datos.equipos.some(e => e.id === pedido);
   const listaEquipos = h('ul', { class: 'inc-equipos-lista' });
 
   let turno = 0;
@@ -30,6 +33,7 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
     const ficha = elegido ? await api.equipo(elegido) : null;
     // Una respuesta atrasada no pisa a la de un clic posterior.
     if (mio !== turno) return;
+    if (elegido !== elegidoId) filtroMiembro = '';
     datos = nuevos; elegidoId = elegido; detalle = ficha;
     if (alCambiar) alCambiar();
     dibujar();
@@ -55,19 +59,29 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
   function flecha(equipo, direccion) {
     const punta = direccion === 'arriba' ? 0 : datos.equipos.length - 1;
     return h('button', { class: 'inc-equipo-flecha', type: 'button', disabled: posicion(equipo.id) === punta, 'aria-label': `${direccion === 'arriba' ? 'Subir' : 'Bajar'} «${equipo.nombre}»`, 'data-mover': direccion,
-      onclick: () => mover(equipo, direccion) }, direccion === 'arriba' ? '▲' : '▼');
+      onclick: () => mover(equipo, direccion) }, icono(direccion === 'arriba' ? 'arrow-up-outline' : 'arrow-down-outline'));
   }
 
   function pintarLista() {
     const visibles = datos.equipos.filter(e => e.nombre.toLowerCase().includes(filtro));
-    montar(listaEquipos, visibles.length ? visibles.map(e => h('li', { class: 'inc-equipo-fila' },
-      // Con la lista filtrada, subir o bajar movería respecto a equipos que no se ven.
-      filtro ? null : h('span', { class: 'inc-equipo-flechas' }, flecha(e, 'arriba'), flecha(e, 'abajo')),
-      h('button', {
-      class: `inc-equipo${e.id === elegidoId ? ' inc-equipo--activo' : ''}`, type: 'button', 'aria-current': e.id === elegidoId ? 'true' : null, 'data-equipo': e.id,
-      onclick: () => refrescar(e.id)
-    }, h('span', { class: 'inc-equipo-cabeza' }, h('strong', { text: e.nombre }), h('span', { class: 'inc-tenue', title: personas(e.miembros), text: e.activo ? String(e.miembros) : 'Apagado' })),
-      h('span', { class: 'inc-tenue', text: e.supervisores.length ? `Supervisa: ${e.supervisores.map(s => s.nombre).join(', ')}` : 'Sin supervisor' })))) : [h('li', { class: 'inc-tenue', text: datos.equipos.length ? 'Ningún equipo coincide.' : 'Todavía no hay equipos.' })]);
+    montar(listaEquipos, visibles.length ? visibles.map(e => {
+      const supervisan = e.supervisores.map(s => s.nombre).join(', ');
+      return h('li', { class: 'inc-equipo-fila' },
+        h('button', {
+          class: `inc-equipo inc-equipo--conteo${e.id === elegidoId ? ' inc-equipo--activo' : ''}`, type: 'button', 'aria-current': e.id === elegidoId ? 'true' : null, 'data-equipo': e.id,
+          onclick: () => abrir(e.id)
+        }, h('span', { class: 'inc-equipo-datos' }, h('strong', { text: e.nombre }),
+          h('span', { class: `inc-tenue${supervisan ? '' : ' inc-equipo-sin'}`, title: supervisan, text: `${e.activo ? '' : 'Apagado · '}${supervisan || 'Sin supervisor'}` })),
+        h('span', { class: 'inc-equipo-conteo', title: personas(e.miembros), text: String(e.miembros) })),
+        // Solo el elegido se puede mover; con la lista filtrada se movería respecto a equipos que no se ven.
+        e.id === elegidoId && !filtro ? h('span', { class: 'inc-equipo-flechas' }, flecha(e, 'arriba'), flecha(e, 'abajo')) : null);
+    }) : [h('li', { class: 'inc-tenue', text: datos.equipos.length ? 'Ningún equipo coincide.' : 'Todavía no hay equipos.' })]);
+  }
+
+  async function abrir(id) {
+    verDetalle = true;
+    await refrescar(id);
+    if (window.matchMedia('(max-width: 860px)').matches) window.scrollTo({ top: 0 });
   }
 
   function hojaNombre(equipo = null) {
@@ -78,6 +92,7 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
         if (nombre.valor().length < 3) throw errorDeCampos({ nombre: 'Escribe un nombre de 3 a 80 caracteres.' });
         const r = equipo ? await api.actualizarEquipo(equipo.id, { nombre: nombre.valor() }) : await api.crearEquipo({ nombre: nombre.valor() });
         aviso('success', equipo ? 'Equipo renombrado' : 'Equipo creado', r.equipo.nombre);
+        verDetalle = true;
         await refrescar(r.equipo.id);
       } }]
     });
@@ -163,6 +178,7 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
     try {
       await api.eliminarEquipo(equipo.id);
       aviso('success', 'Equipo eliminado', equipo.nombre);
+      verDetalle = false;
     } catch (error) { avisarError(error, 'No se pudo eliminar'); }
     await refrescar();
   }
@@ -173,8 +189,14 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
     if (!tiendas.length) return 'Hoy no cubre ninguna tienda: sus miembros no tienen tienda asignada.';
     if (!equipo.activo) return 'No está cubriendo tiendas porque el equipo está apagado.';
     if (!supervisores.some(s => s.activo && s.puedeVerificar)) return 'No está cubriendo tiendas: ningún supervisor tiene el permiso «Verificar incidencias».';
-    return `Se actualiza solo al cambiar miembros o supervisores. Hoy cubre ${tiendas.length} tienda${tiendas.length === 1 ? '' : 's'}: ${tiendas.join(', ')}.`;
+    return `Hoy cubre ${tiendas.length} tienda${tiendas.length === 1 ? '' : 's'}`;
   }
+
+  const cubre = () => detalle.equipo.verificaTiendas && detalle.equipo.activo && detalle.tiendas.length > 0 && detalle.supervisores.some(s => s.activo && s.puedeVerificar);
+  const verTiendas = () => abrirHoja({
+    titulo: `Tiendas que cubre «${detalle.equipo.nombre}»`, cancelar: 'Cerrar',
+    contenido: h('div', { class: 'inc-formulario-hoja' }, nota('Se actualiza solo al cambiar miembros o supervisores.'), h('ul', { class: 'inc-fichas' }, detalle.tiendas.map(t => h('li', { class: 'inc-chip inc-chip--neutro', text: t }))))
+  });
 
   function bloqueVerificacion() {
     const { equipo } = detalle;
@@ -186,7 +208,8 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
         } catch (error) { avisarError(error); await refrescar(); throw error; }
         await refrescar();
       } }),
-      h('div', null, h('strong', { text: 'Sus supervisores verifican las tiendas de sus miembros' }), h('p', { class: 'inc-tenue', text: textoCobertura() })));
+      h('div', null, h('strong', { text: 'Sus supervisores verifican las tiendas de sus miembros' }),
+        h('p', { class: 'inc-tenue' }, textoCobertura(), cubre() ? [' · ', h('button', { class: 'inc-enlace', type: 'button', onclick: verTiendas }, 'Ver cuáles')] : null)));
   }
 
   async function hojaSinSupervisor() {
@@ -232,40 +255,80 @@ export async function mostrarEquipos(cont, { alCambiar } = {}) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  // En pantallas angostas las acciones del equipo se juntan en «⋯».
+  function hojaAcciones() {
+    const { equipo } = detalle;
+    const ultimo = datos.equipos.length - 1;
+    const opciones = [
+      ['create-outline', 'Renombrar', () => hojaNombre(equipo)],
+      [equipo.activo ? 'pause-outline' : 'play-outline', equipo.activo ? 'Apagar equipo' : 'Encender equipo', () => encender(!equipo.activo)],
+      posicion(equipo.id) > 0 ? ['arrow-up-outline', 'Subir en la lista', () => mover(equipo, 'arriba')] : null,
+      posicion(equipo.id) < ultimo ? ['arrow-down-outline', 'Bajar en la lista', () => mover(equipo, 'abajo')] : null,
+      ['trash-outline', 'Eliminar', eliminar, true]
+    ].filter(Boolean);
+    const hoja = abrirHoja({
+      titulo: equipo.nombre,
+      contenido: h('div', { class: 'inc-mas-lista' }, opciones.map(([nombreIcono, texto, accion, peligro]) => h('button', {
+        class: `inc-mas-fila${peligro ? ' inc-mas-fila--peligro' : ''}`, type: 'button', onclick: () => { hoja.cerrar(); accion(); }
+      }, icono(nombreIcono), h('span', { text: texto }))))
+    });
+  }
+
+  const quitarBoton = (lista, p) => h('button', { class: 'inc-boton-icono', type: 'button', title: 'Quitar del equipo', 'aria-label': `Quitar a ${p.nombre}`, onclick: () => quitar(lista, p) }, '×');
+
+  function bloqueMiembros() {
+    const { miembros } = detalle;
+    const zona = h('div', { class: 'inc-equipos-miembros' });
+    const tabla = () => {
+      const visibles = miembros.filter(m => !filtroMiembro || [m.nombre, m.email, m.tienda || m.rol].join(' ').toLowerCase().includes(filtroMiembro));
+      return tablaConfig({
+        columnas: ['Nombre', 'Correo', 'Tienda', ''],
+        filas: visibles.map(m => ({ celdas: [h('strong', { text: m.nombre }), m.email, m.tienda || m.rol, quitarBoton('miembros', m)] })),
+        vacio: miembros.length ? 'Ningún miembro coincide.' : 'Este equipo todavía no tiene miembros.'
+      });
+    };
+    const buscador = h('input', { type: 'search', placeholder: 'Buscar miembro', 'aria-label': 'Buscar miembro', value: filtroMiembro, autocomplete: 'off' });
+    buscador.addEventListener('input', () => { filtroMiembro = buscador.value.trim().toLowerCase(); zona.replaceChildren(tabla()); });
+    zona.append(tabla());
+    const agregar = botonPrincipal('Agregar miembros', () => hojaPersonas('miembros'));
+    agregar.classList.add('btn--sm');
+    return [h('div', { class: 'inc-equipos-seccion' }, h('h4', { text: `Miembros · ${miembros.length}` }), h('div', { class: 'inc-equipos-acciones' }, miembros.length ? buscador : null, agregar)), zona];
+  }
+
   function panelDetalle() {
     if (!detalle) return h('section', { class: 'inc-equipos-panel' }, h('p', { class: 'inc-tenue', text: 'Crea un equipo para empezar.' }));
-    const { equipo, supervisores, miembros } = detalle;
+    const { equipo, supervisores } = detalle;
+    const [cabezaMiembros, miembros] = bloqueMiembros();
     return h('section', { class: 'inc-equipos-panel', 'aria-label': `Equipo ${equipo.nombre}` },
+      h('button', { class: 'inc-enlace inc-equipos-volver', type: 'button', onclick: () => { verDetalle = false; dibujar(); } }, '← Equipos'),
       h('div', { class: 'inc-equipos-titulo' }, h('h3', { text: equipo.nombre }), h('span', { class: `inc-chip ${equipo.activo ? 'inc-chip--ok' : 'inc-chip--neutro'}`, text: equipo.activo ? 'Activo' : 'Apagado' }),
-        h('span', { class: 'inc-equipos-botones' }, botonEditar(() => hojaNombre(equipo), 'Renombrar'), botonEditar(() => encender(!equipo.activo), equipo.activo ? 'Apagar equipo' : 'Encender equipo'),
-          h('button', { class: 'btn btn--ghost btn--sm inc-btn-eliminar', type: 'button', onclick: eliminar }, 'Eliminar'))),
-      h('div', { class: 'inc-equipos-mover' }, ['arriba', 'abajo'].map(d => h('button', { class: 'btn btn--ghost btn--sm', type: 'button', disabled: posicion(equipo.id) === (d === 'arriba' ? 0 : datos.equipos.length - 1), onclick: () => mover(equipo, d) }, d === 'arriba' ? '↑ Subir' : '↓ Bajar'))),
-      h('p', { class: 'inc-tenue', text: 'En «Pasar a…», quien solo reporta ve únicamente a sus supervisores; quien atiende los ve primero.' }),
+        h('span', { class: 'inc-equipos-botones' }, botonEditar(() => hojaNombre(equipo), 'Renombrar'), botonEditar(() => encender(!equipo.activo), equipo.activo ? 'Apagar' : 'Encender'),
+          h('button', { class: 'btn btn--ghost btn--sm inc-btn-eliminar', type: 'button', onclick: eliminar }, 'Eliminar')),
+        h('button', { class: 'btn btn--ghost inc-equipos-mas', type: 'button', 'aria-label': 'Acciones del equipo', 'aria-haspopup': 'dialog', onclick: hojaAcciones }, icono('ellipsis-horizontal'))),
       bloqueVerificacion(),
-      h('div', { class: 'inc-equipos-seccion' }, h('h4', { text: 'Supervisores' }), botonEditar(() => hojaPersonas('supervisores'), '+ Agregar supervisor')),
-      supervisores.length ? h('div', { class: 'inc-fichas' }, supervisores.map(s => h('span', { class: 'inc-ficha' }, s.nombre,
-        s.sinPermiso ? h('span', { class: 'inc-chip inc-chip--alerta', title: 'Su rol no puede ver el módulo o asignar incidencias', text: 'Sin permiso' }) : null,
-        h('button', { class: 'inc-ficha-quitar', type: 'button', 'aria-label': `Quitar a ${s.nombre}`, onclick: () => quitar('supervisores', s) }, '×'))))
-        : h('p', { class: 'inc-tenue', text: 'Sin supervisor: sus miembros verán a otros supervisores suyos o el respaldo de su tienda.' }),
-      h('div', { class: 'inc-equipos-seccion' }, h('h4', { text: `Miembros · ${miembros.length}` }), botonPrincipal('Agregar miembros', () => hojaPersonas('miembros'))),
-      tablaConfig({
-        columnas: ['Nombre', 'Correo', 'Tienda', ''],
-        filas: miembros.map(m => ({ celdas: [h('strong', { text: m.nombre }), m.email, m.tienda || m.rol,
-          h('button', { class: 'btn btn--ghost btn--sm', type: 'button', 'aria-label': `Quitar a ${m.nombre}`, onclick: () => quitar('miembros', m) }, 'Quitar')] })),
-        vacio: 'Este equipo todavía no tiene miembros.'
-      }));
+      h('div', { class: 'inc-equipos-seccion inc-equipos-supervisores' },
+        h('h4', { title: 'En «Pasar a…», quien solo reporta ve únicamente a sus supervisores; quien atiende los ve primero.', text: 'Supervisores' }),
+        supervisores.length ? h('div', { class: 'inc-fichas' }, supervisores.map(s => h('span', { class: 'inc-ficha' }, s.nombre,
+          s.sinPermiso ? h('span', { class: 'inc-chip inc-chip--alerta', title: 'Su rol no puede ver el módulo o asignar incidencias', text: 'Sin permiso' }) : null,
+          h('button', { class: 'inc-ficha-quitar', type: 'button', 'aria-label': `Quitar a ${s.nombre}`, onclick: () => quitar('supervisores', s) }, '×'))))
+          : h('span', { class: 'inc-tenue', text: 'Sin supervisor: se usa el respaldo de la tienda.' }),
+        h('button', { class: 'inc-enlace', type: 'button', 'aria-label': 'Agregar supervisor', onclick: () => hojaPersonas('supervisores') }, '+ Agregar')),
+      cabezaMiembros, miembros);
   }
 
   function dibujar() {
     const buscador = h('input', { type: 'search', placeholder: 'Buscar equipo', 'aria-label': 'Buscar equipo', value: filtro, autocomplete: 'off' });
     buscador.addEventListener('input', () => { filtro = buscador.value.trim().toLowerCase(); pintarLista(); });
+    const desplazado = listaEquipos.scrollTop;
     pintarLista();
+    const nuevo = botonPrincipal('Equipo nuevo', () => hojaNombre());
+    nuevo.classList.add('inc-equipos-nuevo');
+    const sueltos = datos.sinSupervisor;
+    if (avisar) avisar(sueltos > 0 ? [{ texto: sueltos === 1 ? '1 persona sin supervisor' : `${sueltos} personas sin supervisor`, detalle: '«Pasar a…» les mostrará el respaldo de su tienda.', accion: 'Ver quiénes', alHacerClic: hojaSinSupervisor }] : []);
     montar(cont,
-      encabezadoPestana('Equipos', 'Quién supervisa a quienes solo reportan.', botonPrincipal('Equipo nuevo', () => hojaNombre())),
-      datos.sinSupervisor > 0 ? h('div', { class: 'inc-banner inc-banner--atencion' },
-        h('span', { text: `${datos.sinSupervisor === 1 ? '1 persona no tiene' : `${datos.sinSupervisor} personas no tienen`} supervisor: «Pasar a…» les mostrará el respaldo de su tienda. ` }),
-        h('button', { class: 'btn btn--ghost btn--sm', type: 'button', onclick: hojaSinSupervisor }, 'Ver quiénes')) : null,
-      h('div', { class: 'inc-equipos' }, h('aside', { class: 'inc-equipos-lateral' }, h('div', { class: 'inc-campo inc-campo--ancho' }, buscador), listaEquipos), panelDetalle()));
+      encabezadoPestana('Equipos', 'Quién supervisa a quienes solo reportan', nuevo),
+      h('div', { class: `inc-equipos inc-equipos--maestro${verDetalle ? ' inc-equipos--detalle' : ''}` }, h('aside', { class: 'inc-equipos-lateral' }, h('div', { class: 'inc-campo inc-campo--ancho' }, buscador), listaEquipos), panelDetalle()));
+    listaEquipos.scrollTop = desplazado;
   }
   dibujar();
   return {};

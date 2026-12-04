@@ -11,7 +11,7 @@ const ACCIONES = { crear: 'creó', cambiar: 'cambió', encender: 'encendió', ap
 
 export function abrirHistorial() {
   const lista = h('ul', { class: 'inc-historial-config' }, h('li', { class: 'inc-tenue', text: 'Cargando…' }));
-  abrirHoja({ titulo: 'Historial de cambios', contenido: h('div', { class: 'inc-formulario-hoja' }, lista), acciones: [] });
+  abrirHoja({ titulo: 'Historial de cambios', contenido: h('div', { class: 'inc-formulario-hoja' }, lista), acciones: [], cancelar: 'Cerrar' });
   api.historial(60).then(({ cambios }) => {
     lista.replaceChildren(...(cambios.length ? cambios.map(c => h('li', null,
       h('strong', { text: c.usuario || 'Alguien' }), ` ${ACCIONES[c.accion] || c.accion} `, h('span', { text: `${ENTIDADES[c.entidad] || c.entidad}: ${c.clave}` }),

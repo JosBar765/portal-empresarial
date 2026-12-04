@@ -39,8 +39,9 @@ export async function mostrarVerificadores(cont, { alCambiar } = {}) {
   const enlace = (texto, alHacerClic, etiqueta) => h('button', { class: 'btn btn--ghost btn--sm', type: 'button', 'aria-label': etiqueta, onclick: alHacerClic }, texto);
 
   const persona = (v) => h('span', null, v.nombre, v.sinPermiso ? h('span', { class: 'inc-chip inc-chip--alerta', title: 'Su rol no puede verificar', text: 'Sin permiso' }) : null);
-  const fila = (donde, quien, origen, accion, clase) => ({ clase, celdas: [h('strong', { text: donde }), quien, origen, accion] });
-  const manual = (donde, corto, v) => fila(donde, persona(v), h('span', { class: 'inc-chip inc-chip--neutro', text: 'Manual' }), enlace('Quitar', () => quitar(v, corto), `Quitar a ${v.nombre} de ${corto}`));
+  // `tipo` y `texto` sirven para filtrar la tabla.
+  const fila = (donde, quien, origen, accion, { tipo, nombres = '', clase }) => ({ clase, tipo, texto: `${donde} ${nombres}`.toLowerCase(), celdas: [h('strong', { text: donde }), quien, origen, accion] });
+  const manual = (donde, corto, v) => fila(donde, persona(v), h('span', { class: 'inc-chip inc-chip--neutro', text: 'Manual' }), enlace('Quitar', () => quitar(v, corto), `Quitar a ${v.nombre} de ${corto}`), { tipo: 'manual', nombres: v.nombre });
 
   // Una fila por persona y lugar; las tiendas sin nadie propio van al final, diciendo quién las cubre.
   function filas() {
@@ -51,23 +52,37 @@ export async function mostrarVerificadores(cont, { alCambiar } = {}) {
       for (const u of [...new Set(t.porEquipo.map(x => x.usuarioId))]) {
         const suyos = t.porEquipo.filter(x => x.usuarioId === u);
         deTienda.push(fila(donde, suyos[0].nombre, h('span', { class: 'inc-fichas' }, suyos.map(x => h('span', { class: 'inc-chip inc-chip--gestion', text: `Por equipo · ${x.equipo}` }))),
-          enlace('Ver equipo', () => verEquipo(suyos[0].equipoId), `Ver el equipo ${suyos[0].equipo}`)));
+          enlace('Ver equipo', () => verEquipo(suyos[0].equipoId), `Ver el equipo ${suyos[0].equipo}`), { tipo: 'equipo', nombres: `${suyos[0].nombre} ${suyos.map(x => x.equipo).join(' ')}` }));
       }
       for (const m of t.verificadores) deTienda.push(manual(donde, t.codigo, m));
       if (!t.porEquipo.length && !t.verificadores.length) {
         sinPropio.push(fila(donde, t.efectivo === 'pais' ? h('span', { class: 'inc-tenue', text: 'Los del país' }) : h('span', { class: 'inc-chip inc-chip--alerta', text: 'Nadie' }),
-          h('span', { class: 'inc-tenue', text: '—' }), enlace('Agregar', () => formulario(t), `Agregar verificador a ${t.codigo}`), t.efectivo ? '' : 'inc-fila-alerta'));
+          h('span', { class: 'inc-tenue', text: '—' }), enlace('Agregar', () => formulario(t), `Agregar verificador a ${t.codigo}`), { tipo: 'sin', clase: t.efectivo ? '' : 'inc-fila-alerta' }));
       }
     }
     const dePais = datos.paises.flatMap(p => p.verificadores.map(m => manual(`País: ${p.nombre}`, `todo ${p.nombre}`, m)));
     return [...deTienda, ...dePais, ...sinPropio];
   }
 
+  const FILTROS = [['', 'Todas'], ['sin', 'Sin verificador'], ['manual', 'A mano'], ['equipo', 'Por equipo']];
+  const filtro = { q: '', tipo: '' };
+  const zonaTabla = h('div', { class: 'inc-config-subpanel inc-verificadores' });
+  const pills = h('div', { class: 'inc-chips-filtro', role: 'group', 'aria-label': 'Filtrar por origen' });
+  const buscador = h('input', { type: 'search', class: 'inc-buscador', placeholder: 'Buscar tienda o persona', 'aria-label': 'Buscar tienda o persona', autocomplete: 'off' });
+  buscador.addEventListener('input', () => { filtro.q = buscador.value.trim().toLowerCase(); pintarTabla(); });
+
+  function pintarTabla() {
+    montar(pills, FILTROS.map(([valor, texto]) => h('button', { class: `inc-filtro${filtro.tipo === valor ? ' inc-filtro--activo' : ''}`, type: 'button', 'aria-pressed': String(filtro.tipo === valor), onclick: () => { filtro.tipo = valor; pintarTabla(); } }, texto)));
+    const todas = filas();
+    const visibles = todas.filter(f => (!filtro.tipo || f.tipo === filtro.tipo) && (!filtro.q || f.texto.includes(filtro.q)));
+    montar(zonaTabla, tablaConfig({ columnas: ['Tienda o país', 'Verifica', 'De dónde sale', ''], filas: visibles, vacio: todas.length ? 'Ninguna fila coincide con ese filtro.' : 'No hay países encendidos.' }));
+  }
+
   function dibujar() {
+    pintarTabla();
     montar(cont,
-      encabezadoPestana('Verificadores', 'Quién aprueba que una incidencia quedó resuelta. Los de equipo se cambian en la pestaña Equipos; los manuales, aquí.', botonPrincipal('Agregar verificador', () => formulario())),
-      datos.sinVerificador > 0 ? h('div', { class: 'inc-banner inc-banner--atencion' }, h('span', { text: `${datos.sinVerificador} tienda${datos.sinVerificador === 1 ? '' : 's'} sin verificador: sus cierres los verá cualquiera con el permiso de verificar.` })) : null,
-      tablaConfig({ columnas: ['Tienda o país', 'Verifica', 'De dónde sale', ''], filas: filas(), vacio: 'No hay países encendidos.' }));
+      encabezadoPestana('Verificadores', 'Quién aprueba que una incidencia quedó resuelta', botonPrincipal('Agregar verificador', () => formulario())),
+      h('div', { class: 'inc-filtros' }, buscador, pills), zonaTabla);
   }
   dibujar();
   return {};

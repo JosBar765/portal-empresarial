@@ -153,7 +153,7 @@ export async function mostrarDetalle(cont, id, { pestana = 'resumen' } = {}) {
     return h('section', { class: 'inc-card inc-datos' }, h('h2', { text: 'Detalles' }), h('dl', null,
       dato('Reportó', `${i.reportante.nombre} · ${hace(i.creadaEn)}`), dato('Ubicación', `${i.tienda.codigo} · ${i.tienda.empresa}`), dato('País', i.tienda.pais), dato('Zona', i.zona),
       dato('Categoría', i.categoria), dato('Activo', [i.tipoActivo, i.activoTexto].filter(Boolean).join(' · ')),
-      dato('Responsable', i.tecnico ? i.tecnico.nombre : 'Nadie todavía (está en el buzón)'), dato('La revisa', revisa)));
+      dato('La revisa', revisa)));
   }
 
   function tarjetaPrioridad(acc) {
@@ -210,9 +210,9 @@ export async function mostrarDetalle(cont, id, { pestana = 'resumen' } = {}) {
     const i = ctx.d.incidencia;
     return h('div', { class: 'inc-detalle-cuerpo' },
       h('div', { class: 'inc-detalle-principal' },
-        h('section', { class: 'inc-card' }, h('h2', { text: 'Fotos del reporte' }), galeria(i.fotos, { titulo: 'Foto del reporte', detalle: `${i.reportante.nombre} · ${fechaHora(i.creadaEn)}` }) || h('p', { class: 'inc-tenue', text: 'Sin fotos.' })),
         h('section', { class: 'inc-card' }, h('h2', { text: 'Descripción' }), h('p', { class: 'inc-descripcion', text: i.descripcion }),
           h('div', { class: 'inc-fila-chips' }, chipTexto(IMPACTO[i.impacto] || i.impacto, i.impacto === 'riesgo_personas' ? 'inc-chip--prio-rojo' : 'inc-chip--neutro'), i.reincidente ? chipTexto('Se repite', 'inc-chip--alerta') : null)),
+        h('section', { class: 'inc-card' }, h('h2', { text: 'Fotos del reporte' }), galeria(i.fotos, { titulo: 'Foto del reporte', detalle: `${i.reportante.nombre} · ${fechaHora(i.creadaEn)}` }) || h('p', { class: 'inc-tenue', text: 'Sin fotos.' })),
         tarjetaComentarios()),
       h('aside', { class: 'inc-detalle-lateral' }, tarjetaCursos(), tarjetaDetalles(), tarjetaPrioridad(acc)));
   }

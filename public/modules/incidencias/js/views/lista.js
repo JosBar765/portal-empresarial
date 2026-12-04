@@ -187,9 +187,10 @@ export async function mostrarLista(cont, { vista = 'mis', tab: tabPedida } = {})
 
   function fila(i) {
     const celdas = [
+      h('td', { class: 'inc-celda-numero', text: i.correlativo }),
+      h('td', { class: 'inc-celda-titulo', title: i.titulo }, h('strong', { text: i.titulo }), h('span', { class: 'inc-tenue', text: i.categoria })),
+      h('td', { class: 'inc-celda-ubicacion', title: ubicacion(i), text: ubicacion(i) }),
       h('td', null, chipPrioridad(i.prioridad)),
-      h('td', { class: 'inc-celda-titulo' }, h('strong', { text: i.titulo }), h('span', { class: 'inc-tenue', text: `${i.correlativo} · ${i.categoria}` })),
-      h('td', { text: ubicacion(i) }),
       enBuzon()
         ? h('td', null, i.especialidad === 'tuya' ? chipTexto('Tu especialidad', 'inc-chip--exito') : chipTexto('Otra especialidad', 'inc-chip--neutro'))
         : h('td', null, h('div', { class: 'inc-fila-chips' }, chipEstado(i.estado, i.estadoEtiqueta), i.sinAvance ? chipTexto('Sin avance', 'inc-chip--alerta') : null)),
@@ -226,7 +227,7 @@ export async function mostrarLista(cont, { vista = 'mis', tab: tabPedida } = {})
         acciones: sesion.tab.id === 'reportadas' && !hayFiltro && permisos.includes('incidencias.reportar') ? [botonEnlace('Reportar incidencia', '#/reportar', true, 'add-outline')] : [] }));
       return;
     }
-    const cabecera = ['Prioridad', 'Incidencia', 'Ubicación', enBuzon() ? 'Especialidad' : 'Estado', conTecnico() ? 'Técnico' : null, enBuzon() ? 'Llegó' : 'Actualizada', ''].filter(x => x !== null);
+    const cabecera = ['Número', 'Incidencia', 'Ubicación', 'Prioridad', enBuzon() ? 'Especialidad' : 'Estado', conTecnico() ? 'Técnico' : null, enBuzon() ? 'Llegó' : 'Actualizada', ''].filter(x => x !== null);
     const tabla = h('div', { class: 'inc-tabla-contenedor' }, h('table', { class: 'inc-tabla' },
       h('thead', null, h('tr', null, cabecera.map(c => h('th', { scope: 'col', text: c })))), h('tbody', null, sesion.items.map(fila))));
     const mas = sesion.hayMas ? h('button', { class: 'btn btn--ghost inc-cargar-mas', type: 'button', onclick: () => { sesion.pagina += 1; cargar({ reiniciar: false }); } }, `Cargar más (${sesion.items.length} de ${sesion.total})`) : null;

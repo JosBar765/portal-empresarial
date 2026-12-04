@@ -100,7 +100,7 @@ export async function mostrarEspecialidades(cont, { alEditar, alCambiar } = {}) 
         columnas: ['Nombre', 'Correo', 'Tiendas', ''],
         filas: tecnicos.map(t => ({ celdas: [h('span', null, h('strong', { class: t.activo ? '' : 'inc-apagado', text: t.nombre }), t.sinPermiso ? h('span', { class: 'inc-chip inc-chip--alerta', title: 'Su rol no puede atender', text: 'Sin permiso' }) : null),
           t.email, t.todasLasTiendas ? 'Todas' : (t.tiendas || 'Ninguna'),
-          h('button', { class: 'btn btn--ghost btn--sm', type: 'button', 'aria-label': `Quitar a ${t.nombre}`, onclick: () => quitar(t) }, 'Quitar')] })),
+          h('button', { class: 'inc-boton-icono', type: 'button', title: 'Quitar de la especialidad', 'aria-label': `Quitar a ${t.nombre}`, onclick: () => quitar(t) }, '×')] })),
         vacio: 'Todavía no la atiende nadie en particular.'
       }),
       h('p', { class: 'inc-tenue', text: 'Quitar solo le quita esta especialidad; la persona sigue siendo técnico.' }));
