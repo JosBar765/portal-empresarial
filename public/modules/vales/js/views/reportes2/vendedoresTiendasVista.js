@@ -79,7 +79,7 @@ function tabla(data, grupos) {
 export function htmlVendedoresTiendas(data, periodo) {
   const grupos = gruposDe(data);
   const t = data.totales;
-  const mostrando = htmlMostrando(data.resumenFiltros, data.periodo, T.resumen(t.creados));
+  const mostrando = htmlMostrando(data.resumenFiltros, data.periodo);
   if (!grupos.length) return `<div class="rger">${mostrando}${htmlSinVales(periodo)}</div>`;
   const { nivel = 'grupo', sujeto, items } = data.grafica;
   const barras = nivel === 'semana' ? items.map(g => ({ ...g, nombre: nombreSemana(g.id) })) : items;

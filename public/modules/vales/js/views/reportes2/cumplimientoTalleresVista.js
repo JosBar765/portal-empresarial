@@ -114,7 +114,7 @@ function tabla(data, grupos) {
 export function htmlCumplimientoTalleres(data, periodo, { vista = 'ingreso' } = {}) {
   const grupos = gruposDe(data);
   const t = data.totales;
-  const mostrando = htmlMostrando(data.resumenFiltros, data.periodo, T.resumen(t.asignados, t.valesUnicos));
+  const mostrando = htmlMostrando(data.resumenFiltros, data.periodo);
   if (!grupos.length) return `<div class="rger">${mostrando}${htmlSinVales(periodo)}</div>`;
   const nivel = data.nivel || 'grupo';
   const titulos = T.titulos[nivel](data.sujeto);
