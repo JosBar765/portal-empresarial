@@ -20,4 +20,8 @@ Close the rest of the 2026-12-04 notification audit.
 ## Evidence
 - RED: the 7 new tests failed on the previous code. GREEN: 7 pass.
 - Disposable MySQL 8.4 (strict `sql_mode`), both notification branches merged: migrations applied, `scripts/proyectos/verificar-avisos.js` 38/38; real-DB checks passed for long messages, vigencia isolation, resend, seal removal, `marcarLeidos` and Viáticos recipient ids.
-- Pending: browser check, adjuntos watcher against a database, Viáticos flow end to end, production `sql_mode`, MariaDB.
+- Black box (temporary servers on 127.0.0.1, disposable MySQL, fake Storage, watcher intervals compressed to 10 s), both notification branches merged vs `origin/dev`: HTTP scenarios pass with the fixes (vigencia, adjuntos, resend, long Proyectos notices, watcher retry, Viáticos create/authorize/reject/settle); the same scenarios fail on `dev` where each bug is.
+- Browser: with the fixes the bell catches up after a reconnect and badges drop when someone else resolves a request; on `dev` neither happens. Long notices wrap on desktop and mobile.
+- Unit tests on the merged tree: 131/131.
+- Found, not fixed (already in `dev`): a long run with no break point overflows the bell sideways.
+- Pending: real device push, iPhone/iPad, production `sql_mode`, MariaDB, hosting suspension.
