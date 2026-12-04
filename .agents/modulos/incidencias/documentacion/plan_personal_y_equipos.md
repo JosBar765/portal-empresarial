@@ -153,14 +153,15 @@ Hoy 17 tiendas no tienen verificador. Propuesta: los supervisores de cada equipo
 | Asesores Trofex | supervisor@trofex.com | sanmarcos@trofex.com, zona3@trofex.com, villanueva@trofex.com, mazate@trofex.com, xela@trofex.com, huehue@trofex.com, chiquimula@trofex.com, coban@trofex.com, escuintla@trofex.com, sanjuan@trofex.com, peten@trofex.com, ptobarrios@trofex.com, jutiapa@trofex.com |
 | Asesores Comercialización | ventas1@grupopremia.com | ventas2@grupopremia.com, ventas9@grupopremia.com, ventas3@grupopremia.com, ventas4@grupopremia.com, ventas5@grupopremia.com, ventas6@grupopremia.com |
 | Asesores Sala de Ventas | gerentesala@grupopremia.com | vtsala1@grupopremia.com, vtsala3@grupopremia.com, vtsala4@grupopremia.com, serviciovip2@grupopremia.com, ventas@grupopremia.com, compu15@grupopremia.com, tmk2@grupopremia.com |
-| Asesores Premia Z13 | gerentezona13@grupopremia.com | ventas13@grupropremia.com, ventasgt1@grupopremia.com, tmkpremia1@grupopremia.com, tmkpremia3@grupopremia.com, tmkpremia13@grupopremia.com, ventas.premia13@grupopremia.com |
+| Asesores Premia Z13 | gerentezona13@grupopremia.com | ventas13@grupopremia.com, ventasgt1@grupopremia.com, tmkpremia1@grupopremia.com, tmkpremia3@grupopremia.com, tmkpremia13@grupopremia.com, ventas.premia13@grupopremia.com |
 | Producción Premia Z13 | gerentezona13@grupopremia.com | produccionz13@grupopremia.com |
-| Diseñadores Central | diseno@grupopremia.com | disenopremiagt@grupopremia.com, disenopremiagt2@grupopremia.com, disenopremiagt3@grupopremia.com, disenogt@grupopremia.com, compu2@grupopremia.com, compu11@grupopremia.com, compu111@grupopremia.com, compu13@grupopremia.com, compu14@grupopremia.com, disenador1@grupopremia.com, laser@grupopremia.com |
+| Diseñadores Premia Z13 | gerentezona13@grupopremia.com | disenopremiagt2@grupopremia.com |
+| Diseñadores Central | diseno@grupopremia.com | disenopremiagt@grupopremia.com, disenopremiagt3@grupopremia.com, disenogt@grupopremia.com, compu2@grupopremia.com, compu11@grupopremia.com, compu111@grupopremia.com, compu13@grupopremia.com, compu14@grupopremia.com, disenador1@grupopremia.com, laser@grupopremia.com |
 | Diseñadores 3D | 3d@grupopremia.com | 3d1@grupopremia.com, 3d2@grupopremia.com, 3d3@grupopremia.com, 3d4@grupopremia.com |
 | Técnicos UV/3D | 3d@grupopremia.com | — (por completar en Configuración › Equipos) |
 | Diseñadores Protextil | produccionpk@grupopremia.com | protextil1@grupopremia.com, protextil2@grupopremia.com |
 | Asistentes de fábrica | mvirula@grupopremia.com, mpalma@grupopremia.com | — (por completar en Configuración › Equipos) |
-| Asesores El Salvador | ventassv3@grupopremia.com, regional.ca@grupopremia.com, regional@grupopremia.com | sanmiguel@grupopremia.com, premiateleventassv@grupopremia.com, ventassv1@grupopremia.com, mercadeosv@grupopremia.com, ventassv@grupopremia.com, santaana@grupopremia.com, tkmsv@grupopremia.com, escalon@grupopremeia.com |
+| Asesores El Salvador | ventassv3@grupopremia.com, regional.ca@grupopremia.com, regional@grupopremia.com | sanmiguel@grupopremia.com, premiateleventassv@grupopremia.com, ventassv1@grupopremia.com, mercadeosv@grupopremia.com, ventassv@grupopremia.com, santaana@grupopremia.com, tkmsv@grupopremia.com, escalon@grupopremia.com |
 | Diseñadores El Salvador | ventassv3@grupopremia.com, regional.ca@grupopremia.com, regional@grupopremia.com | disenosalvador1@grupopremia.com, disenosalvador2@grupopremia.com, disenolocal.ecl@grupopremia.com |
 | Asesores San Pedro Sula | honduras@grupopremia.com, regional.ca@grupopremia.com, regional@grupopremia.com | ventasps2@grupopremia.com, cobrossps@grupopremia.com |
 | Diseñadores San Pedro Sula | honduras@grupopremia.com, regional.ca@grupopremia.com, regional@grupopremia.com | disenosps@grupopremia.com |
@@ -170,3 +171,9 @@ Hoy 17 tiendas no tienen verificador. Propuesta: los supervisores de cada equipo
 | Diseñadores Nicaragua | gerencianic@grupopremia.com, regional.ca@grupopremia.com, regional@grupopremia.com | disenonic@grupopremia.com |
 | Asesores Costa Rica | regional.ca@grupopremia.com, regional@grupopremia.com | ventas3cr@grupopremia.com, ventas1cr@grupopremia.com, ventas2cr@grupopremia.com |
 | Diseñadores Costa Rica | regional.ca@grupopremia.com, regional@grupopremia.com | disenocr@grupopremia.com |
+
+## Cambios del 2026-12-04 (todo configurable)
+
+El dueño decidió: los técnicos UV/3D y los asistentes de fábrica se agregan después desde el módulo; Jonnathan Aquino va en un equipo propio, «Diseñadores Premia Z13»; los dos correos mal escritos se corrigen y Administración solo acepta dominios de una lista editable; la verificación sale automáticamente de los equipos; los equipos se pueden eliminar y ordenar; cada especialidad se gestiona desde Catálogos; quien atiende y está en un equipo ve primero a sus supervisores; el rol «Técnico» puede reportar. Cambiar el rol de un usuario existente no entra.
+
+La lista de equipos de arriba usa los correos de **producción**; `database/users.sql` (desarrollo) está atrasado y no tiene varios de ellos, que la migración omite sin error.
