@@ -10,9 +10,9 @@ const SERIES = [
 ].map(s => ({ ...s, rotulo: T.series[s.clave] }));
 
 function tarjetas(t) {
-  const sobre = (pct, texto, sinDato) => (pct === null ? sinDato : texto(textoPorcentaje(pct)));
+  const sobre = (pct, texto, sinDato) => (pct === null ? sinDato : texto(textoPorcentaje(pct), t.recibidos));
   return htmlTarjetas([
-    { rotulo: T.creados, valor: t.creados, detalle: T.autorizados },
+    { rotulo: T.creados, valor: t.creados, detalle: T.baseCreados(t.recibidos) },
     { rotulo: T.aTiempo, valor: t.aTiempo, tono: 'verde', detalle: sobre(t.cumplimiento, T.deRecibidos, T.sinRecibidos) },
     { rotulo: T.atrasoSinRecibir, valor: `${t.atrasados} / ${t.noRecibidos}`, tono: 'rojo', detalle: sobre(t.porcentajeAtrasados, T.deRecibidosConAtraso, T.sinRecibidos) },
     { rotulo: T.urgentes, valor: t.urgentes, tono: 'ambar', detalle: sobre(t.porcentajeUrgentes, T.deCreados, T.sinCreados) },
@@ -79,7 +79,7 @@ function tabla(data, grupos) {
 export function htmlVendedoresTiendas(data, periodo) {
   const grupos = gruposDe(data);
   const t = data.totales;
-  const mostrando = htmlMostrando(data.resumenFiltros, data.periodo, T.resumen(t.creados));
+  const mostrando = htmlMostrando(data.resumenFiltros, data.periodo);
   if (!grupos.length) return `<div class="rger">${mostrando}${htmlSinVales(periodo)}</div>`;
   const { nivel = 'grupo', sujeto, items } = data.grafica;
   const barras = nivel === 'semana' ? items.map(g => ({ ...g, nombre: nombreSemana(g.id) })) : items;

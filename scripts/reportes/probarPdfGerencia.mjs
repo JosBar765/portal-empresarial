@@ -180,14 +180,14 @@ await prueba('(b) reporte 6: tarjetas, diagnóstico, volumen y recepción, tabla
   const info = await inspeccionar(await generar(reporte));
   afirmarComunes(info, 'REPORTE DE VENDEDORES Y TIENDAS', '(b)');
   const t = reporte.totales;
-  for (const rotulo of ['Vales creados', 'Recibidos a tiempo', 'Con atraso / Sin recibir en plazo', 'Urgentes', 'Modificaciones']) tiene(info, rotulo);
+  for (const rotulo of ['Vales creados', 'Recibidos a tiempo', 'Con atraso / Pendientes aún en plazo', 'Urgentes', 'Modificaciones']) tiene(info, rotulo);
   tiene(info, `${t.atrasados} / ${t.noRecibidos}`);
   tiene(info, 'Diagnóstico ejecutivo');
-  incluye(info, `Se crearon ${t.creados} vales: ${t.aTiempo} sin atraso (${textoPorcentaje(t.cumplimiento)} de los medidos) y ${t.atrasados} con atraso.`);
-  incluye(info, `${t.noRecibidos} vales siguen sin recibir dentro de plazo.`);
+  incluye(info, `Se crearon ${t.creados} vales: ${t.aTiempo} recibidos a tiempo (${textoPorcentaje(t.cumplimiento)} de los vencidos o recibidos) y ${t.atrasados} con atraso.`);
+  incluye(info, `${t.noRecibidos} vales siguen pendientes, aún en plazo.`);
   incluye(info, `Urgentes: ${t.urgentes} (${textoPorcentaje(t.porcentajeUrgentes)} de los creados); modificaciones: ${t.modificaciones} (${textoPorcentaje(t.porcentajeModificaciones)}).`);
   for (const g of ['Volumen comercial por tienda', 'Recepción a tiempo']) tiene(info, g.toUpperCase());
-  for (const s of ['Creados', 'Urgentes', 'Modificaciones', 'A tiempo', 'Con atraso', 'Sin recibir en plazo']) assert.ok(info.textos.some(x => x.texto === s), `falta la leyenda ${s}`);
+  for (const s of ['Creados', 'Urgentes', 'Modificaciones', 'Recibidos a tiempo', 'Con atraso', 'Pendientes aún en plazo']) assert.ok(info.textos.some(x => x.texto === s), `falta la leyenda ${s}`);
   tiene(info, 'Tienda / Asesor');
   for (const n of ['T-01', 'Asesor 1-0', 'T-03']) incluye(info, n);
   const total = info.textos.find(x => x.texto === 'TOTAL GENERAL' && x.negrita);
@@ -247,7 +247,7 @@ await prueba('(e) sin vales: PDF válido con el aviso de vacío, sin cifras rota
   const uno6 = datosVendedores(1, 1); uno6.vales = [uno6.vales[3]];
   info = await inspeccionar(await generar(r6({}, uno6)));
   afirmarComunes(info, 'REPORTE DE VENDEDORES Y TIENDAS', '(e) un vale 6');
-  incluye(info, 'Se creó 1 vale'); incluye(info, '1 vale sigue sin recibir dentro de plazo.');
+  incluye(info, 'Se creó 1 vale'); incluye(info, '1 vale sigue pendiente, aún en plazo.');
 });
 
 // ---- (f) nombres largos y caracteres fuera de Latin-1 -------------------------------------------------------------------------------

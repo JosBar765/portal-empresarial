@@ -129,6 +129,12 @@ caso('HTML: sin talleres ni sin asignar es el estado vacío; fuera del mes ofrec
   assert.ok(!html.includes('rger-tarjeta'));
 });
 
+caso('HTML: cada filtro es una pastilla y las cifras quedan solo en los contadores', () => {
+  const html = htmlCumplimientoTalleres({ ...datos, periodo: { ...datos.periodo, titulo: 'Fecha de entrega: Octubre 2026' } }, periodo);
+  assert.deepEqual([...html.matchAll(/<li class="rger-pastilla">([^<]*)<\/li>/g)].map(m => m[1]), ['Talleres: Todos', 'Diseñadores: &lt;Todos&gt;', 'Fecha de entrega: Octubre 2026']);
+  assert.ok(!/asignaciones|vales? únicos?/.test(html.slice(html.indexOf('rger-mostrando'), html.indexOf('rger-tarjetas'))));
+});
+
 const { htmlVendedoresTiendas } = await import(new URL('vendedoresTiendasVista.js', base).href);
 
 const vendedor = (extra = {}) => ({
@@ -151,8 +157,8 @@ const datosVend = {
 caso('R6: cinco tarjetas, resumen, recepción sobre recibidos y texto escapado', () => {
   const html = htmlVendedoresTiendas(datosVend, periodo);
   assert.equal((html.match(/class="rger-tarjeta"/g) || []).length, 5);
-  for (const texto of ['236 vales creados', '52 / 11', '77% de los medidos', '23% de los medidos con atraso', '24% de los creados',
-    'sobre los 225 vales medidos', '173 · 77%', '52 · 23%', '11 vales', 'Total general', 'Recibidos sin atraso', 'Modificaciones']) {
+  for (const texto of ['52 / 11', '225 vencidos o recibidos<', '77% de 225 vencidos o recibidos', '23% de 225 vencidos o recibidos', '24% de los creados',
+    'sobre los 225 vales vencidos o recibidos', '173 · 77%', '52 · 23%', '11 vales', 'Total general', 'Recibidos a tiempo', 'Pendientes aún en plazo', 'Modificaciones']) {
     assert.ok(html.includes(texto), texto);
   }
   assert.ok(!html.includes('<i>MTC</i>'));
@@ -171,7 +177,7 @@ caso('R6: la columna a tiempo se colorea con la meta general', () => {
 caso('R6: sin recibidos muestra raya y lo dice; sin tiendas es el estado vacío', () => {
   const nada = vendedor({ creados: 0, aTiempo: 0, atrasados: 0, recibidos: 0, urgentes: 0, modificaciones: 0, cumplimiento: null, porcentajeAtrasados: null, porcentajeUrgentes: null, porcentajeModificaciones: null });
   const html = htmlVendedoresTiendas({ ...datosVend, totales: { ...nada, meta: 90 }, grafica: { nivel: 'grupo', items: [], recepcion: { total: 0, aTiempo: 0, atrasados: 0, noRecibidos: 0 } } }, periodo);
-  assert.ok(html.includes('Sin vales medidos'));
+  assert.ok(html.includes('Sin vales vencidos o recibidos'));
   assert.ok(html.includes('Sin vales creados'));
   assert.ok(html.includes('0 · —'));
   const vacio = htmlVendedoresTiendas({ ...datosVend, tiendas: [] }, periodo);
@@ -229,7 +235,7 @@ caso('interacciones: emergentes sin title, leyendas como botones, «Mostrando» 
   assert.ok(html.includes('Tasa: 0%'));
   assert.ok(!/<li[^>]*\stitle=/.test(html));
   assert.ok(/<button type="button" data-serie="verde" aria-pressed="true"/.test(html));
-  assert.ok(html.includes('Mostrando:') && html.includes('Diseñadores: &lt;Todos&gt;') && html.includes('4 asignaciones · 3 vales únicos'));
+  assert.ok(html.includes('Mostrando:') && html.includes('Diseñadores: &lt;Todos&gt;') && !html.includes('4 asignaciones'));
   assert.ok(html.includes('data-limpiar') && html.includes('Limpiar filtros'));
   const vacio = htmlCumplimientoTalleres({ ...datos, talleres: [], sinAsignar: null, grafica: [] }, periodo);
   assert.ok(vacio.includes('data-limpiar'));

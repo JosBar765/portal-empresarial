@@ -304,9 +304,9 @@ function dibujarVendedores(p, svc, ctx, reporte, m) {
   encabezadoCorte(p, ctx, reporte, G, T.resumen(t.creados));
   if (!grupos.length) return vacio(p, ctx, G);
 
-  const sobre = (valor, texto, sinDato) => (valor === null ? sinDato : texto(pct(valor)));
+  const sobre = (valor, texto, sinDato) => (valor === null ? sinDato : texto(pct(valor), t.recibidos));
   p.tarjetas([
-    { rotulo: T.creados, valor: t.creados, detalle: T.autorizados },
+    { rotulo: T.creados, valor: t.creados, detalle: T.baseCreados(t.recibidos) },
     { rotulo: T.aTiempo, valor: t.aTiempo, tono: 'verde', detalle: sobre(t.cumplimiento, T.deRecibidos, T.sinRecibidos) },
     { rotulo: T.atrasoSinRecibir, valor: `${t.atrasados} / ${t.noRecibidos}`, tono: 'rojo', detalle: sobre(t.porcentajeAtrasados, T.deRecibidosConAtraso, T.sinRecibidos) },
     { rotulo: T.urgentes, valor: t.urgentes, tono: 'ambar', detalle: sobre(t.porcentajeUrgentes, T.deCreados, T.sinCreados) },

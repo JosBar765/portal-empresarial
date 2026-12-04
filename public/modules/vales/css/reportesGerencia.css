@@ -27,8 +27,8 @@
 .rger-aviso { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-bottom: 14px; padding: 10px 14px; font-size: var(--text-sm); color: var(--color-info-text); background: var(--color-primary-light); border: 1px solid var(--color-primary-border); border-radius: var(--radius-sm); }
 .rger-aviso-corte { font-weight: 700; }
 .rger-mostrando { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; font-size: var(--text-sm); color: var(--color-text-secondary); }
-.rger-mostrando p { min-width: 0; overflow-wrap: anywhere; }
-.rger-mostrando strong { color: var(--color-text); }
+.rger .rger-pastillas { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.rger-pastilla { padding: 4px 12px; font-size: 12px; font-weight: 600; color: var(--color-info-text); background: var(--color-primary-light); border: 1px solid var(--color-primary-border); border-radius: var(--radius-full); overflow-wrap: anywhere; }
 
 .rger-tarjetas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
 .rger-tarjeta { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 14px 16px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
@@ -69,8 +69,12 @@
 .rger [data-tip]:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
 .rger-tip { position: absolute; z-index: 5; display: flex; flex-direction: column; width: max-content; max-width: min(260px, 100%); padding: 8px 10px; font-size: 12px; text-align: left; color: var(--color-surface); background: var(--color-primary-dark); border-radius: var(--radius-sm); box-shadow: var(--shadow-md); overflow-wrap: anywhere; pointer-events: none; }
 
-.rger .rger-columnas { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; }
-.rger-col { display: flex; flex: 1 0 74px; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; text-align: center; }
+/* Filas compartidas (barras | nombre): un nombre de dos líneas no sube la base de su barra. */
+.rger .rger-columnas, .rger .rger-pares { display: grid; grid-auto-flow: column; grid-template-rows: 1fr auto; justify-content: safe center; gap: 0 40px; overflow-x: auto; }
+/* Ancho y separación fijos: con muchos grupos la gráfica se desplaza en vez de juntarlos. */
+.rger .rger-columnas { grid-auto-columns: 90px; }
+.rger-col, .rger-par { display: grid; grid-row: span 2; grid-template-rows: subgrid; justify-items: center; row-gap: 4px; text-align: center; }
+.rger-col-cuerpo { display: flex; flex-direction: column; align-items: center; align-self: end; gap: 4px; }
 .rger-col-total { font-size: 12px; font-weight: 700; color: var(--color-text); }
 .rger-col .rger-pista { display: flex; flex-direction: column; justify-content: flex-end; width: 40px; }
 .rger-col .rger-pila { display: flex; flex-direction: column-reverse; height: calc(160px * var(--razon, 0)); }
@@ -103,9 +107,8 @@
 .rger-vistas button[aria-pressed="true"] { color: var(--color-primary); background: var(--color-surface); box-shadow: var(--shadow-sm); }
 .rger-vistas button:focus-visible, .rger-vistas-lista:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .rger-vistas-lista { display: none; width: 100%; min-height: 44px; padding: 0 12px; font: inherit; font-size: var(--text-sm); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
-.rger .rger-pares { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; }
-.rger-par { display: flex; flex: 1 0 90px; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; text-align: center; }
-.rger-par-barras { display: flex; align-items: flex-end; gap: 14px; }
+.rger .rger-pares { grid-auto-columns: 92px; }
+.rger-par-barras { display: flex; align-items: flex-end; align-self: end; gap: 14px; }
 .rger-par-barra { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: var(--color-text); }
 .rger-par-valor { order: -1; }
 .rger-par-barra .rger-pista { display: flex; align-items: flex-end; width: 28px; }
@@ -207,7 +210,8 @@ button.rger-plegar[aria-expanded="false"] ion-icon { transform: rotate(-90deg); 
 
   /* Gráficas de columnas -> barras horizontales */
   .rger .rger-columnas, .rger .rger-pares { display: block; overflow: visible; }
-  .rger-col { display: grid; grid-template-columns: minmax(0, 34%) minmax(0, 1fr) 4ch; align-items: center; gap: 8px; padding: 4px 0; }
+  .rger-col { grid-template-columns: minmax(0, 34%) minmax(0, 1fr) 4ch; grid-template-rows: auto; justify-items: stretch; align-items: center; gap: 8px; padding: 4px 0; }
+  .rger-col-cuerpo { display: contents; }
   .rger-col-nombre { grid-area: 1 / 1; text-align: right; }
   .rger-col .rger-pista { grid-area: 1 / 2; flex-direction: row; justify-content: flex-start; width: auto; height: 22px; background: var(--color-surface-muted); border-radius: var(--radius-xs); }
   .rger-col .rger-pila { flex-direction: row; width: calc(100% * var(--razon, 0)); height: 100%; border-radius: var(--radius-xs); overflow: hidden; }
@@ -215,7 +219,8 @@ button.rger-plegar[aria-expanded="false"] ion-icon { transform: rotate(-90deg); 
   .rger-tramo { min-height: 0; min-width: 2px; }
   .rger-vistas { display: none; }
   .rger-vistas-lista { display: block; }
-  .rger-par { display: block; }
+  .rger-par { display: block; justify-items: normal; }
+  .rger-par + .rger-par { margin-top: 10px; } /* 16 px entre grupos frente a 6 px dentro del grupo */
   .rger-par-barras { display: block; }
   .rger-par-barra { display: grid; grid-template-columns: minmax(0, 34%) minmax(0, 1fr) 4ch; align-items: center; gap: 8px; padding: 3px 0; }
   .rger .rger-par-rotulo { display: block; grid-area: 1 / 1; text-align: right; color: var(--color-text-secondary); overflow-wrap: anywhere; }
