@@ -31,6 +31,15 @@ Señalización digital para las televisiones de la planta: anuncios, cumpleaños
 | `/cumpleanos`, `POST /cumpleanos/importar` | Cumpleaños |
 | `POST /subir` (campo `archivo`) | Imagen al bucket |
 
+## Televisión
+
+- Dirección: `/tv/<pantalla>/<clave>`, sin sesión y de solo lectura; sus datos salen de `GET /api/tv/<pantalla>/<clave>`.
+- Cambiar la dirección corta de la pantalla o regenerar la clave deja sin efecto la dirección anterior: la televisión detiene la rotación y borra su copia guardada.
+- Revisa cambios cada 30 segundos, se recarga cada 12 horas y, sin conexión, sigue con la última copia.
+- `/tv/?vista=previa` es la vista previa que usa el panel (recibe el contenido por mensaje).
+- Plantillas, íconos, estilos y fuentes en `public/tv/comun/` son los del original; solo cambia la ruta de las fuentes.
+- Raspberry: `bash scripts/pantallas/kiosco/instalar-kiosco.sh <dirección completa>`. La televisión necesita internet.
+
 ## Configuración
 
 - Variable obligatoria `SUPABASE_STORAGE_BUCKET_PANTALLAS`: bucket **público**, distinto en cada entorno. Sin ella el servidor no inicia.
@@ -47,4 +56,5 @@ Señalización digital para las televisiones de la planta: anuncios, cumpleaños
 | Tablas, ajustes iniciales y permisos | migración `pantallas_nucleo` |
 | Registro en el portal | `src/core/permissions/modulesCatalog.js` |
 | Interfaz | `public/modules/pantallas/` |
+| Televisión | `public/tv/` y `src/modules/pantallas/rutasPublicas.js` |
 | Servidor | `src/modules/pantallas/` (reglas puras en `services/reglas.js`) |

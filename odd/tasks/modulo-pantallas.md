@@ -42,6 +42,7 @@ The repository has no test runner for features; pure rules get `node --test` scr
 - P2: RED observed (rules module missing), then 12/12 rule tests; verificar-api.js 41/41 on a disposable mysql:8.0 with in-memory Storage (it caught a wrong import in the upload, fixed); ci:sintaxis 877 files OK. Real Supabase upload and app.js boot not exercised. Route: direct inline.
 - P2 commits 00a2b43b and c5f67414; review assessment from a0ebdf5e: medium, 1569 changed lines, not due (under_budget as reported by the tool), pending in the slice.
 - P2 follow-up (owner authorized): bucket variable added to scripts/ci/arranque.js, reglas_entornos.md and reglas_despliegue.md; node --check OK, ci:arranque not run (it starts a server). .env.example still pending: the owner adds it (denied by permission settings).
+- P3: feed checks added first (module missing), then verificar-api.js 55/55; templates, icons and types byte-identical to the original, stylesheets differ only in the font path; rules 12/12; ci:sintaxis 884 OK. Player deviations: new address and 404 handling (stops rotation, drops the cached copy). NOT done: side-by-side visual comparison in a browser (needs a running server), so P3 stays unchecked. Route: direct inline.
 
 ## Next step
-P3.
+Visual check of the TV (owner's server or permission for a temporary one), then P4.
