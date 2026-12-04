@@ -22,6 +22,8 @@ Cada aviso del portal llega a la **campana** del módulo. Además, cada persona 
 |---|---|
 | Todo empieza apagado | Nadie recibe avisos del sistema sin activar el dispositivo y marcar la categoría |
 | La campana no cambia | Sigue recibiendo todo; guarda los avisos 30 días |
+| Conexión recuperada | La campana vuelve a pedir la lista: aparece lo que llegó mientras no había conexión |
+| Texto largo | El aviso admite 500 caracteres; lo que sobra se recorta y termina en «…». El texto completo queda en el registro del módulo |
 | Las casillas son del usuario | Se ven igual en cualquier equipo |
 | La activación es del dispositivo | Hay que activar cada navegador o teléfono; vale para todos los módulos |
 | Cada módulo configura lo suyo | El engranaje solo aparece si el usuario tiene categorías en ese módulo |
@@ -106,6 +108,11 @@ módulo ─► notificacionService.registrar ─► guarda en `notificaciones` +
 - El envío nunca bloquea ni rompe la operación que generó el aviso.
 - Máximo 10 envíos a la vez, 8 s de espera por envío; el servicio push reintenta hasta 24 h. Las alertas van con urgencia alta.
 - Un dispositivo que el servicio da por vencido (404 o 410) se borra solo.
+- Nadie se avisa a sí mismo: quien hace la acción queda fuera de los destinatarios.
+- En los vigilantes, un aviso que falla se anota en el log y no frena los demás ni los vencimientos.
+- Si una vuelta de vigencia o de atraso tarda más que su intervalo, la siguiente no empieza encima (`core/utils/sinSolape`).
+- Reenviar un vale rechazado vuelve a habilitar su aviso «por expirar».
+- Si el servidor marca avisos como leídos, emite `notificaciones_cambiaron` y las campanas abiertas se actualizan.
 - El navegador recuerda quién activó el dispositivo. Al cargar el portal o volver a él, repara la suscripción de esa persona (perdida, vencida o creada con otras claves) sin pedir nada. En iPhone puede requerir tocar «Activar».
 - Si entra otra persona, el dispositivo se suelta; no pasa a su nombre.
 - Celulares y tabletas cuentan como **celular**.
@@ -227,5 +234,7 @@ Probado en desarrollo (Brave de escritorio): activación, flujo de Vales, rechaz
 - iPhone o iPad.
 - Las categorías «Bajas y eliminaciones» y los avisos «por vencer».
 - La visibilidad de categorías por rol (se dedujo de los emisores) y los avisos de Viáticos, Incidencias y Proyectos.
+
+Comprobado en local (2026-12-04), sin push: abrir avisos de Incidencias y Proyectos desde la campana lleva a su pantalla.
 
 Actualizar esta sección al comprobarlos.

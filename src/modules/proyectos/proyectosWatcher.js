@@ -18,15 +18,27 @@ const fechaDe = (d) => d.toISOString().slice(0, 10);
 const objeto = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
 const hora = (t) => String(t || '').slice(11, 16);
 
+// Se sella antes de avisar para no duplicar; si no se pudo entregar, se quita el sello y la próxima vuelta lo reintenta.
+async function entregar(quitarSello, evento, datos) {
+  try {
+    await avisosService.notificar(evento, datos);
+    return true;
+  } catch (error) {
+    console.error(`[ProyectosWatcher] No se pudo avisar «${evento}»:`, error.message);
+    await quitarSello();
+    return false;
+  }
+}
+
 async function seguimientosPorVencer(ahora) {
   const horas = await avisosService.anticipacion('seguimiento_vence');
   const hasta = aTexto(ahoraGT(horas * HORA_MS));
   const inicioHoy = `${fechaDe(ahora)} 00:00:00`;
   let n = 0;
   for (const f of await avisosRepository.seguimientosPorVencer({ inicioHoy, hasta })) {
-    if (!(await avisosRepository.sellar(`vig:vence:${f.id}:${f.proxima_gestion_en}`))) continue;
-    await avisosService.notificar('seguimiento_vence', { proyectoId: f.proyecto_id, explicitos: { asesor: [f.asesor_id] }, referenciaId: f.id, nivel: 'alerta', mensaje: `Seguimiento con «${f.empresa}» hoy a las ${hora(f.proxima_gestion_en)}.` });
-    n += 1;
+    const clave = `vig:vence:${f.id}:${f.proxima_gestion_en}`;
+    if (!(await avisosRepository.sellar(clave))) continue;
+    if (await entregar(() => avisosRepository.quitarSello(clave), 'seguimiento_vence', { proyectoId: f.proyecto_id, explicitos: { asesor: [f.asesor_id] }, referenciaId: f.id, nivel: 'alerta', mensaje: `Seguimiento con «${f.empresa}» hoy a las ${hora(f.proxima_gestion_en)}.` })) n += 1;
   }
   return n;
 }
@@ -35,9 +47,9 @@ async function seguimientosVencidos(ahora) {
   const inicioHoy = `${fechaDe(ahora)} 00:00:00`;
   let n = 0;
   for (const f of await avisosRepository.seguimientosVencidos({ inicioHoy })) {
-    if (!(await avisosRepository.sellar(`vig:vencido:${f.id}:${f.proxima_gestion_en}`))) continue;
-    await avisosService.notificar('seguimiento_vencido', { proyectoId: f.proyecto_id, explicitos: { asesor: [f.asesor_id] }, referenciaId: f.id, nivel: 'alerta', mensaje: `Seguimiento vencido con «${f.empresa}» (${f.proyecto}).` });
-    n += 1;
+    const clave = `vig:vencido:${f.id}:${f.proxima_gestion_en}`;
+    if (!(await avisosRepository.sellar(clave))) continue;
+    if (await entregar(() => avisosRepository.quitarSello(clave), 'seguimiento_vencido', { proyectoId: f.proyecto_id, explicitos: { asesor: [f.asesor_id] }, referenciaId: f.id, nivel: 'alerta', mensaje: `Seguimiento vencido con «${f.empresa}» (${f.proyecto}).` })) n += 1;
   }
   return n;
 }
@@ -51,15 +63,14 @@ async function proyectos(ahora) {
   let vencidos = 0;
   for (const p of await avisosRepository.proyectosActivos()) {
     const fin = String(p.fecha_fin).slice(0, 10);
-    if (fin >= hoy && fin <= limite && await avisosRepository.sellar(`vig:por_cerrar:${p.id}:${fin}`)) {
-      await avisosService.notificar('proyecto_por_cerrar', { proyectoId: p.id, referenciaTipo: 'proyecto', referenciaId: p.id, mensaje: `«${p.nombre}» termina el ${fin.split('-').reverse().join('/')}: ve preparando el cierre.` });
-      porCerrar += 1;
+    const clave = `vig:por_cerrar:${p.id}:${fin}`;
+    if (fin >= hoy && fin <= limite && await avisosRepository.sellar(clave)) {
+      if (await entregar(() => avisosRepository.quitarSello(clave), 'proyecto_por_cerrar', { proyectoId: p.id, referenciaTipo: 'proyecto', referenciaId: p.id, mensaje: `«${p.nombre}» termina el ${fin.split('-').reverse().join('/')}: ve preparando el cierre.` })) porCerrar += 1;
     }
     // Vencido: la fecha de fin más los días hábiles de gracia (los de la foto de configuración del proyecto) ya pasaron.
     const gracia = p.config_snapshot && objeto(p.config_snapshot).parametros ? objeto(p.config_snapshot).parametros['vencimiento.gracia_dias_habiles'] : vivos['vencimiento.gracia_dias_habiles'];
     if (!p.aviso_vencido_en && sumarDiasHabiles(fin, gracia) < hoy && await avisosRepository.marcarVencidoAvisado(p.id, aTexto(ahora))) {
-      await avisosService.notificar('proyecto_vencido', { proyectoId: p.id, referenciaTipo: 'proyecto', referenciaId: p.id, nivel: 'alerta', mensaje: `«${p.nombre}» venció: ciérralo para poder iniciar otro en esas tiendas.` });
-      vencidos += 1;
+      if (await entregar(() => avisosRepository.desmarcarVencido(p.id), 'proyecto_vencido', { proyectoId: p.id, referenciaTipo: 'proyecto', referenciaId: p.id, nivel: 'alerta', mensaje: `«${p.nombre}» venció: ciérralo para poder iniciar otro en esas tiendas.` })) vencidos += 1;
     }
   }
   return { porCerrar, vencidos };

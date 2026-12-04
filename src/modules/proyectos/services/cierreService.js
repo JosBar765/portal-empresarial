@@ -57,6 +57,11 @@ class CierreService {
     return { ...resultado, ...(await informeService.obtener(usuario, proyecto.id)) };
   }
 
+  // Decidido el cierre, el «pendiente de visto bueno» deja de estarlo para todos; si falla, la decisión no se deshace.
+  async _resolverPendiente(proyectoId) {
+    try { await avisosService.resolver('cierre_pendiente', proyectoId); } catch (error) { console.error('[Proyectos] No se pudo marcar leído el cierre pendiente:', error.message); }
+  }
+
   async _cerradoConVistoBueno(usuario, proyectoId, permiso, mensaje) {
     exigir(usuario, permiso, mensaje);
     const { proyecto } = await seguimientoService._acceso(usuario, proyectoId);
@@ -76,6 +81,7 @@ class CierreService {
       await proyectoRepository.registrarHistorial(tx, { proyectoId: proyecto.id, usuarioId: usuario.id, accion: 'visto_bueno', detalle: { comentario: comentario || null } });
       return { proyectoId: proyecto.id, vistoBueno: 'dado' };
     });
+    if (!resultado.repetida) await this._resolverPendiente(proyecto.id);
     if (!resultado.repetida) await this._avisar('visto_bueno_resuelto', { proyectoId: proyecto.id, autorId: usuario.id, explicitos: { supervisor: [proyecto.cerrado_por_id] }, referenciaId: proyecto.id, mensaje: `Dieron el visto bueno a «${proyecto.nombre}».` });
     return { ...resultado, ...(await informeService.obtener(usuario, proyecto.id)) };
   }
@@ -92,6 +98,7 @@ class CierreService {
       await proyectoRepository.registrarHistorial(tx, { proyectoId: proyecto.id, usuarioId: usuario.id, accion: 'devolver', detalle: { comentario } });
       return { proyectoId: proyecto.id, vistoBueno: 'devuelto' };
     });
+    if (!resultado.repetida) await this._resolverPendiente(proyecto.id);
     if (!resultado.repetida) await this._avisar('visto_bueno_resuelto', { proyectoId: proyecto.id, autorId: usuario.id, explicitos: { supervisor: [proyecto.cerrado_por_id] }, referenciaId: proyecto.id, nivel: 'alerta', mensaje: `Devolvieron el cierre de «${proyecto.nombre}» con comentarios: ${comentario}` });
     return { ...resultado, ...(await informeService.obtener(usuario, proyecto.id)) };
   }

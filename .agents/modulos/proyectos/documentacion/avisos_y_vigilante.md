@@ -29,6 +29,7 @@ Qué eventos avisan, a quién y con cuánta anticipación lo decide el administr
 - **Nunca se avisa a quien hace la acción**, y quien cae en dos roles recibe un solo aviso.
 - Se entrega por el centro de notificaciones (campana, con un ícono por tipo) y por socket; las reasignaciones y anulaciones repintan además la pantalla del asesor.
 - Un fallo al avisar nunca deshace la operación.
+- Al decidir (aprobar o rechazar una activación; dar el visto bueno o devolver un cierre), el pendiente (`activacion_pedida`, `cierre_pendiente`) queda leído para todos los que lo tenían.
 
 ## Existencia de muestras baja
 
@@ -44,7 +45,7 @@ Cada 15 minutos, en el mismo proceso (como los de Vales), revisa:
 
 - **Seguimiento que vence:** el de hoy cuya hora ya llegó (o llega dentro de la anticipación). **Seguimiento vencido:** el de un día anterior. Los dos solo en proyectos activos y empresas sin resultado final.
 - **Proyecto por cerrar:** la fecha de fin está dentro de la anticipación (días). **Proyecto vencido:** la fecha de fin más los días hábiles de gracia (`vencimiento.gracia_dias_habiles`, los de la foto de configuración del proyecto) ya pasó; se sella en `proy_proyectos.aviso_vencido_en`.
-- Cada aviso sale **una sola vez** (sello por evento y fecha). **No cierra nada solo**: el cierre pide las conclusiones.
+- Cada aviso sale **una sola vez** (sello por evento y fecha). Si no se pudo entregar, el sello se quita y la siguiente vuelta lo reintenta. **No cierra nada solo**: el cierre pide las conclusiones.
 
 ## Código
 
