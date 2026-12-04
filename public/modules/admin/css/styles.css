@@ -799,3 +799,14 @@
 }
 
 .permiso-item--no-heredable { opacity: 0.5; cursor: not-allowed; }
+/* Gestionar Usuarios: dominios de correo permitidos */
+.dominios-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 16px; }
+.dominios-card h3 { margin: 0 0 4px; font-family: var(--font-title); font-size: 16px; color: var(--color-text); }
+.dominios-card p { margin: 0 0 10px; font-size: var(--text-sm); color: var(--color-text-secondary); }
+.dominios-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dominio-ficha { display: inline-flex; align-items: center; gap: 4px; background: var(--color-primary-light); color: var(--color-primary); border-radius: 999px; padding: 4px 6px 4px 12px; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.dominio-ficha button { border: none; background: transparent; color: inherit; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 18px; line-height: 1; }
+.dominios-vacio { font-size: var(--text-sm); color: var(--color-text-secondary); }
+.dominios-nuevo { display: flex; gap: 8px; }
+.dominios-nuevo input { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 6px 12px; font: inherit; min-height: 36px; min-width: 0; width: 220px; }
+@media (max-width: 600px) { .dominios-nuevo { width: 100%; } .dominios-nuevo input { flex: 1; width: auto; font-size: 16px; } }

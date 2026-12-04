@@ -15,6 +15,7 @@ const sesionRepository = require('../../../core/auth/sesionRepository');
 const pushService = require('../../../core/notifications/pushService');
 const valeFiltroAvisosService = require('../../vales/services/valeFiltroAvisosService');
 const calendarioService = require('../../../core/calendario/calendarioService');
+const dominiosCorreoService = require('./dominiosCorreoService');
 
 // Roles base protegidos: no se pueden eliminar ni renombrar, pero sus
 // permisos sí se pueden editar. Asesor de Ventas no está en esta lista — la
@@ -68,14 +69,15 @@ class AdminService {
   // Talleres". Como no queda ningún paso fallible después del insert base,
   // no puede quedar un usuario huérfano a medio crear.
   async crearUsuario(datos) {
-    const { nombre, email, password, rolId, telefono } = datos;
-    if (!nombre || !email || !password || !rolId) {
+    const { nombre, password, rolId, telefono } = datos;
+    if (!nombre || !datos.email || typeof datos.email !== 'string' || !password || !rolId) {
       throw new Error('Nombre, correo, contraseña y rol son obligatorios.');
     }
     if (password.length < 8) {
       throw new Error('La contraseña debe tener al menos 8 caracteres.');
     }
     validarTelefono(telefono);
+    const email = await dominiosCorreoService.exigirPermitido(datos.email);
     const existente = await usuarioAdminRepository.obtenerPorEmail(email);
     if (existente) {
       throw new Error('Ya existe un usuario con ese correo electrónico.');
@@ -97,16 +99,19 @@ class AdminService {
 
   // El rol nunca cambia al editar — se fija en la creación.
   async actualizarUsuario(id, datos, actorId) {
-    const { nombre, email, password, telefono } = datos;
+    const { nombre, password, telefono } = datos;
     validarTelefono(telefono);
     const usuario = await usuarioAdminRepository.obtenerPorId(id);
     if (!usuario) throw new Error('Usuario no encontrado.');
     if (Number(usuario.rol_id) === ROL_ADMINISTRADOR) {
       throw new Error('El usuario Administrador no se puede modificar desde este panel.');
     }
-    if (!nombre || !email) {
+    if (!nombre || !datos.email || typeof datos.email !== 'string') {
       throw new Error('Nombre y correo son obligatorios.');
     }
+    // Solo se exige el dominio al cambiar el correo: las cuentas que ya existen se pueden seguir editando.
+    const cambiaCorreo = datos.email.trim().toLowerCase() !== String(usuario.email).toLowerCase();
+    const email = cambiaCorreo ? await dominiosCorreoService.exigirPermitido(datos.email) : usuario.email;
     const existente = await usuarioAdminRepository.obtenerPorEmail(email);
     if (existente && existente.id !== Number(id)) {
       throw new Error('Ya existe otro usuario con ese correo electrónico.');

@@ -1,0 +1,40 @@
+// Dominios de correo permitidos al crear o cambiar usuarios (tarjeta de Gestionar Usuarios).
+import { state } from '../state.js';
+import { escapeHtml } from '../utils/formato.js';
+import { guardarDominiosCorreo } from '../api/adminApi.js';
+
+export function renderDominiosCorreo(cont) {
+  const puede = Boolean(state.user && (state.user.rolId === 1 || (state.user.permissions || []).includes('admin.usuarios.gestionar')));
+  const dominios = state.dominiosCorreo || [];
+  cont.innerHTML = `
+    <h3>Dominios de correo permitidos</h3>
+    <p>Solo se pueden crear o cambiar correos con estos dominios. Las cuentas que ya existen no se bloquean. Sin dominios en la lista, se acepta cualquiera.</p>
+    <div class="dominios-fila">
+      ${dominios.map(d => `<span class="dominio-ficha">${escapeHtml(d)}${puede ? `<button type="button" data-dominio="${escapeHtml(d)}" aria-label="Quitar ${escapeHtml(d)}">×</button>` : ''}</span>`).join('') || '<span class="dominios-vacio">Se acepta cualquier dominio.</span>'}
+      ${puede ? '<form class="dominios-nuevo"><input type="text" placeholder="nuevo-dominio.com" aria-label="Dominio nuevo" maxlength="80" autocomplete="off"><button type="submit" class="btn btn--ghost btn--sm">Agregar</button></form>' : ''}
+    </div>
+  `;
+  if (!puede) return;
+
+  async function guardar(lista, mensaje) {
+    try {
+      state.dominiosCorreo = (await guardarDominiosCorreo(lista)).dominios;
+      window.toast.success('Dominios actualizados', mensaje);
+      renderDominiosCorreo(cont);
+    } catch (error) {
+      window.toast.error('No se pudo guardar', error.message);
+    }
+  }
+
+  cont.querySelectorAll('[data-dominio]').forEach(boton => boton.addEventListener('click', () => {
+    const quitado = boton.dataset.dominio;
+    const resto = dominios.filter(d => d !== quitado);
+    const aviso = resto.length ? `¿Quitar el dominio ${quitado}?` : `¿Quitar el dominio ${quitado}? Sin dominios en la lista se aceptará cualquier correo.`;
+    if (confirm(aviso)) guardar(resto, quitado);
+  }));
+  cont.querySelector('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const nuevo = e.target.querySelector('input').value.trim();
+    if (nuevo) guardar([...dominios, nuevo], nuevo);
+  });
+}

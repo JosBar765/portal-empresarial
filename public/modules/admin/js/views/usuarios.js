@@ -4,7 +4,8 @@ import { escapeHtml } from '../utils/formato.js';
 import { ROL_ADMINISTRADOR, ROL_ASESOR } from '../config/roles.js';
 import { crearMenuCascada, crearFiltroTiendas, construirArbolRoles } from '../components/menuCascada.js';
 import { resolverTiendaIds, valorVigente } from '/js/filtroCascada.js';
-import { listarUsuariosRaw, listarTiendas, listarRolesRaw, toggleActivoUsuario as apiToggleActivoUsuario } from '../api/adminApi.js';
+import { listarUsuariosRaw, listarTiendas, listarRolesRaw, toggleActivoUsuario as apiToggleActivoUsuario, listarDominiosCorreo } from '../api/adminApi.js';
+import { renderDominiosCorreo } from './dominiosCorreo.js';
 import { abrirModalUsuario } from '../forms/usuarioForm.js';
 import { abrirModalSupervisionAsesor } from '../actions/supervisionAsesor.js';
 
@@ -21,10 +22,11 @@ export async function asegurarCatalogosFiltro() {
 }
 
 export async function cargarUsuarios() {
-  const [{ res, data }] = await Promise.all([listarUsuariosRaw(), asegurarCatalogosFiltro()]);
+  const [{ res, data }, dominios] = await Promise.all([listarUsuariosRaw(), listarDominiosCorreo(), asegurarCatalogosFiltro()]);
   if (!res.ok) throw new Error(data.error || 'No se pudo completar la acción. Inténtalo de nuevo.');
   state.usuariosResumen = data.resumen;
   state.usuarios = data.usuarios;
+  state.dominiosCorreo = dominios;
   renderUsuarios();
 }
 
@@ -46,6 +48,7 @@ export function renderUsuarios() {
         <button class="btn btn--primary" id="btn-nuevo-usuario"><ion-icon name="add-outline"></ion-icon> Nuevo Usuario</button>
       </div>
     </div>
+    <section class="dominios-card" id="dominios-correo" aria-label="Dominios de correo permitidos"></section>
     <div class="resumen-grid">
       <div class="resumen-card"><div class="valor">${r.total}</div><div class="etiqueta">Total de Usuarios</div></div>
       <div class="resumen-card"><div class="valor">${r.activos}</div><div class="etiqueta">Activos</div></div>
@@ -59,6 +62,7 @@ export function renderUsuarios() {
       </table>
     </div>
   `;
+  renderDominiosCorreo($('#dominios-correo'));
   renderFilasUsuarios();
   $('#filtro-tienda-usuarios-cont').appendChild(crearFiltroTiendas({
     tiendas: state.catalogoTiendas,

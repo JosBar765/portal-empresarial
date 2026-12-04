@@ -35,6 +35,17 @@ export function toggleActivoUsuario(usuarioId, activo) {
   return enviarConBody(`/api/admin/usuarios/${usuarioId}/activo`, 'PATCH', { activo });
 }
 
+export async function listarDominiosCorreo() {
+  const res = await fetch('/api/admin/usuarios/dominios');
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'No se pudo completar la acción. Inténtalo de nuevo.');
+  return data.dominios;
+}
+
+export function guardarDominiosCorreo(dominios) {
+  return enviarConBody('/api/admin/usuarios/dominios', 'PUT', { dominios });
+}
+
 export function guardarUsuario(usuarioId, payload) {
   return enviarConBody(usuarioId ? `/api/admin/usuarios/${usuarioId}` : '/api/admin/usuarios', usuarioId ? 'PUT' : 'POST', payload);
 }

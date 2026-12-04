@@ -1,6 +1,7 @@
 // src/modules/admin/controllers/adminController.js
 const adminService = require('../services/adminService');
 const supervisionAsesorService = require('../services/supervisionAsesorService');
+const dominiosCorreoService = require('../services/dominiosCorreoService');
 const { responderError, responderErrorInterno } = require('../../../core/utils/erroresHttp');
 const { idObligatorio } = require('../../../core/utils/validar');
 
@@ -12,6 +13,22 @@ class AdminController {
       return res.json(data);
     } catch (error) {
       return responderErrorInterno(res, error);
+    }
+  }
+
+  async listarDominiosCorreo(req, res) {
+    try {
+      return res.json(await dominiosCorreoService.listar());
+    } catch (error) {
+      return responderErrorInterno(res, error);
+    }
+  }
+
+  async guardarDominiosCorreo(req, res) {
+    try {
+      return res.json(await dominiosCorreoService.guardar(req.body));
+    } catch (error) {
+      return responderError(res, error);
     }
   }
 
