@@ -144,3 +144,24 @@ test('los avisos de viáticos guardan a qué solicitud se refieren', () => {
     for (const llamada of llamadas) assert.match(llamada.slice(0, 400), /referenciaTipo: NOTIFICACION\.REFERENCIA,\s*referenciaId:/, archivo);
   }
 });
+
+test('la campana vuelve a pedir la lista cada vez que el socket se conecta', async () => {
+  const pedidas = [];
+  const alSocket = {};
+  const root = { addEventListener() {}, querySelector: () => null, set innerHTML(valor) {} };
+  const window = { location: { search: '' } };
+  vm.runInNewContext(leer('public/js/notificaciones.js'), {
+    window, URLSearchParams, navigator: {},
+    document: { title: 'Vales', getElementById: () => root, addEventListener() {} },
+    fetch: async (url) => { pedidas.push(url); return { ok: true, json: async () => ({ notificaciones: [], noLeidas: 0, hayMas: false }) }; }
+  });
+  const esperar = () => new Promise(resolver => setImmediate(resolver));
+  window.centroNotificaciones.iniciar({ socket: { on: (evento, cb) => { alSocket[evento] = cb; } }, modulo: 'vales' });
+  await esperar();
+  assert.strictEqual(pedidas.length, 1);
+  assert.ok(alSocket.connect, 'sin escucha de reconexión');
+  alSocket.connect();
+  await esperar();
+  assert.strictEqual(pedidas.length, 2);
+  assert.match(pedidas[1], /modulo=vales&limite=20&desplazamiento=0$/);
+});
