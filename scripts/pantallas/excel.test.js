@@ -28,3 +28,11 @@ test('columns: header row skipped, groups expanded and fixed options matched', a
   const salida = aColumnas('Fecha\tTalleres\tEstado\tCant.\n1/12/2026\tfabrica y Metal\ten pro\tQ1,200', columnas, { grupos });
   assert.deepStrictEqual(salida, [{ fecha: '2026-12-01', talleres: ['Resina', 'Vidrio', 'Metal'], estado: 'En proceso', cantidad: 1200 }]);
 });
+
+test('birthdays: header skipped, year dropped, unreadable rows reported', async () => {
+  const { leerCumpleanos } = await cargar();
+  const r = leerCumpleanos('Nombre\tFecha\tÁrea\nAna\t15/03/1990\tResina\nLuis\t15 de marzo\nEva\tnunca\tMetal\n\t1/2\tUV');
+  assert.deepStrictEqual(r.validas, [{ nombre: 'Ana', dia: 15, mes: 3, area: 'Resina' }, { nombre: 'Luis', dia: 15, mes: 3, area: '' }]);
+  assert.deepStrictEqual(r.malas, ['Eva nunca Metal', ' 1/2 UV']);
+  assert.strictEqual(r.total, 4);
+});

@@ -369,6 +369,30 @@ a.sidebar-item, a.btn { text-decoration: none; }
 .pa .rico-area ul { margin: 0 0 .4em; padding-left: 1.3em; }
 .pa .rico-area b { font-weight: 800; }
 
+/* --- pantallas, cumpleaños, accesos y ajustes --- */
+.sidebar-item[hidden] { display: none; }
+.pa.pa-form-modal { display: flex; flex-direction: column; gap: 14px; }
+.pa .pa-error { color: var(--color-danger); }
+.pa input[type=color] { padding: 4px; }
+.pa .pantallas { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.pa .pant { padding: 18px; display: flex; flex-direction: column; gap: 12px; border-top: 4px solid var(--color); }
+.pa .pant h3 { margin: 0; font-size: var(--text-base); overflow-wrap: anywhere; }
+.pa .pant .url { display: flex; gap: 6px; align-items: center; }
+.pa .pant .url input { flex: 1; font-size: var(--text-xs); }
+.pa .pant .fila-meta ion-icon, .pa .pant .ayuda ion-icon { vertical-align: -2px; }
+.pa .pant .acciones { justify-content: flex-start; margin-top: auto; }
+.pa .pa-tabla-env { overflow-x: auto; }
+.pa .data-table td.pa-acc { text-align: right; white-space: nowrap; }
+.pa .pa-ajustes { max-width: 760px; }
+.pa .img-campo img.logo { object-fit: contain; background: #16181d; }
+.pa .grupos-ed { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.pa .grupo-ed { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.pa .grupo-cab { display: flex; gap: 6px; align-items: center; }
+.pa .cat-lista { display: flex; flex-direction: column; gap: 8px; }
+.pa .cat-fila { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 48px minmax(0, 160px) auto; gap: 10px; align-items: center; }
+.pa .cat-muestra { width: 34px; height: 34px; border-radius: var(--radius-md); display: grid; place-items: center; color: #fff; background: var(--c); }
+.pa .cat-muestra .ico { width: 18px; height: 18px; }
+
 @media (max-width: 1100px) {
   .pa .editor { grid-template-columns: minmax(0, 1fr); }
   .pa .previa-col { position: static; }
@@ -380,4 +404,6 @@ a.sidebar-item, a.btn { text-decoration: none; }
   .pa .fila .acciones { grid-column: 1 / -1; justify-content: flex-start; }
   .pa .filtros input, .pa .filtros select { max-width: none; }
   .pa .seccion { padding: 16px; }
+  .pa .pantallas { grid-template-columns: minmax(0, 1fr); }
+  .pa .cat-fila { grid-template-columns: 34px minmax(0, 1fr) auto; padding-bottom: 10px; border-bottom: 1px solid var(--color-border); }
 }

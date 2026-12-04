@@ -16,7 +16,7 @@ export function modal({ titulo, cuerpo, pie = '', ancho = false, alCerrar }) {
   fondo.addEventListener('click', (e) => { if (e.target === fondo || e.target.closest('[data-cerrar]')) cerrar(); });
   document.addEventListener('keydown', tecla);
   ($('#modals-root') || document.body).append(fondo);
-  setTimeout(() => $('textarea, input, .modal-footer button', fondo)?.focus(), 30);
+  setTimeout(() => $('input, textarea, select, .modal-footer button', fondo)?.focus(), 30);
   return { el: fondo, cerrar };
 }
 

@@ -106,3 +106,17 @@ export function aColumnas(texto, columnas, { grupos = [], ubicaciones = [] } = {
     return o;
   });
 }
+
+// Lista de cumpleaños pegada: Nombre | Fecha de nacimiento | Área. El año no se guarda.
+export function leerCumpleanos(texto) {
+  let lineas = filas(texto);
+  if (lineas[0] && /nombre/i.test(lineas[0][0])) lineas = lineas.slice(1);
+  const validas = [], malas = [];
+  for (const f of lineas) {
+    const iso = fecha(f[1], 2000);
+    if (!f[0] || !iso) { malas.push(f.join(' ')); continue; }
+    const [, mes, dia] = iso.split('-').map(Number);
+    validas.push({ nombre: f[0], dia, mes, area: f[2] || '' });
+  }
+  return { validas, malas, total: lineas.length };
+}

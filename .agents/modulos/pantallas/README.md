@@ -39,6 +39,13 @@ Señalización digital para las televisiones de la planta: anuncios, cumpleaños
 - Con solo `pantallas.ver`, o con pantallas ajenas, el contenido se abre en solo lectura.
 - Salir con cambios sin guardar pide confirmación.
 
+## Panel: pantallas, cumpleaños, accesos y ajustes
+
+- `#/pantallas`: copiar o abrir la dirección de la televisión; administrar crea, configura, cambia la clave y elimina; editar cambia solo la cinta.
+- `#/cumpleanos`: las acciones dependen del nivel de cada usuario; pegar desde Excel usa Nombre, Fecha y Área.
+- `#/accesos` y `#/ajustes`: solo `pantallas.administrar`. Usuarios y permisos se crean en Administración Central.
+- Copiar la dirección necesita HTTPS o `localhost`; si no, queda seleccionada.
+
 ## Televisión
 
 - Dirección: `/tv/<pantalla>/<clave>`, sin sesión y de solo lectura; sus datos salen de `GET /api/tv/<pantalla>/<clave>`.

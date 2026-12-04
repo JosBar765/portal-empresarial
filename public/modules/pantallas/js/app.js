@@ -1,5 +1,5 @@
 // public/modules/pantallas/js/app.js
-// Orquestador de Pantallas: sesión, menú y rutas (#/contenidos, #/nuevo, #/contenido/<id>).
+// Orquestador de Pantallas: sesión, menú y rutas (#/contenidos, #/pantallas, #/cumpleanos, #/accesos, #/ajustes).
 import { state } from './state.js';
 import { $, esc, ion, avisarError } from './utils/dom.js';
 import { sessionCheck, logout, obtenerContexto } from './api/pantallasApi.js';
@@ -7,10 +7,22 @@ import { seguirAltoEncabezado, wireAccountMenu, wireSidebar, marcarActivo } from
 import { confirmar } from './components/modal.js';
 import { mostrarContenidos, mostrarTipos } from './views/contenidos.js';
 import { mostrarEditor } from './views/editor.js';
+import { mostrarPantallas } from './views/pantallas.js';
+import { mostrarCumpleanos } from './views/cumpleanos.js';
+import { mostrarAccesos } from './views/accesos.js';
+import { mostrarAjustes } from './views/ajustes.js';
 import { ubicarListaDeTabla } from './components/campos.js';
 
 const iniciales = (nombre) => String(nombre || '').split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('');
 let rutaActual = window.location.hash;
+
+// Secciones del menú; las marcadas solo existen para quien administra el módulo.
+const SECCIONES = {
+  pantallas: { mostrar: mostrarPantallas },
+  cumpleanos: { mostrar: mostrarCumpleanos },
+  accesos: { mostrar: mostrarAccesos, admin: true },
+  ajustes: { mostrar: mostrarAjustes, admin: true }
+};
 
 async function abrir() {
   rutaActual = window.location.hash;
@@ -21,9 +33,11 @@ async function abrir() {
   const cont = anterior.cloneNode(false);
   anterior.replaceWith(cont);
   window.scrollTo({ top: 0 });
-  marcarActivo('contenidos');
+  const seccion = SECCIONES[base] && (!SECCIONES[base].admin || state.yo.es_admin) ? SECCIONES[base] : null;
+  marcarActivo(seccion ? base : 'contenidos');
   try {
-    if (base === 'nuevo') mostrarTipos(cont);
+    if (seccion) await seccion.mostrar(cont);
+    else if (base === 'nuevo') mostrarTipos(cont);
     else if (base === 'contenido') await mostrarEditor(cont, a === 'nuevo' ? null : Number(a), b);
     else await mostrarContenidos(cont, base === 'contenidos' ? a : undefined);
   } catch (error) {
@@ -82,6 +96,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const contexto = await obtenerContexto();
     state.yo = contexto.usuario;
     state.ajustes = contexto.ajustes;
+    document.querySelectorAll('.sidebar-item[data-admin]').forEach(a => { a.hidden = !state.yo.es_admin; });
   } catch (error) {
     avisarError(error.message);
     return;
