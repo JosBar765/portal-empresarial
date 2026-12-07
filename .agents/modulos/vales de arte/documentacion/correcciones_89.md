@@ -8,7 +8,7 @@ Todos los reportes deben hablar la misma jerga (manda la de los reportes 5 y 6) 
 
 ## Qué cambia
 
-- **Gráfica por asesor** (pantalla y PDF): el tramo azul también lleva su cifra en blanco, el total va en la punta de la barra y el porcentaje en la columna derecha. La gráfica por tienda no cambia.
+- **Gráfica por asesor** (pantalla y PDF): el tramo azul también lleva su cifra en blanco, el total va en la punta de la barra y el porcentaje en la columna derecha. La gráfica por tienda lleva la misma disposición: total en la punta y porcentaje a la derecha.
 - **Nombres** en los reportes de tiendas y asesores (no cambia ningún cálculo ni clave interna):
 
 | Antes | Ahora |

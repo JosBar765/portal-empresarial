@@ -82,7 +82,7 @@ Presionar un contador **filtra el desglose** (lo que se lista); presionarlo de n
 
 ### 4.2 Gráfica «Vales creados por tienda»
 
-- **Qué es:** barras horizontales de mayor a menor, una por tienda, con el porcentaje en la **punta** de la barra y la cantidad en la columna de la derecha. La tienda que más vales metió va en azul y las demás en gris. Los nombres van completos, alineados a la derecha, y la columna mide lo que el nombre más largo.
+- **Qué es:** barras horizontales de mayor a menor, una por tienda, con la cantidad en la **punta** de la barra y el porcentaje en la columna de la derecha. La tienda que más vales metió va en azul y las demás en gris. Los nombres van completos, alineados a la derecha, y la columna mide lo que el nombre más largo.
 - **Cuándo aparece:** cuando el filtro abarca **más de una tienda** («Todas», todas las de un país o todas las de un grupo) y al menos una tiene vales. Con una sola tienda en el filtro no aparece (el servidor manda `porTienda` en `null`).
 - **Por qué barras y no un pie:** el seed trae 27 tiendas y un pie con tantas porciones no se lee; las barras comparan mejor. El dueño aceptó la recomendación.
 - **Diez visibles:** el resto se despliega con «Ver las N restantes». El estado desplegado se recuerda entre cargas.
@@ -130,7 +130,7 @@ Si hay algún **filtro de la vista** activo (barra enfocada, contador o ambos), 
 
 1. **Encabezado:** logo, título, período, quién y cuándo lo generó, y la línea de filtros («Tiendas: Todas las tiendas») **en negrita** (solo en los reportes de Reportes 2; antes iba resaltada en amarillo).
 2. **Franja de contadores** de dos filas (~9 % de la página): Vales creados · Urgentes · Pendientes aún en plazo / Atrasados (Anteriores, Actuales) · Recibidos (Recibidos con atraso, Recibidos a tiempo).
-3. **Gráfica «Vales creados por tienda»:** las 10 mayores y una fila «Otras (N tiendas)» con su suma, **sin barra** (sumar varias tiendas no es comparable con una sola). Porcentaje en la punta de cada barra y cantidad a la derecha. Se omite si la respuesta no trae `porTienda`.
+3. **Gráfica «Vales creados por tienda»:** las 10 mayores y una fila «Otras (N tiendas)» con su suma, **sin barra** (sumar varias tiendas no es comparable con una sola). Cantidad en la punta de cada barra y porcentaje a la derecha. Se omite si la respuesta no trae `porTienda`.
 4. **Línea gris divisoria** (solo si el desglose se incluye y no arranca en una página nueva).
 5. **Desglose:** Atrasados (anteriores al período), Atrasados (período actual), Pendientes aún en plazo y Recibidos, con los mismos títulos que la pantalla, en mayúsculas.
 6. **Firmas** al final de la última página y el pie «Vales de Arte · Página N de M».

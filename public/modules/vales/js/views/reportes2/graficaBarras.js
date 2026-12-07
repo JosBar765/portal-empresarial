@@ -28,10 +28,9 @@ const fila = (t, maximo, total, { lider, elegida, elegidaUrgentes, interactiva, 
   const nombre = nombreBoton
     ? `<button type="button" class="rep2-gt-nombre rep2-gt-nombre--boton" title="${escapeHtml(T.graficaIrAAsesores(t.nombre))}" aria-label="${escapeHtml(T.graficaIrAAsesores(t.nombre))}">${escapeHtml(t.nombre)}</button>`
     : `<span class="rep2-gt-nombre" title="${escapeHtml(t.nombre)}">${escapeHtml(t.nombre)}</span>`;
-  // Apilada: en la punta va el total y en la columna derecha el porcentaje; la simple, al revés.
+  // En la punta va el total y en la columna derecha el porcentaje.
   const pct = `${porcentaje(t.total, total)} %`;
-  const [punta, columna] = apilada ? [entero(t.total), pct] : [pct, entero(t.total)];
-  const barra = `<span class="rep2-gt-barra${apilada ? ' rep2-gt-barra--apilada' : ''}" style="--razon:${razon.toFixed(4)}">${apilada ? tramos(t) : ''}</span><span class="rep2-gt-pct">${punta}</span>`;
+  const barra = `<span class="rep2-gt-barra${apilada ? ' rep2-gt-barra--apilada' : ''}" style="--razon:${razon.toFixed(4)}">${apilada ? tramos(t) : ''}</span><span class="rep2-gt-pct">${entero(t.total)}</span>`;
   // Apilada: el detalle «N vales · U urgentes» queda en la ayuda de la barra (y en su etiqueta para lectores de pantalla).
   const detalle = apilada ? T.graficaDetalle(entero(t.total), entero(t.urgentes)) : T.graficaTotal(entero(t.total)); // la barra simple solo dice cuántos vales son
   const pista = interactiva
@@ -40,7 +39,7 @@ const fila = (t, maximo, total, { lider, elegida, elegidaUrgentes, interactiva, 
   return `<li class="rep2-gt-fila${lider ? ' rep2-gt-fila--lider' : ''}${elegida ? ' rep2-gt-fila--elegida' : ''}${elegida && elegidaUrgentes ? ' rep2-gt-fila--elegida-urgentes' : ''}" data-id="${entero(t.id)}">
       ${nombre}
       ${pista}
-      <span class="rep2-gt-valor">${columna}</span>
+      <span class="rep2-gt-valor">${pct}</span>
     </li>`;
 };
 

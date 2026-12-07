@@ -254,7 +254,7 @@ class ValeReportePdfService {
     // La columna de nombres mide lo que el nombre más largo (con un tope) y los nombres van a la derecha, junto al arranque de las barras.
     const anchoDe = (f) => ctx.font.widthOfTextAtSize(limpiar(f.nombre), 7.5);
     const anchoNombre = Math.min(TOPE_NOMBRE, Math.max(...filas.map(anchoDe)));
-    // En la punta de cada barra va el porcentaje y en la columna derecha la cantidad; la apilada, al revés (la punta reserva su ancho).
+    // En la punta de cada barra va la cantidad (se reserva su ancho) y en la columna derecha el porcentaje.
     const reservaPct = ctx.font.widthOfTextAtSize('100 %', 7.5) + 5;
     const x0 = MARGIN + anchoNombre + 8; const anchoPista = ctx.anchoContenido - anchoNombre - ANCHO_VALOR - 16 - reservaPct;
     // «Otras» suma varias tiendas: no lleva barra (no es comparable con una sola) y no escala a las demás.
@@ -289,8 +289,8 @@ class ValeReportePdfService {
         tramo(x0 + anchoBase + hueco, anchoUrg, urgentes, AMBAR);
         largo = anchoBase + hueco + anchoUrg;
       } else if (ancho > 0 && !f.otras) ctx.page.drawRectangle({ x: x0, y: yBarra, width: ancho, height: ALTO_BARRA, color: f.lider ? COLOR_SERIE_A : rgb(0.58, 0.64, 0.72) });
-      // «Otras» no lleva barra: su porcentaje arranca donde empezaría una.
-      const [punta, columna] = apilada ? [String(f.total), `${pct(f.total)} %`] : [`${pct(f.total)} %`, String(f.total)];
+      // «Otras» no lleva barra: su cantidad arranca donde empezaría una.
+      const [punta, columna] = [String(f.total), `${pct(f.total)} %`]; // punta de la barra y columna derecha
       this._texto(ctx, punta, x0 + (f.otras ? 0 : largo) + 4, base, { size: 7.5 });
       this._texto(ctx, columna, ctx.ancho - MARGIN - ctx.font.widthOfTextAtSize(limpiar(columna), 7.5), base, { size: 7.5 });
       ctx.y -= FILA;

@@ -25,6 +25,7 @@ DOM ids, clases y `data-*` estables; claves internas sin renombrar; conservar fi
 
 ## Tareas
 - [x] T1 Gráfica por asesor (pantalla y PDF). Ruta: escritor delegado.
+- [x] T3 Gráfica por tienda (reporte 1): total en la punta y porcentaje en la columna. Ruta: en línea.
 - [x] T2 Términos en reportes 1 y 2 (pantalla, PDF, documentación). Ruta: escritor delegado.
 
 ## Verificación
