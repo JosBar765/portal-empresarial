@@ -18,8 +18,8 @@ import {
 // Render común de los reportes de actividad de Reportes 2 (tienda, taller, diseñador, asesor); ver flujo_vale_de_arte.md §11.1.
 // `filtro` aporta lo propio de cada uno: { id, aplicar(qs), recibir(opciones), montar(contenedor, opciones, alCambiar), quitar?(id), limpiar?() };
 // sus selectores viven en la fila de filtros de la pestaña (no en el resultado) y `alCambiar` solo avisa que cambiaron: nada se consulta hasta «Generar».
-// Reportes 2 renombra dos secciones respecto de Reportes (clave de sección -> clave del texto).
-const TITULOS_SECCION = { atrasados: 'seccionAtrasados', noEntregados: 'seccionSinEntregar' };
+// Reportes 2 renombra secciones respecto de Reportes (clave de sección -> clave del texto); sin texto queda el título de siempre.
+const TITULOS_SECCION = { atrasados: 'seccionAtrasados', noEntregados: 'seccionSinEntregar', entregados: 'seccionEntregados' };
 const horaActual = () => new Date().toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' });
 // La hora «Actualizado» es la de la generación: repintar por un enfoque no la cambia.
 const horasGeneracion = new WeakMap();
@@ -54,7 +54,7 @@ function htmlPanel(data, periodo, T, sinAvatar, filtrosHtml = '') {
   const g = data.grupos;
   // Sobre el tope de vales el servidor no manda el desglose: aviso en su lugar (los contadores y la gráfica quedan arriba).
   if (g.desgloseOmitido) return cabeceraPanel(T.panel) + htmlDesgloseOmitido(g.totalVales, T);
-  const delPeriodo = SECCIONES_REPORTE.map(def => ({ ...def, ...(TITULOS_SECCION[def.clave] ? { titulo: T[TITULOS_SECCION[def.clave]] } : {}), ...g.secciones[def.clave] })).filter(x => x.total > 0);
+  const delPeriodo = SECCIONES_REPORTE.map(def => ({ ...def, ...(T[TITULOS_SECCION[def.clave]] ? { titulo: T[TITULOS_SECCION[def.clave]] } : {}), ...g.secciones[def.clave] })).filter(x => x.total > 0);
   const anteriores = seccionAnteriores(data.atrasadosVigentes, T);
   // Sin contador de vales: quienes trabajan por adelantado tienen vales con entrega fuera de la ventana y el total confundía.
   const secciones = anteriores ? [anteriores, ...delPeriodo] : delPeriodo;
@@ -62,7 +62,7 @@ function htmlPanel(data, periodo, T, sinAvatar, filtrosHtml = '') {
   // La tabla de «anteriores» usa la clave `atrasados` para llevar la columna Atraso.
   const html = (sec) => htmlSeccion({
     ...sec, prefijo: 'rep2-sec', sub: sec.clave === 'entregados' ? T.subEntregados : sec.sub,
-    cuerpo: () => htmlTablaSeccion(sec === anteriores ? { ...sec, clave: 'atrasados' } : sec, { texto: T.columna }, false, !sinAvatar)
+    cuerpo: () => htmlTablaSeccion(sec === anteriores ? { ...sec, clave: 'atrasados' } : sec, { texto: T.columna, atrasoRecibido: T.atrasoRecibido }, false, !sinAvatar)
   });
   return `${cabeceraPanel(T.panel)}
     ${filtrosHtml}

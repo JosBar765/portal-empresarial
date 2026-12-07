@@ -152,7 +152,8 @@ const config = {
     bucketBorradores: leer('SUPABASE_STORAGE_BUCKET_VALES_BORRADORES').trim(),
     bucketViaticos: leer('SUPABASE_STORAGE_BUCKET_VIATICOS').trim(),
     bucketViaticosRecibos: leer('SUPABASE_STORAGE_BUCKET_VIATICOS_RECIBOS').trim(),
-    bucketIncidencias: leer('SUPABASE_STORAGE_BUCKET_INCIDENCIAS').trim()
+    bucketIncidencias: leer('SUPABASE_STORAGE_BUCKET_INCIDENCIAS').trim(),
+    bucketPantallas: leer('SUPABASE_STORAGE_BUCKET_PANTALLAS').trim()
   }
 };
 

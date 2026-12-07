@@ -38,8 +38,8 @@ function htmlAtraso(v) {
 }
 
 // Entregado: si llegó con atraso, sus días en rojo (como los atrasados); si no, «Al día».
-function htmlAtrasoEntregado(v) {
-  return v.diasTarde >= 1 ? `<span class="badge badge-atraso" title="Entregado con atraso">${v.diasTarde} d</span>` : '<span class="badge badge-ok">Al día</span>';
+function htmlAtrasoEntregado(v, ayuda = 'Entregado con atraso') {
+  return v.diasTarde >= 1 ? `<span class="badge badge-atraso" title="${ayuda}">${v.diasTarde} d</span>` : '<span class="badge badge-ok">Al día</span>';
 }
 
 // Cuerpos plegados sin construir (por id del cuerpo); se vacían en cada panel nuevo.
@@ -63,7 +63,7 @@ function htmlFila(g, v, { clave, info, taller, avatar }) {
       ${taller ? `<td class="rep-c-ingreso" data-label="Fecha de ingreso">${escapeHtml(formatearFechaHora(v.creadoEn))}</td>` : ''}
       <td class="rep-c-estado" data-label="Estado">${celdaEstado(v)}</td>
       <td class="rep-c-entrega fecha-entrega" data-label="Entrega">${escapeHtml(formatearFecha(v.fechaEntrega))}</td>
-      ${conAtraso ? `<td class="rep-c-atraso" data-label="Atraso">${clave === 'entregados' ? htmlAtrasoEntregado(v) : htmlAtraso(v)}</td>` : ''}
+      ${conAtraso ? `<td class="rep-c-atraso" data-label="Atraso">${clave === 'entregados' ? htmlAtrasoEntregado(v, info.atrasoRecibido) : htmlAtraso(v)}</td>` : ''}
       <td class="rep-acciones-celda rep-c-acciones" data-label="Acciones"><div class="rep-acciones-fila">
         <button type="button" class="btn-icon" data-ver="${v.id}" data-correlativo="${escapeHtml(v.correlativo)}"${v.tienePropuesta ? ' data-con-propuesta="1"' : ''}${v.multitaller ? ' data-multitaller="1"' : ''} title="Ver vale" aria-label="Ver vale ${escapeHtml(v.correlativo)}"><ion-icon name="eye-outline"></ion-icon></button>
         ${puede('verHistorial') ? `<button type="button" class="btn-icon" data-historial="${v.id}" data-correlativo="${escapeHtml(v.correlativo)}" title="Ver historial" aria-label="Ver historial de ${escapeHtml(v.correlativo)}"><ion-icon name="time-outline" aria-hidden="true"></ion-icon></button>` : ''}
