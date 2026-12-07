@@ -1,4 +1,6 @@
 // Reglas de cálculo de los reportes 5 y 6: días, semanas, nivel de las gráficas y porcentajes. Puras (sin DOM ni estado).
+import { porcentajeONulo } from '../../utils/formatoPorcentaje.js';
+
 export const fechaDe = (valor) => String(valor || '').slice(0, 10);
 
 // Atraso por día calendario: solo cuentan las fechas, nunca la hora.
@@ -20,17 +22,15 @@ export function nivelGrafica(gruposSel, personasSel) {
   return personasSel.size > 1 || gruposSel?.size === 1 ? 'persona' : 'grupo';
 }
 
-// Entero; entre 0 y 1 conserva decimales para que la pantalla pueda mostrar «<1%».
-export function porcentaje(parte, total) {
-  if (!total) return null;
-  const exacto = (parte / total) * 100;
-  return exacto > 0 && exacto < 1 ? Math.max(0.01, Math.round(exacto * 100) / 100) : Math.round(exacto);
-}
+// A dos decimales; entre 0 y 0.01 se conserva para que la pantalla pueda mostrar «<0.01%».
+export const porcentaje = porcentajeONulo;
+
+// Puntos porcentuales respecto de la meta, a dos decimales.
+export const diferencia = (valor, meta) => (valor === null ? null : Math.round((valor - meta) * 100) / 100);
 
 // Si el redondeo alcanzaría la meta o el 100% sin cumplirlos, se redondea hacia abajo.
 export function cumplimiento(aTiempo, total, meta) {
   const valor = porcentaje(aTiempo, total);
   if (valor === null || ![meta, 100].some(limite => valor >= limite && aTiempo * 100 < limite * total)) return valor;
-  const exacto = (aTiempo * 100) / total;
-  return exacto < 1 ? Math.floor(exacto * 100) / 100 : Math.floor(exacto);
+  return Math.floor((aTiempo * 10000) / total) / 100;
 }

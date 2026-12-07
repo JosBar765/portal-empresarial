@@ -1,14 +1,20 @@
 // src/modules/vales/services/valeReporteContadores.js
 // Contadores de Reportes (módulo puro, sin acceso a datos): una sola implementación de las reglas de conteo, para el total del reporte y para cada grupo.
-// Hasta dos decimales en todos los porcentajes de Reportes; `porcentajeONulo` distingue «sin base» (null) de un 0 real.
-const porcentajeDe = (parte, total) => (total ? Math.round(parte / total * 10000) / 100 : 0);
-const porcentajeONulo = (parte, total) => (total ? Math.round(parte / total * 10000) / 100 : null);
+// Dos decimales en todos los porcentajes de Reportes; `porcentajeONulo` distingue «sin base» (null) de un 0 real.
+// Un valor mayor que 0 y menor que 0.01 se conserva (mismo cálculo que utils/formatoPorcentaje.js).
+const porcentajeONulo = (parte, total) => {
+  if (!total) return null;
+  const exacto = (parte / total) * 100;
+  return exacto > 0 && exacto < 0.01 ? exacto : Math.round((parte / total) * 10000) / 100;
+};
+const porcentajeDe = (parte, total) => porcentajeONulo(parte, total) ?? 0;
 
 // Texto de un porcentaje para el PDF: mismo resultado que public/modules/vales/js/utils/formatoPorcentaje.js (hay un cruce en probarEnfoqueDisenador).
 const formatearPorcentaje = (n) => {
   if (n === null || n === undefined || n === '' || !Number.isFinite(Number(n))) return '—';
-  const redondeado = Math.round(Number(n) * 100) / 100;
-  return String(Object.is(redondeado, -0) ? 0 : redondeado);
+  const valor = Number(n);
+  if (valor > 0 && valor < 0.01) return '<0.01';
+  return (Math.round(valor * 100) / 100 || 0).toFixed(2);
 };
 const conSimboloPorcentaje = (n) => {
   const texto = formatearPorcentaje(n);
@@ -18,7 +24,7 @@ const conSimboloPorcentaje = (n) => {
 // Textos de detalle de las tarjetas, IGUALES a los de la pantalla (TEXTOS_* de reportes2/textos.js; los cruza probarTextosPantallaPdf.mjs).
 const plural = (n, uno, varios) => (n === 1 ? uno : varios);
 const detalleUrgentes = (total, ingresados) => `${total} de ${ingresados} ${plural(ingresados, 'vale', 'vales')}`;
-const detalleEfectividad = (entregados, ingresados, atrasados = 0) => `${entregados} de ${ingresados} ${plural(ingresados, 'vale entregado', 'vales entregados')}${atrasados > 0 ? ` (${atrasados} ${plural(atrasados, 'atrasado', 'atrasados')})` : ''}`;
+const detalleEfectividad = (entregados, ingresados, atrasados = 0) => `${entregados} de ${ingresados} ${plural(ingresados, 'vale entregado', 'vales entregados')}${atrasados > 0 ? ` (${atrasados} ${plural(atrasados, 'pendiente atrasado', 'pendientes atrasados')})` : ''}`;
 const detalleATiempo = (aTiempo, entregas) => `${aTiempo} de ${entregas} ${plural(entregas, 'entrega', 'entregas')}`;
 
 // `fichas`: las fichas de vale del período (seccion, urgente, diasTarde); `anteriores`: atrasados anteriores al período, que no son fichas del período.

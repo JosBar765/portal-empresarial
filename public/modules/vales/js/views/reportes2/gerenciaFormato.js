@@ -1,5 +1,6 @@
 // Formato, color y búsqueda de los reportes 5 y 6. Funciones puras (sin DOM ni estado).
 import { TEXTOS_GERENCIA as T } from './textosGerencia.js';
+import { formatearPorcentaje } from '../../utils/formatoPorcentaje.js';
 
 export const RAYA = '—';
 const AMBAR_DESDE = 70;
@@ -7,7 +8,7 @@ const sinDato = (n) => n === null || n === undefined || !Number.isFinite(Number(
 
 export function textoPorcentaje(n) {
   if (sinDato(n)) return RAYA;
-  return n > 0 && n < 1 ? '<1%' : `${Math.round(n)}%`;
+  return `${formatearPorcentaje(n)}%`; // en gerencia el símbolo va pegado
 }
 
 export const textoDias = (n) => (sinDato(n) ? RAYA : T.dias(Number(n)));
@@ -15,7 +16,7 @@ export const textoDias = (n) => (sinDato(n) ? RAYA : T.dias(Number(n)));
 export function textoDiferencia(n) {
   if (sinDato(n)) return '';
   const signo = n > 0 ? '+' : (n < 0 ? '−' : '');
-  return `${signo}${Math.abs(n)} ${T.puntos(n)}`;
+  return `${signo}${formatearPorcentaje(Math.abs(n))} ${T.puntos(n)}`;
 }
 
 export function nivelCumplimiento(porcentaje, meta) {

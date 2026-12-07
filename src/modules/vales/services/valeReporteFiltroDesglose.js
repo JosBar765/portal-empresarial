@@ -2,6 +2,7 @@
 // Filtro del desglose del PDF por contador: espejo en servidor de `public/modules/vales/js/views/reportes2/filtroContadores.js`.
 // Funciones puras (sin repositorios ni BD). ATENCIÓN: si cambia una regla, cambia también la del frontend; `node scripts/reportes/probarFiltroDesglose.mjs` las cruza con los mismos datos
 // (corre antes y después de tocar cualquiera de las dos: falla si difieren).
+const { porcentajeONulo } = require('./valeReporteContadores');
 const ESTADOS_DESGLOSE = ['sinEntregar', 'atrasados', 'atrasadosAnteriores', 'atrasadosActuales', 'entregados', 'entregadosConAtraso', 'entregadosSinAtraso'];
 
 // Qué secciones del período y si los atrasados anteriores entran en cada estado; `vale` afina dentro de la sección.
@@ -17,14 +18,22 @@ const REGLAS = {
 
 // Mismas palabras que las etiquetas de filtro de la pantalla (ROTULO_FILTRO en reportes2/actividadReporte.js): lo que se ve es lo que se imprime.
 const ETIQUETAS = {
-  sinEntregar: 'Por vencer',
-  atrasados: 'Atrasados',
-  atrasadosAnteriores: 'Atrasados: Anteriores',
-  atrasadosActuales: 'Atrasados: Actuales',
+  sinEntregar: 'Pendientes en tiempo',
+  atrasados: 'Pendientes atrasados',
+  atrasadosAnteriores: 'Pendientes atrasados: Anteriores',
+  atrasadosActuales: 'Pendientes atrasados: Actuales',
   entregados: 'Entregados',
-  entregadosConAtraso: 'Entregados: Con atraso',
-  entregadosSinAtraso: 'Entregados: Sin atraso'
+  entregadosConAtraso: 'Entregados atrasados',
+  entregadosSinAtraso: 'Entregados a tiempo'
 };
+
+// Reportes 1 y 2 hablan de creados y recibidos; 3 y 4, de entregados y pendientes (las de arriba).
+const ES_REPORTE_RECIBIDOS = new Set(['actividad-tienda', 'actividad-asesor']);
+const ETIQUETAS_RECIBIDOS = {
+  sinEntregar: 'Pendientes aún en plazo', atrasados: 'Pendientes atrasados', atrasadosAnteriores: 'Pendientes atrasados: Anteriores', atrasadosActuales: 'Pendientes atrasados: Actuales',
+  entregados: 'Recibidos', entregadosConAtraso: 'Recibidos con atraso', entregadosSinAtraso: 'Recibidos a tiempo'
+};
+const etiquetasDe = (tipo) => (ES_REPORTE_RECIBIDOS.has(tipo) ? ETIQUETAS_RECIBIDOS : ETIQUETAS);
 
 const vacia = (sec) => ({ ...sec, total: 0, grupos: [] });
 
@@ -61,24 +70,24 @@ function filtrarDesglose(reporte, { estado = null, urgentes = false } = {}) {
   return resultado;
 }
 
-function etiquetaFiltroDesglose({ estado = null, urgentes = false } = {}) {
-  return [ETIQUETAS[estado], urgentes ? 'Urgentes' : null].filter(Boolean).join(' + ');
+function etiquetaFiltroDesglose({ estado = null, urgentes = false } = {}, tipo = null) {
+  return [etiquetasDe(tipo)[estado], urgentes ? 'Urgentes' : null].filter(Boolean).join(' + ');
 }
 
 // Etiqueta de la barra elegida en la gráfica: la misma de la pantalla (T.pdfFiltroGrupo en reportes2/textos.js; lo cruza probarEnfoqueDisenador.mjs).
 function etiquetaEnfoque(columna, nombre, { modo = null, urgentes = false } = {}) {
-  return `${columna}: ${nombre}${modo === 'entregados' ? ' (solo entregados)' : modo === 'tarde' ? ' (solo entregas tarde)' : urgentes ? ' (solo vales urgentes)' : ''}`;
+  return `${columna}: ${nombre}${modo === 'entregados' ? ' (solo entregados)' : modo === 'tarde' ? ' (solo entregados atrasados)' : urgentes ? ' (solo vales urgentes)' : ''}`;
 }
 
-// Contadores de la barra elegida: los que muestra la pantalla al enfocarla (espejo de `enfocarPayload`, enfoque.js), con Efectividad y Entregas a tiempo propias.
+// Contadores de la barra elegida: los que muestra la pantalla al enfocarla (espejo de `enfocarPayload`, enfoque.js), con % Efectividad y % Cumplimiento propios.
 function contadoresEnfocados(contadores, id, { modo = null, urgentes = false } = {}) {
   const variante = modo || (urgentes ? 'urgentes' : 'todos');
   const C = contadores?.porGrupo?.[id]?.[variante];
   if (!C) return contadores;
   const resultado = { ...contadores, ...C };
   if (contadores.efectividad !== undefined && C.recibidos) {
-    resultado.efectividad = C.ingresados ? Math.round(C.recibidos.total / C.ingresados * 10000) / 100 : null;
-    resultado.aTiempo = C.recibidos.total ? Math.round(C.recibidos.sinAtraso / C.recibidos.total * 10000) / 100 : null;
+    resultado.efectividad = porcentajeONulo(C.recibidos.total, C.ingresados);
+    resultado.aTiempo = porcentajeONulo(C.recibidos.sinAtraso, C.recibidos.total);
   }
   return resultado;
 }
@@ -87,8 +96,8 @@ function contadoresEnfocados(contadores, id, { modo = null, urgentes = false } =
 // (barra elegida, urgentes, estado). Deja `filtroDesglose` solo si hay filtro por contador (el PDF distingue «filtro sin vales»).
 function aplicarFiltroPdf(reporte, { desgloseEstado = null, desgloseUrgentes = false } = {}) {
   const filtro = { estado: desgloseEstado, urgentes: desgloseUrgentes };
-  const etiqueta = etiquetaFiltroDesglose(filtro);
-  const partes = [reporte.enfoqueEtiqueta, desgloseUrgentes ? 'Urgentes' : null, ETIQUETAS[desgloseEstado]].filter(Boolean);
+  const etiqueta = etiquetaFiltroDesglose(filtro, reporte.tipo);
+  const partes = [reporte.enfoqueEtiqueta, desgloseUrgentes ? 'Urgentes' : null, etiquetasDe(reporte.tipo)[desgloseEstado]].filter(Boolean);
   if (!partes.length) return reporte;
   const base = etiqueta ? filtrarDesglose(reporte, filtro) : reporte;
   return { ...base, filtroDesglose: etiqueta || reporte.enfoqueEtiqueta, resumenFiltros: [...(reporte.resumenFiltros || []), `Filtrado por: ${partes.join(' · ')}`] };
@@ -111,4 +120,4 @@ function soloGrupoDesglose(reporte, id) {
 // Barras del diseñador: estado del desglose por modo (espejo de `ESTADO_DE_MODO` del frontend, enfoque.js).
 const ESTADO_DE_MODO = { entregados: 'entregados', tarde: 'entregadosConAtraso' };
 
-module.exports = { ESTADOS_DESGLOSE, ESTADO_DE_MODO, filtrarDesglose, etiquetaFiltroDesglose, aplicarFiltroPdf, soloGrupoDesglose, etiquetaEnfoque, contadoresEnfocados };
+module.exports = { ESTADOS_DESGLOSE, ESTADO_DE_MODO, ES_REPORTE_RECIBIDOS, filtrarDesglose, etiquetaFiltroDesglose, aplicarFiltroPdf, soloGrupoDesglose, etiquetaEnfoque, contadoresEnfocados };

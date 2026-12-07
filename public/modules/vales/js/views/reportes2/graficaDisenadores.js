@@ -1,5 +1,5 @@
 // Gráfica «Vales asignados y entregados por diseñador» del reporte de actividad de diseñadores: dos barras por diseñador en una misma escala.
-// Barra 1 «Asignados» (azul); barra 2 «Entregados» apilada: parte a tiempo (verde) y parte tarde (roja, con su cifra dentro).
+// Barra 1 «Asignados» (azul); barra 2 «Entregados» apilada: parte a tiempo (verde) y parte tarde (roja); cada barra y parte lleva su cifra dentro.
 // «Sin diseñador asignado» (id 0) lleva solo la barra de asignados y ni E ni T; conserva el espacio de la segunda barra.
 // A la derecha, las columnas E (efectividad) y T (entregas tardías) del propio diseñador. Pulsable como la de asesores: el nombre y «Asignados» enfocan
 // todo (`todos`), la parte a tiempo solo lo entregado (`entregados`) y la roja solo las entregas tarde (`tarde`).
@@ -51,11 +51,11 @@ function fila(f, { elegida, modoElegido, interactiva, T, irA = false }) {
     ? `<button type="button" class="rep2-gt-nombre rep2-gt-nombre--boton rep2-gd-nombre" data-modo="todos" aria-pressed="${sel('todos')}" aria-label="${escapeHtml(etiquetaTodos)}" title="${escapeHtml(detalle)}">${escapeHtml(f.nombre)}</button>`
     : `<span class="rep2-gt-nombre rep2-gd-nombre" title="${escapeHtml(f.nombre)}">${escapeHtml(f.nombre)}</span>`;
   const asignados = blanco(interactiva, {
-    clase: 'rep2-gd-barra rep2-gd-barra--asignados', modo: 'todos', pulsado: sel('todos'), etiqueta: etiquetaTodos, ayuda: detalle, estilo: ` style="--razon:${f.razonAsignados.toFixed(4)}"`
+    clase: 'rep2-gd-barra rep2-gd-barra--asignados', modo: 'todos', pulsado: sel('todos'), etiqueta: etiquetaTodos, ayuda: detalle, estilo: ` style="--razon:${f.razonAsignados.toFixed(4)}"`, contenido: f.asignados > 0 ? String(f.asignados) : ''
   });
   const aTiempo = f.aTiempo > 0 ? blanco(interactiva, {
     clase: 'rep2-gd-seg rep2-gd-seg--atiempo', modo: 'entregados', pulsado: sel('entregados'),
-    etiqueta: sel('entregados') ? T.gdQuitarEntregados(f.nombre) : T.gdVerEntregados(f.nombre), ayuda: detalle, estilo: ` style="flex:${f.aTiempo}"`
+    etiqueta: sel('entregados') ? T.gdQuitarEntregados(f.nombre) : T.gdVerEntregados(f.nombre), ayuda: detalle, estilo: ` style="flex:${f.aTiempo}"`, contenido: String(f.aTiempo)
   }) : '';
   const tarde = f.tarde > 0 ? blanco(interactiva, {
     clase: 'rep2-gd-seg rep2-gd-seg--tarde', modo: 'tarde', pulsado: sel('tarde'),

@@ -125,7 +125,7 @@ async function revisaPdfDeVista(etiqueta, tipo, params, vistaPantalla, filtroEsp
   const hay = (texto, msg) => verifica(textos.some(t => t === limpiar(texto)), `${etiqueta}: el PDF imprime ${msg}`, texto);
   hay(String(c.ingresados), `Ingresados de la vista (${c.ingresados})`);
   hay(`Anteriores ${c.atrasados.anteriores}`, 'Atrasados anteriores de la vista'); hay(`Actuales ${c.atrasados.actuales}`, 'Atrasados actuales de la vista');
-  hay(`Con atraso ${c.recibidos.conAtraso}`, 'Entregados con atraso de la vista'); hay(`Sin atraso ${c.recibidos.sinAtraso}`, 'Entregados sin atraso de la vista');
+  hay(`${T.contConAtraso} ${c.recibidos.conAtraso}`, 'Entregados atrasados de la vista'); hay(`${T.contSinAtraso} ${c.recibidos.sinAtraso}`, 'Entregados a tiempo de la vista');
   if (c.efectividad !== undefined) { hay(conSimboloPorcentaje(c.efectividad), `Efectividad de la vista (${conSimboloPorcentaje(c.efectividad)})`); hay(conSimboloPorcentaje(c.aTiempo), 'Entregas a tiempo de la vista'); }
   if (filtroEsperado) verifica(textos.join(' ').includes(limpiar(`Filtrado por: ${filtroEsperado}`)), `${etiqueta}: el PDF dice «Filtrado por: ${filtroEsperado}»`);
   const faltan = [...esperados].filter(c => !textos.includes(limpiar(c)) && !textos.some(t => t.includes(limpiar(c))));

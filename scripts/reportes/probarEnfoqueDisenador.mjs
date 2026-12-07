@@ -16,7 +16,7 @@ const ok = (nombre, fn) => { fn(); checks++; console.log('OK  ', nombre); };
 
 // (a) porcentajes
 ok('formatearPorcentaje / conSimboloPorcentaje', () => {
-  const casos = [[50, '50', '50 %'], [33.333, '33.33', '33.33 %'], [66.6666, '66.67', '66.67 %'], [0, '0', '0 %'], [100, '100', '100 %'], [12.5, '12.5', '12.5 %'], [null, '—', '—'], [undefined, '—', '—'], [NaN, '—', '—']];
+  const casos = [[50, '50.00', '50.00 %'], [33.333, '33.33', '33.33 %'], [66.6666, '66.67', '66.67 %'], [0, '0.00', '0.00 %'], [100, '100.00', '100.00 %'], [12.5, '12.50', '12.50 %'], [0.004, '<0.01', '<0.01 %'], [null, '—', '—'], [undefined, '—', '—'], [NaN, '—', '—']];
   for (const [n, t, s] of casos) {
     assert.equal(formatearPorcentaje(n), t, `formatear ${n}`);
     assert.equal(conSimboloPorcentaje(n), s, `símbolo ${n}`);
