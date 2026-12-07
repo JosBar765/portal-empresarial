@@ -43,17 +43,17 @@ export async function mostrarReferencia(cont) {
     const tuyo = (r) => Boolean(suyo) && suyo === r;
     let frase = 'Escribe una cantidad para marcar su rango en la tabla.';
     if (n !== null && n < prod.minimo) frase = `Este producto se trabaja desde ${prod.minimo} piezas.`;
-    else if (suyo) frase = suyo.aConvenir ? `Rango ${suyo.desde} piezas en adelante · tiempo a convenir` : `Rango ${textoRango(suyo)} piezas · Cliente ${pluralDias(suyo.cliente)}`;
+    else if (suyo) frase = suyo.aConvenir ? `Rango ${suyo.desde} piezas en adelante · tiempo a convenir` : `Rango ${textoRango(suyo)} piezas · Oficina Central ${pluralDias(suyo.cliente)}`;
     const entradaCant = h('input', { type: 'text', inputmode: 'numeric', class: 'tm-cant-ref', 'aria-label': '¿Cuántas piezas?', maxlength: 9, value: cantidad, placeholder: 'Ej. 300', autocomplete: 'off' });
     const frasePie = h('span', { class: 'tm-cant-frase', text: frase });
     entradaCant.addEventListener('input', () => { cantidad = entradaCant.value.trim(); const pos = entradaCant.selectionStart; pintarDetalle(); const nueva = refs.detalle.querySelector('.tm-cant-ref'); if (nueva) { nueva.focus(); nueva.setSelectionRange(pos, pos); } });
     const buscadorCant = h('div', { class: 'tm-cant-caja' }, h('strong', { text: '¿Cuántas piezas?' }), entradaCant, frasePie);
     const tabla = h('div', { class: 'tm-tabla-caja' }, h('table', { class: 'tm-tabla' },
-      h('thead', null, h('tr', null, h('th', { text: 'Cantidad' }), prod.etapas.map(e => h('th', { class: 'tm-num', text: e.nombre })), h('th', { class: 'tm-num', text: 'Cliente' }))),
+      h('thead', null, h('tr', null, h('th', { text: 'Cantidad' }), prod.etapas.map(e => h('th', { class: 'tm-num', text: e.nombre })), h('th', { class: 'tm-num', text: 'Oficina Central' }))),
       h('tbody', null, fijos.map(r => h('tr', { class: tuyo(r) ? 'tm-fila-tuya' : null }, h('td', { text: textoRango(r) }), prod.etapas.map(e => h('td', { class: 'tm-num', text: String(r.dias[e.clave]) })), h('td', { class: 'tm-num tm-cliente', text: String(r.cliente) }))),
         abierto ? h('tr', { class: 'tm-fila-convenir' }, h('td', { text: `${abierto.desde}+` }), h('td', { colspan: String(prod.etapas.length + 1), text: 'Tiempo a convenir' })) : null)));
     const tarjetas = h('div', { class: 'tm-ref-tarjetas' }, prod.rangos.map(r => h('div', { class: `tm-ref-tarjeta${r.aConvenir ? ' tm-ref-tarjeta--convenir' : ''}${tuyo(r) ? ' tm-ref-tarjeta--tuya' : ''}` },
-      h('div', { class: 'tm-ref-tarjeta-cab' }, h('strong', { text: `${r.aConvenir ? `${r.desde}+ piezas` : `${textoRango(r)} piezas`}${tuyo(r) ? ' · es tu cantidad' : ''}` }), r.aConvenir ? null : h('span', { class: 'tm-ref-cliente', text: `Cliente ${pluralDias(r.cliente)}` })),
+      h('div', { class: 'tm-ref-tarjeta-cab' }, h('strong', { text: `${r.aConvenir ? `${r.desde}+ piezas` : `${textoRango(r)} piezas`}${tuyo(r) ? ' · es tu cantidad' : ''}` }), r.aConvenir ? null : h('span', { class: 'tm-ref-cliente', text: `Oficina Central ${pluralDias(r.cliente)}` })),
       h('p', { class: 'tm-tenue', text: r.aConvenir ? 'Tiempo a convenir' : prod.etapas.map(e => `${e.nombre} ${r.dias[e.clave]}`).join(' · ') }))));
     const lin = catalogo.lineas.find(l => l.clave === prod.linea);
     const botonCalcular = () => h('a', { class: 'btn btn--primary', href: hashCalcular() }, icono('calculator-outline'), 'Calcular este producto');
@@ -63,8 +63,8 @@ export async function mostrarReferencia(cont) {
       h('div', { class: 'tm-ref-titulo' }, h('h2', { text: prod.nombre }), prod.minimo ? h('span', { class: 'tm-etiqueta-gris', text: `Desde ${prod.minimo} piezas` }) : null, h('span', { class: 'tm-ref-calcular' }, botonCalcular())),
       buscadorCant,
       tabla, tarjetas,
-      h('p', { class: 'tm-tenue', text: 'Los números son días hábiles. «Cliente» es la suma de las etapas más 1 día de margen: es lo que se promete al cliente.' }),
-      h('div', { class: 'tm-nota' }, h('strong', { text: 'Antes de prometer, revisa' }), h('ul', null, [...avisosDe(prod), ...catalogo.avisosGenerales].map(a => h('li', { text: a })))),
+      h('p', { class: 'tm-tenue', text: 'Los números son días hábiles. «Oficina Central» es la suma de las etapas más el margen de despacho; no incluye el envío a otras ubicaciones.' }),
+      h('div', { class: 'tm-nota' }, h('strong', { text: 'Antes de dar la fecha, revisa' }), h('ul', null, [...avisosDe(prod), ...catalogo.avisosGenerales].map(a => h('li', { text: a })))),
       h('p', { class: 'tm-tenue', text: `Tabla de tiempos v${catalogo.version.numero} · ${catalogo.version.fecha.split('-').reverse().join('/')}` }));
   }
 

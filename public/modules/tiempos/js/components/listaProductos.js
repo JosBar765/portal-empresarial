@@ -93,7 +93,7 @@ const CLAVE_RECIENTES = 'tiempos.recientes';
 export function leerRecientes() { try { const v = JSON.parse(localStorage.getItem(CLAVE_RECIENTES) || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch (e) { return []; } }
 export function guardarReciente(clave) { try { localStorage.setItem(CLAVE_RECIENTES, JSON.stringify([clave, ...leerRecientes().filter(c => c !== clave)].slice(0, 6))); } catch (e) { /* sin almacenamiento */ } }
 
-// «11–16 d» con los días al cliente de un producto de la tabla de usuario (rangos con `cliente`).
+// «11–16 d» con los días hasta Oficina Central de un producto de la tabla de usuario (rangos con `cliente`).
 export function metaClientes(p) {
   const v = (p.rangos || []).filter(r => !r.aConvenir && Number.isFinite(r.cliente)).map(r => r.cliente);
   if (!v.length) return '';

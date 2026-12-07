@@ -10,14 +10,13 @@ Funciones puras sobre una `tabla` (la forma que arma `tablaRepository.cargarTabl
    - **sí/no** (`true`): `diasFijos`;
    - **por unidades** (número; si no se manda, vale lo incluido): `ceil((n − incluidas) / cada) × dias`;
    - **por cantidad** (clave de la opción, o `true` si tiene una sola): días del rango de la opción para la cantidad de la pieza; menor al mínimo → `bajo_minimo`, «a convenir» → `a_convenir`.
-4. `total = etapas + extras + margen_dias` (los días al cliente).
+4. `total = etapas + extras + margen_dias` (los días hasta Oficina Central; `margen_dias` es el «Margen de despacho»).
 
 Compatibilidad: los campos de antes (`colores`, `moldesGrande`, `lanyard`, `uv`) se siguen aceptando y se pasan a los extras `colores`, `moldes`, `costura` y `uv` de la carga inicial; sus errores vuelven con el nombre del campo enviado. Los errores de un extra nuevo vuelven como `piezas.N.extras.<clave>`.
 
 **Pedido** — `calcularPedido(tabla, { fechaOrden, piezas }, { esHabil })`: cada pieza por separado; `dias` = el mayor `total`; `fechaEntrega` = ese número de días hábiles después del día de la orden (el día de la orden no cuenta). Una pieza inválida → `invalida`; con mínimos o «a convenir» no hay fecha.
 
 **Fechas** (`fechas.js`): «AAAA-MM-DD» en UTC; `hacerDiaHabil(festivos)` → lunes a viernes sin festivos.
-**Resumen** (`resumen.js`): el texto de «Copiar resumen».
 **Validación** (`validacion.js`) y **diferencias** (`diferencias.js`): las reglas de lo que se puede guardar y el «qué cambió» entre dos tablas.
 
 ## Datos
@@ -27,7 +26,7 @@ Cada versión es una copia completa: `tiempos_versiones` (estado `borrador` | `p
 | Ruta | Para qué |
 |---|---|
 | `GET /tabla` | Tabla publicada para las pantallas (con «Cliente» calculado y, en cada producto, `extras`: las claves de los extras que se le ofrecen) |
-| `POST /calcular` | Calcula un pedido: `{ fechaOrden?, piezas: [...] }`; devuelve días, fecha, desglose y `resumen`; errores 400 por pieza y campo |
+| `POST /calcular` | Calcula un pedido: `{ fechaOrden?, piezas: [...] }`; devuelve días, fecha y desglose; errores 400 por pieza y campo |
 | `GET /festivos?desde&hasta` | Festivos de Guatemala para el calendario |
 
 Los festivos salen de la tabla `feriados` del portal (país Guatemala; los que «se repiten cada año» se expanden).

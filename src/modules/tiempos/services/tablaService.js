@@ -3,7 +3,6 @@
 // (o hasta que se publique otra versión: `invalidar()`).
 const tablaRepository = require('../repositories/tablaRepository');
 const { calcularPedido } = require('../calculo/motor');
-const { resumenTexto } = require('../calculo/resumen');
 const { hacerDiaHabil, esFechaISO, fechaLarga } = require('../calculo/fechas');
 const { errorDeValidacion, sinTabla } = require('../errores');
 const { extrasDe, textoExtra } = require('../calculo/extras');
@@ -108,8 +107,7 @@ class TablaService {
       throw errorDeValidacion('Revisa los datos marcados.', campos);
     }
     return {
-      ...resultado, fechaOrden, fechaEntregaTexto: resultado.fechaEntrega ? fechaLarga(resultado.fechaEntrega) : null,
-      resumen: resumenTexto({ ...resultado, fechaOrden })
+      ...resultado, fechaOrden, fechaEntregaTexto: resultado.fechaEntrega ? fechaLarga(resultado.fechaEntrega) : null
     };
   }
 }

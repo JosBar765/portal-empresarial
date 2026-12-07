@@ -178,10 +178,10 @@ async function verificar() {
     const repetido2 = await pedido([P('fundida-antique-con-color', 300, { colores: 3, uv: 'uv-impresion' })]);
     prueba('El mismo pedido dos veces da el mismo resultado', j(repetido) === j(repetido2));
     r = await pedido([P('fundida-antique-con-color', 300)]);
-    prueba('El resumen para copiar trae pieza, cantidad, días, entrega y la versión de la tabla', /Antique con color/.test(r.resumen) && /300/.test(r.resumen) && /11 días/.test(r.resumen) && /5\.0/.test(r.resumen), (r.resumen || '').slice(0, 200));
+    prueba('La respuesta trae pieza, cantidad, días y entrega, sin texto para copiar', r.piezas[0].producto === 'Antique con color' && r.piezas[0].cantidad === 300 && r.dias === 11 && Boolean(r.fechaEntrega) && r.resumen === undefined, j(r).slice(0, 200));
     r = await pedido([P('mundi-comandos', 5, { urgente: true })]);
     const normal = await pedido([P('mundi-comandos', 5)]);
-    prueba('Urgente solo avisa (misma cantidad de días) y el resumen menciona al gerente', r.dias === normal.dias && /gerente/i.test(r.resumen || ''), `${r.dias} vs ${normal.dias}`);
+    prueba('Urgente solo avisa (misma cantidad de días) y el aviso menciona al gerente', r.dias === normal.dias && /gerente/i.test(r.avisoUrgente || ''), `${r.dias} vs ${normal.dias}`);
 
     // ------------------------------------------------------------------ Datos de la tabla
     console.log('Datos de la tabla publicada');

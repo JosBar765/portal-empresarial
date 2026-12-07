@@ -42,7 +42,7 @@ function diferencias(antes, despues) {
   }
   for (const a of antes.extras) if (!despues.extras.some(e => e.clave === a.clave)) poner(a.nombre, 'Extra quitado');
   if (JSON.stringify(antes.extras.map(e => e.clave)) !== JSON.stringify(despues.extras.filter(e => extrasAntes.has(e.clave)).map(e => e.clave)) && antes.extras.every(e => despues.extras.some(x => x.clave === e.clave))) poner('Extras', 'Cambió el orden en la calculadora');
-  const NOMBRES_REGLAS = { margen_dias: 'Margen por imprevistos', max_piezas: 'Máximo de piezas por pedido', aviso_urgente: 'Aviso de pedido urgente' };
+  const NOMBRES_REGLAS = { margen_dias: 'Margen de despacho', max_piezas: 'Máximo de piezas por pedido', aviso_urgente: 'Aviso de pedido urgente' };
   for (const [clave, v] of Object.entries(despues.parametros)) {
     if (antes.parametros[clave] === v) continue;
     poner('Reglas', typeof v === 'string' ? `${NOMBRES_REGLAS[clave] || clave}: texto nuevo` : `${NOMBRES_REGLAS[clave] || clave}: ${antes.parametros[clave] ?? 'sin dato'} → ${v}`);

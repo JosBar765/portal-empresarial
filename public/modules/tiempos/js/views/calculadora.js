@@ -8,6 +8,8 @@ import { selectorFecha } from '../components/selectorFecha.js';
 import { obtenerTabla, calcular } from '../api/tiemposApi.js';
 import { hoyISO, fechaLarga, fechaCorta, pluralDias, rangoDe, textoRango } from '../utils/formato.js';
 
+const ENTREGA = 'Entrega en Oficina Central (Munditrofeos)';
+
 export async function mostrarCalculadora(cont) {
   montar(cont, cargando('Cargando la calculadora…'));
   const catalogo = await obtenerTabla();
@@ -25,7 +27,6 @@ export async function mostrarCalculadora(cont) {
   let indices = []; // a qué pieza de `piezas` corresponde cada pieza del resultado
   let errores = {}; // por pieza: { cantidad: 'texto' }
   let errorGeneral = '';
-  let textoCopiado = '';
   let solicitud = 0;
   let respaldo = null; // la pieza tal como estaba antes de «Restablecer», para «Deshacer»
   let temporizadorDeshacer = 0;
@@ -57,7 +58,7 @@ export async function mostrarCalculadora(cont) {
     const ids = []; const envio = [];
     piezas.forEach((p, i) => { if (lista(p)) { ids.push(i); envio.push(cuerpoDe(p)); } });
     const mia = ++solicitud;
-    if (!envio.length) { resultado = null; indices = []; errores = {}; errorGeneral = ''; textoCopiado = ''; pintarTodoMenosForm(); return; }
+    if (!envio.length) { resultado = null; indices = []; errores = {}; errorGeneral = ''; pintarTodoMenosForm(); return; }
     try {
       const r = await calcular({ fechaOrden, piezas: envio });
       if (mia !== solicitud) return;
@@ -69,11 +70,10 @@ export async function mostrarCalculadora(cont) {
         for (const [k, v] of Object.entries(error.campos)) { const m = /^piezas\.(\d+)\.(.+)$/.exec(k); if (m) { const pi = ids[Number(m[1])]; (errores[pi] = errores[pi] || {})[m[2]] = v; } else errorGeneral = v; }
       } else errorGeneral = error.message;
     }
-    textoCopiado = '';
     pintarTodoMenosForm();
   }
   const programar = sinRebote(recalcular, 250);
-  const cambio = () => { descartarRespaldo(); textoCopiado = ''; if (refs.actualizarAgregar) refs.actualizarAgregar(); programar(); };
+  const cambio = () => { descartarRespaldo(); if (refs.actualizarAgregar) refs.actualizarAgregar(); programar(); };
 
   // ------------------------------------------------------------------ restablecer la pieza (con «Deshacer»)
   const intacta = (p) => !p.productoClave && !p.cantidad && !Object.keys(p.extras).length && !p.urgente;
@@ -87,7 +87,6 @@ export async function mostrarCalculadora(cont) {
     respaldo = { indice: activa, datos: { ...p } };
     const limpia = nueva(); limpia.id = p.id; contador--; // misma pieza, sin gastar un número
     piezas[activa] = limpia;
-    textoCopiado = '';
     clearTimeout(temporizadorDeshacer); temporizadorDeshacer = setTimeout(descartarRespaldo, 8000);
     pintarForm(); recalcular();
   }
@@ -176,7 +175,7 @@ export async function mostrarCalculadora(cont) {
     else if (!extrasDe(prod).length) extras.push(h('p', { class: 'tm-tenue', text: 'Este producto no tiene extras.' }));
     extras.push(interruptor({ marcado: p.urgente, etiqueta: 'Pedido urgente', ayuda: 'Lo autoriza el gerente; aquí verás los tiempos normales', alCambiar: (v) => { p.urgente = v; cambio(); } }));
 
-    const agregar = h('button', { class: 'btn btn--ghost tm-ancho', type: 'button', onclick: () => { descartarRespaldo(); piezas.push(nueva()); activa = piezas.length - 1; textoCopiado = ''; pintarForm(); pintarPiezas(); } }, icono('add-outline'), 'Agregar otra pieza al pedido');
+    const agregar = h('button', { class: 'btn btn--ghost tm-ancho', type: 'button', onclick: () => { descartarRespaldo(); piezas.push(nueva()); activa = piezas.length - 1; pintarForm(); pintarPiezas(); } }, icono('add-outline'), 'Agregar otra pieza al pedido');
     // Se vuelve a evaluar cada vez que cambia algo, no solo al dibujar el formulario.
     const botonRestablecer = h('button', { class: 'btn btn--ghost btn--chico tm-restablecer', type: 'button', onclick: restablecer }, icono('refresh-outline'), 'Restablecer');
     const aviso = h('div', { class: 'tm-aviso-deshacer', role: 'status', hidden: respaldo ? null : '' },
@@ -239,7 +238,6 @@ export async function mostrarCalculadora(cont) {
     piezas.splice(i, 1);
     if (!piezas.length) piezas = [nueva()];
     activa = Math.min(activa > i ? activa - 1 : activa, piezas.length - 1);
-    textoCopiado = '';
     pintarForm(); recalcular();
   }
 
@@ -248,35 +246,24 @@ export async function mostrarCalculadora(cont) {
       const ok = await confirmar({ titulo: '¿Empezar un pedido nuevo?', texto: 'Se borran las piezas y los datos de este pedido.', aceptar: 'Empezar de nuevo', peligro: true });
       if (!ok) return;
     }
-    piezas = [nueva()]; activa = 0; fechaOrden = hoyISO(); resultado = null; indices = []; errores = {}; errorGeneral = ''; textoCopiado = ''; solicitud++;
+    piezas = [nueva()]; activa = 0; fechaOrden = hoyISO(); resultado = null; indices = []; errores = {}; errorGeneral = ''; solicitud++;
     pintarForm(); pintarTodoMenosForm();
-  }
-
-  async function copiar() {
-    if (!resultado) return;
-    let copiado = false;
-    try { await navigator.clipboard.writeText(resultado.resumen); copiado = true; } catch (e) {
-      const t = h('textarea', { class: 'tm-oculto', 'aria-hidden': 'true' }); t.value = resultado.resumen; document.body.append(t); t.select();
-      try { copiado = document.execCommand('copy'); } catch (e2) { copiado = false; } t.remove();
-    }
-    textoCopiado = resultado.resumen;
-    if (window.toast) { if (copiado) window.toast.success('Resumen copiado', 'Pégalo en la cotización o en el chat.'); else window.toast.warning('No se pudo copiar', 'Selecciona el texto de abajo y cópialo a mano.'); }
-    pintarResultado();
   }
 
   // ------------------------------------------------------------------ resultado
   const dot = (clase) => h('span', { class: `tm-punto ${clase}` });
   function desglose(r) {
-    const filas = [...r.etapas.map(e => ({ nombre: e.nombre, dias: e.dias, clase: 'tm-punto--etapa' })), ...r.extras.map(e => ({ nombre: e.nombre, dias: e.dias, clase: 'tm-punto--extra' })), { nombre: 'Margen por imprevistos', dias: r.margen, clase: 'tm-punto--margen' }];
+    const filas = [...r.etapas.map(e => ({ nombre: e.nombre, dias: e.dias, clase: 'tm-punto--etapa' })), ...r.extras.map(e => ({ nombre: e.nombre, dias: e.dias, clase: 'tm-punto--extra' })), { nombre: 'Margen de despacho', dias: r.margen, clase: 'tm-punto--margen' }];
     const barra = h('div', { class: 'tm-barra', role: 'img', 'aria-label': 'Reparto de los días' }, filas.map(f => h('span', { class: f.clase, style: `flex: ${f.dias} 1 0` })));
     return h('div', { class: 'tm-desglose' }, h('h3', { class: 'tm-subtitulo', text: 'Qué incluye este tiempo' }), barra,
       h('ul', { class: 'tm-desglose-lista' }, filas.map(f => h('li', null, dot(f.clase), h('span', { text: f.nombre }), h('strong', { text: pluralDias(f.dias) })))));
   }
 
-  const hero = ({ etiqueta, numero, unidad, linea1, linea2, ambar = false }) => h('div', { class: `tm-hero${ambar ? ' tm-hero--ambar' : ''}` },
+  const hero = ({ etiqueta, numero, unidad, linea1, linea2, nota, ambar = false }) => h('div', { class: `tm-hero${ambar ? ' tm-hero--ambar' : ''}` },
     h('span', { class: 'tm-hero-etiqueta', text: etiqueta }),
     h('div', { class: 'tm-hero-numero' }, h('strong', { class: numero.length > 3 ? 'tm-hero-texto' : '', text: numero }), unidad ? h('span', { text: unidad }) : null),
-    h('p', { class: 'tm-hero-linea1', text: linea1 }), linea2 ? h('p', { class: 'tm-hero-linea2', text: linea2 }) : null);
+    h('p', { class: 'tm-hero-linea1', text: linea1 }), linea2 ? h('p', { class: 'tm-hero-linea2', text: linea2 }) : null,
+    nota ? h('p', { class: 'tm-hero-linea2', text: nota }) : null);
 
   function pintarResultado() {
     const partes = [];
@@ -285,7 +272,7 @@ export async function mostrarCalculadora(cont) {
       if (!errorGeneral) {
         partes.push(h('div', { class: 'tm-vacio' },
           h('h2', { text: 'Elige un producto para empezar' }),
-          h('ol', null, ['Elige el producto', 'Escribe la cantidad de piezas', 'Copia el resumen para el cliente'].map(t => h('li', { text: t })))));
+          h('ol', null, ['Elige el producto', 'Escribe la cantidad de piezas', 'Revisa la fecha de entrega en Oficina Central'].map(t => h('li', { text: t })))));
       }
     } else {
       const pedidoVarias = resultado.piezas.length > 1;
@@ -293,9 +280,10 @@ export async function mostrarCalculadora(cont) {
       if (resultado.estado === 'ok') {
         const desde = fechaLarga(resultado.desde).replace(/ de \d{4}$/, '');
         partes.push(hero({
-          etiqueta: pedidoVarias ? 'Tiempo para prometer al cliente (pedido)' : 'Tiempo para prometer al cliente', numero: String(resultado.dias), unidad: 'días hábiles',
+          etiqueta: pedidoVarias ? `${ENTREGA} (pedido)` : ENTREGA, numero: String(resultado.dias), unidad: 'días hábiles',
           linea1: `Entrega: ${resultado.fechaEntregaTexto}`,
-          linea2: pedidoVarias ? `La define la pieza ${indices[resultado.piezaMasLarga] + 1} (la que más tarda) · desde el ${desde}` : `Se cuenta desde el ${desde}, de lunes a viernes y sin festivos`
+          linea2: pedidoVarias ? `La define la pieza ${indices[resultado.piezaMasLarga] + 1} (la que más tarda) · desde el ${desde}` : `Se cuenta desde el ${desde}, de lunes a viernes y sin festivos`,
+          nota: 'No incluye el envío a otras ubicaciones.'
         }));
         if (pedidoVarias) {
           partes.push(h('div', { class: 'tm-por-pieza' }, h('h3', { class: 'tm-subtitulo', text: 'Días por pieza' }),
@@ -307,19 +295,17 @@ export async function mostrarCalculadora(cont) {
         if (pr && !pedidoVarias) partes.splice(1, 0, h('a', { class: 'tm-enlace-tabla', href: `#/referencia?producto=${encodeURIComponent(pr.clave)}` }, 'Ver la tabla de este producto', icono('chevron-forward-outline')));
       } else if (resultado.estado === 'a_convenir') {
         const r = resultado.piezas.find(x => x.estado === 'a_convenir');
-        partes.push(hero({ etiqueta: 'Tiempo para prometer al cliente', numero: 'Tiempo a convenir', linea1: r.mensaje, linea2: 'Pregunta a producción cuántos días necesita y acuerden la fecha antes de prometerla al cliente.', ambar: true }));
+        partes.push(hero({ etiqueta: ENTREGA, numero: 'Tiempo a convenir', linea1: r.mensaje, linea2: 'Pregunta a producción cuántos días necesita y acuerden la fecha antes de darla.', ambar: true }));
         if (pedidoVarias) partes.push(h('div', { class: 'tm-nota' }, h('p', { text: 'Si una pieza no tiene tiempo en la tabla, todo el pedido queda a convenir.' })));
       } else if (resultado.estado === 'bajo_minimo') {
         const r = resultado.piezas.find(x => x.estado === 'bajo_minimo');
-        partes.push(hero({ etiqueta: 'Tiempo para prometer al cliente', numero: 'Cantidad muy baja', linea1: r.mensaje, linea2: 'Sube la cantidad o consulta con producción si se puede hacer.', ambar: true }));
+        partes.push(hero({ etiqueta: ENTREGA, numero: 'Cantidad muy baja', linea1: r.mensaje, linea2: 'Sube la cantidad o consulta con producción si se puede hacer.', ambar: true }));
       }
-      if (resultado.urgente) partes.push(h('div', { class: 'tm-aviso tm-aviso--error' }, icono('alert-circle-outline'), h('div', null, h('strong', { text: resultado.avisoUrgente }), h('p', { text: 'La calculadora no acorta tiempos. Pide la autorización antes de prometer una fecha al cliente.' }))));
+      if (resultado.urgente) partes.push(h('div', { class: 'tm-aviso tm-aviso--error' }, icono('alert-circle-outline'), h('div', null, h('strong', { text: resultado.avisoUrgente }), h('p', { text: 'La calculadora no acorta tiempos. Pide la autorización antes de dar una fecha.' }))));
       const avisos = [...new Set([...resultado.piezas.flatMap(p => p.avisos || []).filter(a => a !== resultado.avisoUrgente), ...resultado.avisosGenerales])];
-      if (avisos.length) partes.push(h('div', { class: 'tm-nota' }, h('strong', { text: 'Antes de prometer, revisa' }), h('ul', null, avisos.map(a => h('li', { text: a })))));
+      if (avisos.length) partes.push(h('div', { class: 'tm-nota' }, h('strong', { text: 'Antes de dar la fecha, revisa' }), h('ul', null, avisos.map(a => h('li', { text: a })))));
       partes.push(h('div', { class: 'tm-acciones' },
-        h('button', { class: 'btn btn--primary', type: 'button', onclick: copiar }, icono('copy-outline'), 'Copiar resumen'),
         h('button', { class: 'btn btn--ghost', type: 'button', onclick: empezarDeNuevo }, 'Empezar de nuevo')));
-      if (textoCopiado) partes.push(h('div', { class: 'tm-copiado' }, h('strong', { text: 'Texto que se copió' }), h('pre', { text: textoCopiado })));
     }
     if (!resultado && !errorGeneral) { /* solo la guía */ }
     montar(refs.resultado, partes);
@@ -327,7 +313,7 @@ export async function mostrarCalculadora(cont) {
     // Barra fija del celular con el resumen
     if (resultado && resultado.estado === 'ok') {
       refs.barra.hidden = false;
-      montar(refs.barra, h('div', null, h('strong', { text: `${pluralDias(resultado.dias)} hábiles` }), h('span', { text: `Entrega ${fechaCorta(resultado.fechaEntrega)}` })),
+      montar(refs.barra, h('div', null, h('strong', { text: `${pluralDias(resultado.dias)} hábiles` }), h('span', { text: `Oficina Central: ${fechaCorta(resultado.fechaEntrega)}` })),
         h('button', { class: 'tm-barra-boton', type: 'button', onclick: () => refs.resultado.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 'Ver detalle', icono('chevron-forward-outline')));
     } else refs.barra.hidden = true;
   }

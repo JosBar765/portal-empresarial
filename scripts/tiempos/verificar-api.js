@@ -38,7 +38,7 @@ async function verificar() {
     console.log('Cálculo');
     r = await llamar('POST', '/calcular', VER, { fechaOrden: '2026-11-23', piezas: [{ productoClave: 'fundida-antique-con-color', cantidad: 300 }, { productoClave: 'protextil-lanyard', cantidad: '300' }, { productoClave: 'mundi-medallas', cantidad: 500 }] });
     prueba('el pedido de 3 piezas tarda 11 días y se entrega el martes 8 de diciembre', r.estado === 200 && r.cuerpo.dias === 11 && r.cuerpo.fechaEntrega === '2026-12-08' && r.cuerpo.fechaEntregaTexto === 'martes 8 de diciembre de 2026', j(r.cuerpo).slice(0, 200));
-    prueba('trae el texto para copiar y acepta la cantidad escrita como texto', /Entrega: martes 8 de diciembre de 2026 \(11 días hábiles\)/.test(r.cuerpo.resumen));
+    prueba('acepta la cantidad escrita como texto y ya no devuelve texto para copiar', r.cuerpo.piezas[1].cantidad === 300 && r.cuerpo.resumen === undefined, j(r.cuerpo.piezas[1]));
     const [{ fecha }] = [{ fecha: '2026-12-25' }];
     r = await llamar('POST', '/calcular', VER, { fechaOrden: '2026-12-21', piezas: [{ productoClave: 'mundi-trofeos-genericos', cantidad: 120 }] });
     const feriado = await db.query("SELECT 1 FROM feriados f JOIN paises p ON p.id = f.pais_id AND p.nombre = 'Guatemala' WHERE DATE_FORMAT(f.fecha, '%m-%d') IN ('12-25') LIMIT 1", [], 'api:feriado');

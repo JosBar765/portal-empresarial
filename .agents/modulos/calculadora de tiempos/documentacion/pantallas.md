@@ -12,7 +12,7 @@ Mockup: https://www.figma.com/design/b0CqDb0IHG3IpXRzGesFI5. Escritorio 1366×76
 | Ver el resultado y su desglose | D1 / M2 |
 | Agregar piezas y ver la entrega del pedido | D2 / M3 |
 | Editar o quitar una pieza | D9 / M9 · confirmar quitar: D10 / M15 |
-| Copiar el resumen | D11 / M10 |
+| Copiar el resumen (quitado el 2026-12-07) | D11 / M10 |
 | Cantidad fuera de tabla y pedido urgente | D3 / M5 |
 | Cargando, error, sin acceso, sin tabla publicada | D12 / M12 |
 
@@ -32,6 +32,6 @@ Mockup: https://www.figma.com/design/b0CqDb0IHG3IpXRzGesFI5. Escritorio 1366×76
 | Avisos por producto y generales | D5c |
 | Etapas y líneas | D5d |
 | Crear un producto | D5e |
-| Publicar una versión nueva | D5f |
+| Publicar: Ajuste o Versión nueva (el mockup muestra la ventana anterior) | D5f |
 | Historial de versiones, ver cambios y reutilizar | D5g |
 | Confirmaciones (eliminar rango, descartar, ocultar, descartar borrador) | D5h |

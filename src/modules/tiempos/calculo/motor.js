@@ -1,6 +1,6 @@
 // src/modules/tiempos/calculo/motor.js
 // Motor de la Calculadora de Tiempos: funciones puras (sin base de datos ni red) sobre una `tabla` ya cargada.
-//  - Pieza: días por etapa del rango de su cantidad + extras elegidos + margen = días al cliente.
+//  - Pieza: días por etapa del rango de su cantidad + extras elegidos + margen = días hasta Oficina Central.
 //  - Extras: los define el administrador (ver calculo/extras.js); cada uno suma según su tipo (sí/no, por cantidad, por unidades).
 //  - Pedido: las piezas se hacen a la vez, así que la entrega es la de la pieza más larga (no se suman entre sí).
 //  - Si una pieza no tiene tiempo en la tabla (cantidad «a convenir»), todo el pedido queda a convenir.
