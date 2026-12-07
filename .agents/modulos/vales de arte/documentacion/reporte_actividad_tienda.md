@@ -38,8 +38,8 @@ Dado un período y un filtro de tiendas, el reporte resume **cuántos vales se c
 | Con atraso / Sin atraso | **Recibidos con atraso** / **Recibidos a tiempo** |
 | Fueron urgentes (contador) | **Urgentes** |
 | Por vencer (contador y sección) | **Pendientes aún en plazo** |
-| Atrasados antes del período | **Atrasados (anteriores al período)** |
-| Atrasados en el período | **Atrasados (período actual)** |
+| Pendientes atrasados antes del período | **Pendientes atrasados (anteriores al período)** |
+| Pendientes atrasados en el período | **Pendientes atrasados (período actual)** |
 | Vales por tienda (contenedor) | **Desglose de Vales de Arte** |
 
 (La pestaña «Reportes» y el reporte «Actividad» antiguos conservaban sus nombres; ya no existen.) En la respuesta del servidor las claves no cambian (`ingresados`, `sinEntregar`, `recibidos`).
@@ -55,12 +55,12 @@ Primero el selector de tienda (aparece al elegir el reporte, antes de generar) y
 | **Vales creados** | Vales autorizados con entrega en el período, tras filtros y alcance. No se recortan por el tope de 5000 vales de las listas. |
 | **Urgentes** | Porcentaje de los vales creados con la marca `urgente`; detalle «N de M vales» (0.00 % si no hay). |
 | **Pendientes aún en plazo** | Vales del período abiertos y dentro del plazo. |
-| **Atrasados** | Total con dos categorías: **Anteriores** (entrega antes del período; la sección «anteriores») y **Actuales** (atrasados del período). |
+| **Pendientes atrasados** | Total con dos categorías: **Anteriores** (entrega antes del período; la sección «anteriores») y **Actuales** (atrasados del período). |
 | **Recibidos** | Total con dos categorías: **Recibidos con atraso** (`diasTarde` mayor que 0, el mismo cálculo de la sección Recibidos) y **Recibidos a tiempo** (todos los demás: el mismo día, antes, o sin fecha de llegada registrada). |
 
-Identidad contable: **Recibidos + Atrasados actuales + Pendientes aún en plazo = Vales creados**. Los atrasados **anteriores no suman** en Vales creados porque su entrega es anterior al período.
+Identidad contable: **Recibidos + Pendientes atrasados actuales + Pendientes aún en plazo = Vales creados**. Los atrasados **anteriores no suman** en Vales creados porque su entrega es anterior al período.
 
-Cada categoría lleva punto y rótulo, no solo color. Las tarjetas con categorías (Atrasados y Recibidos) deciden su diseño por **su propio ancho** (consulta de contenedor): si no caben el total y las categorías lado a lado (~360 px), el total pasa a una línea («Atrasados 12») y las categorías bajan en dos columnas.
+Cada categoría lleva punto y rótulo, no solo color. Las tarjetas con categorías (Pendientes atrasados y Recibidos) deciden su diseño por **su propio ancho** (consulta de contenedor): si no caben el total y las categorías lado a lado (~360 px), el total pasa a una línea («Pendientes atrasados 12») y las categorías bajan en dos columnas.
 
 ### Filtrar por contador
 
@@ -70,12 +70,12 @@ Presionar un contador **filtra el desglose** (lo que se lista); presionarlo de n
 |---|---|
 | **Urgentes** | solo vales urgentes del período (no los «atrasados anteriores», que quedan fuera de «Vales creados») |
 | **Pendientes aún en plazo** | la sección del mismo nombre |
-| **Atrasados** (total) | los atrasados anteriores y los del período actual |
-| Atrasados · **Anteriores** / **Actuales** | solo «Atrasados (anteriores al período)» / solo «Atrasados (período actual)» |
+| **Pendientes atrasados** (total) | los atrasados anteriores y los del período actual |
+| Pendientes atrasados · **Anteriores** / **Actuales** | solo «Pendientes atrasados (anteriores al período)» / solo «Pendientes atrasados (período actual)» |
 | **Recibidos** (total) | la sección Recibidos |
 | **Recibidos con atraso** / **Recibidos a tiempo** | los recibidos con `diasTarde` mayor que 0 / los demás |
 
-- **Un filtro de estado a la vez** (pulsar otro cambia); **Urgentes** es aparte y se **combina** con el de estado (intersección: por ejemplo Atrasados + Urgentes).
+- **Un filtro de estado a la vez** (pulsar otro cambia); **Urgentes** es aparte y se **combina** con el de estado (intersección: por ejemplo Pendientes atrasados + Urgentes).
 - Se combina con la barra enfocada: primero la barra, luego el contador. Los filtros activos se ven como fichas con × sobre el desglose, con «Quitar filtros»; si no queda ningún vale, aparece «Ningún vale cumple el filtro elegido.».
 - Se limpia al elegir otro reporte; sobrevive a repintar y a regenerar el mismo reporte. No se guarda en el navegador.
 - Código: `views/reportes2/filtroContadores.js` (puro, `aplicarFiltroContador`) y `contadoresActividad.js` (botones con `aria-pressed`).
@@ -105,7 +105,7 @@ Presionar el **nombre** de una tienda (no la barra) abre un modal «¿Quieres ir
 
 ### 4.4 Desglose de Vales de Arte
 
-Un panel con **cuatro secciones plegables**, cada una con su contador: Atrasados (anteriores al período), Atrasados (período actual), Pendientes aún en plazo y Recibidos (esta última plegada por defecto). Las secciones sin vales se omiten. Cada sección es una tabla de vales agrupada por tienda. «Atrasados (anteriores al período)» es la primera y comparte tabla y pliegue con las demás (su clave propia es `atrasadosAnteriores`). Si el período no tiene vales pero hay atrasados anteriores, se muestra esa sección y debajo el aviso de «sin vales en este período».
+Un panel con **cuatro secciones plegables**, cada una con su contador: Pendientes atrasados (anteriores al período), Pendientes atrasados (período actual), Pendientes aún en plazo y Recibidos (esta última plegada por defecto). Las secciones sin vales se omiten. Cada sección es una tabla de vales agrupada por tienda. «Pendientes atrasados (anteriores al período)» es la primera y comparte tabla y pliegue con las demás (su clave propia es `atrasadosAnteriores`). Si el período no tiene vales pero hay atrasados anteriores, se muestra esa sección y debajo el aviso de «sin vales en este período».
 
 ## 5. El PDF
 
@@ -129,10 +129,10 @@ Si hay algún **filtro de la vista** activo (barra enfocada, contador o ambos), 
 ### Estructura de la página 1
 
 1. **Encabezado:** logo, título, período, quién y cuándo lo generó, y la línea de filtros («Tiendas: Todas las tiendas») **en negrita** (solo en los reportes de Reportes 2; antes iba resaltada en amarillo).
-2. **Franja de contadores** de dos filas (~9 % de la página): Vales creados · Urgentes · Pendientes aún en plazo / Atrasados (Anteriores, Actuales) · Recibidos (Recibidos con atraso, Recibidos a tiempo).
+2. **Franja de contadores** de dos filas (~9 % de la página): Vales creados · Urgentes · Pendientes aún en plazo / Pendientes atrasados (Anteriores, Actuales) · Recibidos (Recibidos con atraso, Recibidos a tiempo).
 3. **Gráfica «Vales creados por tienda»:** las 10 mayores y una fila «Otras (N tiendas)» con su suma, **sin barra** (sumar varias tiendas no es comparable con una sola). Cantidad en la punta de cada barra y porcentaje a la derecha. Se omite si la respuesta no trae `porTienda`.
 4. **Línea gris divisoria** (solo si el desglose se incluye y no arranca en una página nueva).
-5. **Desglose:** Atrasados (anteriores al período), Atrasados (período actual), Pendientes aún en plazo y Recibidos, con los mismos títulos que la pantalla, en mayúsculas.
+5. **Desglose:** Pendientes atrasados (anteriores al período), Pendientes atrasados (período actual), Pendientes aún en plazo y Recibidos, con los mismos títulos que la pantalla, en mayúsculas.
 6. **Firmas** al final de la última página y el pie «Vales de Arte · Página N de M».
 
 ## 6. API
@@ -177,7 +177,7 @@ contadores: {
 |---|---|
 | `controllers/valeController.js` | `reporteActividadTienda`, `opcionesActividadTienda`, `reporteActividadTiendaPdf` y `_filtrosReporteTienda` (valida ids, `desglose` y `tiendaDesglose`). |
 | `services/valeReporteContadores.js` | Módulo puro con las reglas de conteo (también calcula `porGrupo`). |
-| `services/valeReporteTiendaService.js` | Arma el reporte: alcance, filtro, `contadores` (Atrasados y Pendientes aún en plazo salen de `conteos`) y `generarPdf` (incluye la lógica de la tienda enfocada). |
+| `services/valeReporteTiendaService.js` | Arma el reporte: alcance, filtro, `contadores` (Pendientes atrasados y Pendientes aún en plazo salen de `conteos`) y `generarPdf` (incluye la lógica de la tienda enfocada). |
 | `services/valeReporteGruposService.js` | `armar` y `_contadores` (vales creados, urgentes, recibidos con atraso y a tiempo, `porTienda`). |
 | `services/valeReportePdfService.js` | `_encabezado` (resaltado), `_contadoresActividad`, `_graficaTiendas`, `_divisionDesglose`, `_secciones` y `_vigentes` (títulos de Reportes 2 en `TITULOS_REPORTES2`). |
 
@@ -217,7 +217,7 @@ contadores: {
 ## 9. Cómo comprobarlo (mínimo)
 
 0. Elegir el reporte: aparece el selector de tienda y no se consulta nada. Cambiar tienda o período no consulta; el aviso «Cambiaste los filtros…» y el PDF deshabilitado aparecen solo si ya había un resultado.
-1. Elegir «Todas las tiendas» y un período con vales y presionar «Generar»: deben verse cinco tarjetas, la gráfica y el desglose; **Recibidos + Atrasados actuales + Pendientes aún en plazo = Vales creados**.
+1. Elegir «Todas las tiendas» y un período con vales y presionar «Generar»: deben verse cinco tarjetas, la gráfica y el desglose; **Recibidos + Pendientes atrasados actuales + Pendientes aún en plazo = Vales creados**.
 2. Presionar una barra: cambian los contadores y el desglose, la barra queda con borde y el selector no cambia; presionarla de nuevo lo deshace.
 3. Elegir una sola tienda en el selector: la gráfica desaparece.
 4. Descargar el PDF con «Sí» y con «No», con y sin barra enfocada, y cerrando el modal sin elegir.

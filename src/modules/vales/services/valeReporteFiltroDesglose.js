@@ -30,7 +30,7 @@ const ETIQUETAS = {
 // Reportes 1 y 2 hablan de creados y recibidos; 3 y 4, de entregados y pendientes (las de arriba).
 const ES_REPORTE_RECIBIDOS = new Set(['actividad-tienda', 'actividad-asesor']);
 const ETIQUETAS_RECIBIDOS = {
-  sinEntregar: 'Pendientes aún en plazo', atrasados: 'Atrasados', atrasadosAnteriores: 'Atrasados: Anteriores', atrasadosActuales: 'Atrasados: Actuales',
+  sinEntregar: 'Pendientes aún en plazo', atrasados: 'Pendientes atrasados', atrasadosAnteriores: 'Pendientes atrasados: Anteriores', atrasadosActuales: 'Pendientes atrasados: Actuales',
   entregados: 'Recibidos', entregadosConAtraso: 'Recibidos con atraso', entregadosSinAtraso: 'Recibidos a tiempo'
 };
 const etiquetasDe = (tipo) => (ES_REPORTE_RECIBIDOS.has(tipo) ? ETIQUETAS_RECIBIDOS : ETIQUETAS);

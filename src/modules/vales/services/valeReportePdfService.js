@@ -38,9 +38,9 @@ const SECCIONES_PDF = [
 // Títulos de talleres y diseñadores: pendientes atrasados del período, pendientes en tiempo y atrasados anteriores al período.
 const TITULOS_REPORTES2 = { atrasados: 'PENDIENTES ATRASADOS (PERÍODO ACTUAL)', noEntregados: 'PENDIENTES EN TIEMPO', vigentes: 'PENDIENTES ATRASADOS (ANTERIORES AL PERÍODO)' };
 // Tiendas y asesores (`ES_REPORTE_RECIBIDOS`) hablan de creados y recibidos.
-const TITULOS_RECIBIDOS = { atrasados: 'ATRASADOS (PERÍODO ACTUAL)', noEntregados: 'PENDIENTES AÚN EN PLAZO', entregados: 'RECIBIDOS', vigentes: 'ATRASADOS (ANTERIORES AL PERÍODO)' };
+const TITULOS_RECIBIDOS = { atrasados: 'PENDIENTES ATRASADOS (PERÍODO ACTUAL)', noEntregados: 'PENDIENTES AÚN EN PLAZO', entregados: 'RECIBIDOS', vigentes: 'PENDIENTES ATRASADOS (ANTERIORES AL PERÍODO)' };
 const ROTULOS_ENTREGA = { creados: 'Vales únicos', porVencer: 'Pendientes en tiempo', atrasados: 'Pendientes atrasados', entregados: 'Entregados', conAtraso: 'Entregados atrasados', sinAtraso: 'Entregados a tiempo', columnaAtraso: 'Entregado atrasado', efectividad: '% Efectividad', cumplimiento: '% Cumplimiento' };
-const ROTULOS_RECIBIDOS = { creados: 'Vales creados', porVencer: 'Pendientes aún en plazo', atrasados: 'Atrasados', entregados: 'Recibidos', conAtraso: 'Recibidos con atraso', sinAtraso: 'Recibidos a tiempo', columnaAtraso: 'Recibido con atraso' };
+const ROTULOS_RECIBIDOS = { creados: 'Vales creados', porVencer: 'Pendientes aún en plazo', atrasados: 'Pendientes atrasados', entregados: 'Recibidos', conAtraso: 'Recibidos con atraso', sinAtraso: 'Recibidos a tiempo', columnaAtraso: 'Recibido con atraso' };
 const rotulosDe = (tipo) => (ES_REPORTE_RECIBIDOS.has(tipo) ? ROTULOS_RECIBIDOS : ROTULOS_ENTREGA);
 const TITULOS_PDF = { actividad: 'REPORTE DE ACTIVIDAD', rendimiento: 'REPORTE DE RENDIMIENTO', 'actividad-tienda': 'REPORTE DE ACTIVIDAD DE TIENDAS',
   'actividad-taller': 'REPORTE DE ACTIVIDAD DE TALLERES', 'actividad-disenador': 'REPORTE DE ACTIVIDAD DE DISEÑADORES', 'actividad-asesor': 'REPORTE DE ACTIVIDAD DE ASESORES',

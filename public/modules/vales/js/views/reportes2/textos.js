@@ -137,11 +137,11 @@ export const TEXTOS_TIENDA = {
   ...TEXTOS_ACTIVIDAD,
   notas: [
     TEXTOS_ACTIVIDAD.notas[0],
-    TEXTOS_ACTIVIDAD.notas[1],
-    '<strong>Recibido:</strong> el vale ya llegó al asesor. Los atrasados y los pendientes aún en plazo siguen abiertos.',
+    TEXTOS_ACTIVIDAD.notas[1].replace('«Atrasados (', '«Pendientes atrasados ('),
+    '<strong>Recibido:</strong> el vale ya llegó al asesor. Los pendientes atrasados y los pendientes aún en plazo siguen abiertos.',
     '<strong>Vales creados:</strong> vales autorizados con entrega en el período.',
     '<strong>Pendientes aún en plazo:</strong> vales del período que siguen en curso y dentro del plazo.',
-    '<strong>Atrasados:</strong> vales abiertos y vencidos. Anteriores: su entrega fue antes del período, por eso no cuentan en Vales creados; actuales: su entrega es dentro del período.',
+    '<strong>Pendientes atrasados:</strong> vales abiertos y vencidos. Anteriores: su entrega fue antes del período, por eso no cuentan en Vales creados; actuales: su entrega es dentro del período.',
     '<strong>Recibidos:</strong> vales que ya llegaron al asesor. Recibidos con atraso: llegaron después de su fecha de entrega; recibidos a tiempo: llegaron el mismo día de su fecha de entrega o antes.',
     '<strong>Urgentes:</strong> porcentaje de los vales creados que fueron marcados como urgentes.',
     TEXTOS_ACTIVIDAD.notas[8]
@@ -149,6 +149,9 @@ export const TEXTOS_TIENDA = {
   contIngresados: 'Vales creados',
   contEntregados: 'Recibidos',
   contSinEntregar: 'Pendientes aún en plazo',
+  contAtrasados: 'Pendientes atrasados',
+  seccionAtrasados: 'Pendientes atrasados (período actual)',
+  tituloVigentes: 'Pendientes atrasados (anteriores al período)',
   contConAtraso: 'Recibidos con atraso',
   contSinAtraso: 'Recibidos a tiempo',
   seccionSinEntregar: 'Pendientes aún en plazo',
@@ -157,7 +160,7 @@ export const TEXTOS_TIENDA = {
   // Las categorías de «Recibidos» ya lo nombran: sin repetirlo en la etiqueta del filtro.
   filtroCategoria: (grupo, categoria) => (categoria.startsWith(grupo) ? categoria : `${grupo}: ${categoria}`),
   graficaTitulo: 'Vales creados por tienda',
-  pdfModalDetalle: 'El desglose lista los vales de cada sección: atrasados, pendientes aún en plazo y recibidos. Los contadores y la gráfica se incluyen siempre.',
+  pdfModalDetalle: 'El desglose lista los vales de cada sección: pendientes atrasados, pendientes aún en plazo y recibidos. Los contadores y la gráfica se incluyen siempre.',
   irAsesoresDetalle: 'Verás los contadores, los vales creados por asesor y el desglose de esa tienda, con el mismo período.'
 };
 
