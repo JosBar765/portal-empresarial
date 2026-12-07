@@ -374,22 +374,25 @@ class ValeReportePdfService {
       this._texto(ctx, nombre, MARGIN + anchoNombre - ctx.font.widthOfTextAtSize(limpiar(nombre), 7.5), f.sinAsignar ? yA + 1.2 : ctx.y - 13, { size: 7.5 });
       const escala = (n) => (n > 0 ? Math.max(n / maximo * anchoPista, 1.5) : 0);
       {
-        const anchoA = escala(f.asignados);
-        ctx.page.drawRectangle({ x: x0, y: yA, width: anchoA, height: ALTO_BARRA, color: f.sinAsignar ? COLOR_DIS_SIN_ASIGNAR : COLOR_DIS_ASIGNADOS });
+        // Cada barra o tramo lleva su cantidad dentro en blanco (mínimo para que quepa, incluso un 1) y el total en la punta.
+        const minimo = (n) => ctx.fontBold.widthOfTextAtSize(String(n), 6.5) + 4;
+        const tramo = (x, y, w, n, color) => {
+          if (!w) return;
+          ctx.page.drawRectangle({ x, y, width: w, height: ALTO_BARRA, color });
+          if (n) this._texto(ctx, String(n), x + (w - ctx.fontBold.widthOfTextAtSize(String(n), 6.5)) / 2, y + 1.6, { size: 6.5, bold: true, color: BLANCO });
+        };
+        const anchoA = f.asignados > 0 ? Math.max(escala(f.asignados), minimo(f.asignados)) : 0;
+        tramo(x0, yA, anchoA, f.asignados, f.sinAsignar ? COLOR_DIS_SIN_ASIGNAR : COLOR_DIS_ASIGNADOS);
         this._texto(ctx, String(f.asignados), x0 + anchoA + 4, yA + 1.2, { size: 7.5 });
         if (f.sinAsignar) { ctx.y -= FILA; return; }
-        // Entregados en dos tramos con un hueco de 1,5 pt: a tiempo y tarde, esta con su cantidad (mínimo para que quepa la cifra, incluso un 1).
-        const anchoTotal = escala(f.entregados);
-        const n = String(f.tarde); const wN = ctx.fontBold.widthOfTextAtSize(n, 6.5);
-        const anchoTarde = f.tarde > 0 ? Math.max(f.tarde / maximo * anchoPista, wN + 4) : 0;
-        const anchoBase = Math.max(anchoTotal - anchoTarde - (anchoTarde ? HUECO : 0), 0);
-        if (anchoBase > 0) ctx.page.drawRectangle({ x: x0, y: yE, width: anchoBase, height: ALTO_BARRA, color: COLOR_DIS_ATIEMPO });
-        const xTarde = x0 + anchoBase + (anchoBase ? HUECO : 0);
-        if (anchoTarde > 0) {
-          ctx.page.drawRectangle({ x: xTarde, y: yE, width: anchoTarde, height: ALTO_BARRA, color: COLOR_DIS_TARDE });
-          this._texto(ctx, n, xTarde + (anchoTarde - wN) / 2, yE + 1.6, { size: 6.5, bold: true, color: BLANCO });
-        }
-        this._texto(ctx, String(f.entregados), xTarde + anchoTarde + 4, yE + 1.2, { size: 7.5 });
+        // Entregados en dos tramos con un hueco de 1,5 pt: a tiempo y tarde.
+        const aTiempo = f.entregados - f.tarde;
+        const anchoTarde = f.tarde > 0 ? Math.max(f.tarde / maximo * anchoPista, minimo(f.tarde)) : 0;
+        const hueco = anchoTarde && aTiempo > 0 ? HUECO : 0;
+        const anchoBase = aTiempo > 0 ? Math.max(escala(f.entregados) - anchoTarde - hueco, minimo(aTiempo)) : 0;
+        tramo(x0, yE, anchoBase, aTiempo, COLOR_DIS_ATIEMPO);
+        tramo(x0 + anchoBase + hueco, yE, anchoTarde, f.tarde, COLOR_DIS_TARDE);
+        this._texto(ctx, String(f.entregados), x0 + anchoBase + hueco + anchoTarde + 4, yE + 1.2, { size: 7.5 });
       }
       derecha(conSimboloPorcentaje(f.efectividad), derechaE, ctx.y - 13, { size: 7.5, ...resaltaE(f) });
       derecha(conSimboloPorcentaje(f.tardias), derechaT, ctx.y - 13, { size: 7.5, ...resaltaT(f) });
