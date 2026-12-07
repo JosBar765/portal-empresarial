@@ -14,7 +14,7 @@ Las decisiones que estaban abiertas quedaron resueltas en el `README.md`: festiv
 | Transición de estado | Pedido: vacío → una pieza → varias → pieza «a convenir» → pieza quitada. |
 | Datos de la tabla | La carga inicial cumple las reglas de la propia tabla (§3). |
 | Permisos y seguridad | Quién entra a qué (§6). |
-| Interfaz | Escritorio, celular, teclado, errores visibles, copiar resumen (§7). |
+| Interfaz | Escritorio, celular, teclado, errores visibles (§7). |
 
 ## 2. Motor de cálculo (pruebas por servicio, sin interfaz)
 
@@ -111,8 +111,8 @@ Cada ruta: 200 correcto · 400 datos inválidos (con el campo) · 403 sin permis
 ## 7. Interfaz (escritorio y 390 px)
 - Elegir línea → solo salen sus productos; cambiar de producto limpia lo que no aplica.
 - Las opciones (UV, costura, tamaño, colores) aparecen solo donde aplican.
-- Resultado: etapas, días al cliente y fecha; en «a convenir», aviso claro y sin fecha.
-- «Copiar resumen» copia el texto completo (pieza, cantidad, etapas, días, fecha, avisos, versión de la tabla); funciona con teclado y avisa si el navegador lo bloquea.
+- Resultado: «Entrega en Oficina Central (Munditrofeos)», etapas, margen de despacho, total y fecha; en «a convenir», aviso claro y sin fecha.
+- No hay texto para copiar. Publicar ofrece «Ajuste» y «Versión nueva» con su número ya calculado.
 - Pedido con varias piezas: agregar, editar y quitar; resalta la que determina la entrega.
 - Teclado: todo alcanzable con Tab, foco visible, Enter calcula; lectores de pantalla anuncian el resultado.
 - Celular: sin desplazamiento horizontal, botones de al menos 44 px, resultado visible sin esconderlo tras el teclado.

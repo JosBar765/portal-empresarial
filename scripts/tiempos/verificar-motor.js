@@ -5,7 +5,6 @@ const datos = require('../../src/modules/tiempos/datos/tablaV5');
 const { tablaDesdeDatos } = require('../../src/modules/tiempos/calculo/tablaDesdeDatos');
 const { calcularPieza, calcularPedido } = require('../../src/modules/tiempos/calculo/motor');
 const { sumarDiasHabiles, hacerDiaHabil, fechaLarga, esFechaISO } = require('../../src/modules/tiempos/calculo/fechas');
-const { resumenTexto } = require('../../src/modules/tiempos/calculo/resumen');
 
 let buenas = 0; let malas = 0;
 const prueba = (nombre, condicion, detalle = '') => { condicion ? buenas++ : malas++; console.log(`  ${condicion ? 'OK   ' : 'FALLA'} ${nombre}${condicion ? '' : `  -> ${detalle}`}`); };
@@ -84,10 +83,6 @@ prueba('con una pieza urgente, el pedido se marca urgente', p.estado === 'ok' &&
 prueba('sin piezas o con fecha imposible → inválido con motivo', calcularPedido(tabla, { fechaOrden: ORDEN, piezas: [] }).errores?.piezas && calcularPedido(tabla, { fechaOrden: '2026-02-30', piezas: [{ productoClave: 'mundi-comandos', cantidad: 30 }] }).errores?.fechaOrden);
 prueba('una pieza inválida marca el pedido inválido', calcularPedido(tabla, { fechaOrden: ORDEN, piezas: [{ productoClave: 'mundi-comandos', cantidad: 0 }] }).estado === 'invalida');
 prueba('el motor no cambia los datos de entrada', (() => { const copia = j(tabla); calcularPedido(tabla, pedido); return copia === j(tabla); })());
-
-console.log('Resumen para copiar');
-const t = resumenTexto(calcularPedido(tabla, pedido));
-prueba('el texto trae el pedido, cada pieza, la entrega y la nota del arte', /^Pedido del lunes 23 de noviembre de 2026 \(tabla v5\.0\)/.test(t) && t.includes('1) Antique con color · 300 pzs → 11 días') && t.includes('Entrega: martes 8 de diciembre de 2026 (11 días hábiles)') && t.endsWith('No incluye el diseño del arte interno.'), t);
 
 console.log(`\n${buenas} OK, ${malas} fallas`);
 process.exit(malas ? 1 : 0);
