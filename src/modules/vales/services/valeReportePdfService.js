@@ -35,12 +35,12 @@ const SECCIONES_PDF = [
   { clave: 'noEntregados', titulo: 'NO ENTREGADOS' },
   { clave: 'entregados', titulo: 'ENTREGADOS' }
 ];
-// Títulos de Reportes 2 (reportes `actividad-*`): sección de atrasados del período, sin entregar y atrasados anteriores al período.
-const TITULOS_REPORTES2 = { atrasados: 'ATRASADOS (PERÍODO ACTUAL)', noEntregados: 'POR VENCER', vigentes: 'ATRASADOS (ANTERIORES AL PERÍODO)' };
-// Reportes 1 y 2 (`ES_REPORTE_RECIBIDOS`) usan las palabras de gerencia; el resto, las de siempre.
-const TITULOS_RECIBIDOS = { noEntregados: 'PENDIENTES AÚN EN PLAZO', entregados: 'RECIBIDOS' };
-const ROTULOS_ENTREGA = { creados: 'Ingresados', porVencer: 'Por vencer', entregados: 'Entregados', conAtraso: 'Con atraso', sinAtraso: 'Sin atraso', columnaAtraso: 'Con atraso' };
-const ROTULOS_RECIBIDOS = { creados: 'Vales creados', porVencer: 'Pendientes aún en plazo', entregados: 'Recibidos', conAtraso: 'Recibidos con atraso', sinAtraso: 'Recibidos a tiempo', columnaAtraso: 'Recibido con atraso' };
+// Títulos de talleres y diseñadores: pendientes atrasados del período, pendientes en tiempo y atrasados anteriores al período.
+const TITULOS_REPORTES2 = { atrasados: 'PENDIENTES ATRASADOS (PERÍODO ACTUAL)', noEntregados: 'PENDIENTES EN TIEMPO', vigentes: 'PENDIENTES ATRASADOS (ANTERIORES AL PERÍODO)' };
+// Tiendas y asesores (`ES_REPORTE_RECIBIDOS`) hablan de creados y recibidos.
+const TITULOS_RECIBIDOS = { atrasados: 'ATRASADOS (PERÍODO ACTUAL)', noEntregados: 'PENDIENTES AÚN EN PLAZO', entregados: 'RECIBIDOS', vigentes: 'ATRASADOS (ANTERIORES AL PERÍODO)' };
+const ROTULOS_ENTREGA = { creados: 'Vales únicos', porVencer: 'Pendientes en tiempo', atrasados: 'Pendientes atrasados', entregados: 'Entregados', conAtraso: 'Entregados atrasados', sinAtraso: 'Entregados a tiempo', columnaAtraso: 'Entregado atrasado', efectividad: '% Efectividad', cumplimiento: '% Cumplimiento' };
+const ROTULOS_RECIBIDOS = { creados: 'Vales creados', porVencer: 'Pendientes aún en plazo', atrasados: 'Atrasados', entregados: 'Recibidos', conAtraso: 'Recibidos con atraso', sinAtraso: 'Recibidos a tiempo', columnaAtraso: 'Recibido con atraso' };
 const rotulosDe = (tipo) => (ES_REPORTE_RECIBIDOS.has(tipo) ? ROTULOS_RECIBIDOS : ROTULOS_ENTREGA);
 const TITULOS_PDF = { actividad: 'REPORTE DE ACTIVIDAD', rendimiento: 'REPORTE DE RENDIMIENTO', 'actividad-tienda': 'REPORTE DE ACTIVIDAD DE TIENDAS',
   'actividad-taller': 'REPORTE DE ACTIVIDAD DE TALLERES', 'actividad-disenador': 'REPORTE DE ACTIVIDAD DE DISEÑADORES', 'actividad-asesor': 'REPORTE DE ACTIVIDAD DE ASESORES',
@@ -159,7 +159,7 @@ class ValeReportePdfService {
     if (reporte.contadores) this._divisionDesglose(ctx);
     if (reporte.desgloseDe) this._titulo(ctx, `DESGLOSE DE VALES DE ARTE: ${String(reporte.desgloseDe).toUpperCase()}`); // desglose de la tienda enfocada
     const desgloseOmitido = !!(reporte.grupos && reporte.grupos.desgloseOmitido);
-    if (!desgloseOmitido && reporte.atrasadosVigentes && reporte.atrasadosVigentes.total) this._vigentes(ctx, reporte.atrasadosVigentes, reporte.rol === 'encargado', String(reporte.tipo).startsWith('actividad-') ? TITULOS_REPORTES2.vigentes : undefined);
+    if (!desgloseOmitido && reporte.atrasadosVigentes && reporte.atrasadosVigentes.total) this._vigentes(ctx, reporte.atrasadosVigentes, reporte.rol === 'encargado', String(reporte.tipo).startsWith('actividad-') ? (ES_REPORTE_RECIBIDOS.has(reporte.tipo) ? TITULOS_RECIBIDOS : TITULOS_REPORTES2).vigentes : undefined);
     if (reporte.grupos) this._secciones(ctx, reporte);
     else {
       reporte.tablas.forEach(t => this._tablaPersonas(ctx, t));
@@ -169,20 +169,22 @@ class ValeReportePdfService {
 
   // Franja de contadores del reporte de actividad de tienda, en dos filas (maqueta aprobada en Figma, ~9 % de la página):
   // Ingresados · Urgentes · Sin entregar / Atrasados (anteriores, actuales) · Entregados (con atraso, sin atraso).
-  // Reporte de diseñadores (trae `efectividad`): sin Urgentes, y la primera fila es Ingresados · Efectividad · Entregas a tiempo · Sin entregar.
+  // Talleres y diseñadores (traen `efectividad`): sin Urgentes; la primera fila es Vales únicos · Pendientes en tiempo · % Efectividad · % Cumplimiento,
+  // más alta porque el detalle de los porcentajes va debajo de la cifra (al lado no cabe).
   _contadoresActividad(ctx, c, R = ROTULOS_ENTREGA) {
     const conEfectividad = c.efectividad !== undefined;
-    const ALTO = 72; const FILA = 36;
+    const FILA = 36; const EXTRA = conEfectividad ? 10 : 0; const ALTO = FILA * 2 + EXTRA;
     const top = ctx.y + 6;
     ctx.page.drawRectangle({ x: MARGIN, y: top - ALTO, width: ctx.anchoContenido, height: ALTO, color: FONDO_CABECERA });
     const verde = COLOR_SEMAFORO.verde;
     const num = (n) => String(Number(n) || 0);
     const linea = (x1, y1, x2, y2) => ctx.page.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: 0.75, color: LINEA });
-    const separador = (x, fila) => linea(MARGIN + x, top - fila * FILA - 6, MARGIN + x, top - fila * FILA - 30);
+    const arriba = (fila) => top - fila * FILA - (fila ? EXTRA : 0);
+    const separador = (x, fila) => linea(MARGIN + x, arriba(fila) - 6, MARGIN + x, arriba(fila) - 30 - (fila ? 0 : EXTRA));
     // `extras`: textos a la derecha del valor ({ texto, color, size, bold, hueco }); la altura de la fila es la del valor.
     const celda = (x, fila, etiqueta, valor, extras = []) => {
-      const x0 = MARGIN + x; const base = top - fila * FILA - 27.5;
-      this._texto(ctx, etiqueta, x0, top - fila * FILA - 11.7, { size: 7, color: GRIS });
+      const x0 = MARGIN + x; const base = arriba(fila) - 27.5;
+      this._texto(ctx, etiqueta, x0, arriba(fila) - 11.7, { size: 7, color: GRIS });
       this._texto(ctx, valor, x0, base, { size: 12, bold: true });
       let cx = x0 + ctx.fontBold.widthOfTextAtSize(limpiar(valor), 12);
       extras.forEach(({ texto, color, size = 8.5, bold = true, hueco = 12 }) => {
@@ -195,22 +197,24 @@ class ValeReportePdfService {
     celda(10, 0, R.creados, num(c.ingresados));
     if (conEfectividad) {
       const recibidos = Number(r.total) || 0; const aTiempo = recibidos - (Number(r.conAtraso) || 0);
-      const detalle = (texto) => [{ texto, color: GRIS, size: 7.5, bold: false, hueco: 5 }];
-      // Textos de detalle iguales a los de la pantalla; la tarjeta de Efectividad es más ancha porque lleva «(N atrasados)».
-      separador(80, 0);
-      celda(90, 0, R.porVencer, num(c.sinEntregar));
-      separador(150, 0);
-      celda(160, 0, 'Efectividad', conSimboloPorcentaje(c.efectividad), detalle(detalleEfectividad(recibidos, Number(c.ingresados) || 0, Number(a.actuales) || 0)));
-      separador(370, 0);
-      celda(380, 0, 'Entregas a tiempo', conSimboloPorcentaje(c.aTiempo), detalle(detalleATiempo(aTiempo, recibidos)));
+      const detalle = (x, texto) => this._texto(ctx, texto, MARGIN + x, top - 38, { size: 7.5, color: GRIS });
+      // Textos de detalle iguales a los de la pantalla; % Efectividad es la más ancha porque lleva «(N pendientes atrasados)».
+      separador(90, 0);
+      celda(100, 0, R.porVencer, num(c.sinEntregar));
+      separador(200, 0);
+      celda(210, 0, R.efectividad, conSimboloPorcentaje(c.efectividad));
+      detalle(210, detalleEfectividad(recibidos, Number(c.ingresados) || 0, Number(a.actuales) || 0));
+      separador(420, 0);
+      celda(430, 0, R.cumplimiento, conSimboloPorcentaje(c.aTiempo));
+      detalle(430, detalleATiempo(aTiempo, recibidos));
     } else {
       separador(180, 0);
       celda(192, 0, 'Urgentes', conSimboloPorcentaje(u.porcentaje), [{ texto: detalleUrgentes(Number(u.total) || 0, Number(c.ingresados) || 0), color: GRIS, size: 7.5, bold: false, hueco: 5 }]);
       separador(360, 0);
       celda(372, 0, R.porVencer, num(c.sinEntregar));
     }
-    linea(MARGIN + 10, top - FILA, MARGIN + ctx.anchoContenido - 10, top - FILA);
-    celda(10, 1, 'Atrasados', num(a.total), [{ texto: `Anteriores ${num(a.anteriores)}`, color: ROJO }, { texto: `Actuales ${num(a.actuales)}`, color: ROJO }]);
+    linea(MARGIN + 10, arriba(1), MARGIN + ctx.anchoContenido - 10, arriba(1));
+    celda(10, 1, R.atrasados, num(a.total), [{ texto: `Anteriores ${num(a.anteriores)}`, color: ROJO }, { texto: `Actuales ${num(a.actuales)}`, color: ROJO }]);
     separador(270, 1);
     celda(282, 1, R.entregados, num(r.total), [{ texto: `${R.conAtraso} ${num(r.conAtraso)}`, color: ROJO }, { texto: `${R.sinAtraso} ${num(r.sinAtraso)}`, color: verde }]);
     ctx.y = top - ALTO - 8;
@@ -338,7 +342,7 @@ class ValeReportePdfService {
     if (lineasNota.length) ctx.y -= 2;
     // Leyenda: los tres colores con su nombre y, en otra línea, qué significan las letras de las columnas.
     let lx = MARGIN;
-    [[COLOR_DIS_ASIGNADOS, 'Asignados'], [COLOR_DIS_ATIEMPO, 'Entregados a tiempo'], [COLOR_DIS_TARDE, 'Entregados tarde']].forEach(([color, texto]) => {
+    [[COLOR_DIS_ASIGNADOS, 'Asignados'], [COLOR_DIS_ATIEMPO, 'Entregados a tiempo'], [COLOR_DIS_TARDE, 'Entregados atrasados']].forEach(([color, texto]) => {
       ctx.page.drawRectangle({ x: lx, y: ctx.y - 0.5, width: 7, height: 7, color });
       this._texto(ctx, texto, lx + 10, ctx.y, { size: 7.5, color: GRIS_TEXTO });
       lx += 10 + ctx.font.widthOfTextAtSize(texto, 7.5) + 14;
@@ -346,7 +350,7 @@ class ValeReportePdfService {
     ctx.y -= 11;
     // Qué significan las letras de las columnas, con E y T en negrita y sin el cálculo (va en las notas de la pantalla).
     let letrasX = MARGIN;
-    [['E', true], [' = Efectividad  ·  ', false], ['T', true], [' = Entregas tardías', false]].forEach(([texto, bold]) => {
+    [['E', true], [' = % Efectividad  ·  ', false], ['T', true], [' = Entregados atrasados', false]].forEach(([texto, bold]) => {
       this._texto(ctx, texto, letrasX, ctx.y, { size: 7.5, color: GRIS, bold });
       letrasX += (bold ? ctx.fontBold : ctx.font).widthOfTextAtSize(limpiar(texto), 7.5);
     });

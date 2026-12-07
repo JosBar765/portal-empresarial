@@ -18,7 +18,7 @@ const conSimboloPorcentaje = (n) => {
 // Textos de detalle de las tarjetas, IGUALES a los de la pantalla (TEXTOS_* de reportes2/textos.js; los cruza probarTextosPantallaPdf.mjs).
 const plural = (n, uno, varios) => (n === 1 ? uno : varios);
 const detalleUrgentes = (total, ingresados) => `${total} de ${ingresados} ${plural(ingresados, 'vale', 'vales')}`;
-const detalleEfectividad = (entregados, ingresados, atrasados = 0) => `${entregados} de ${ingresados} ${plural(ingresados, 'vale entregado', 'vales entregados')}${atrasados > 0 ? ` (${atrasados} ${plural(atrasados, 'atrasado', 'atrasados')})` : ''}`;
+const detalleEfectividad = (entregados, ingresados, atrasados = 0) => `${entregados} de ${ingresados} ${plural(ingresados, 'vale entregado', 'vales entregados')}${atrasados > 0 ? ` (${atrasados} ${plural(atrasados, 'pendiente atrasado', 'pendientes atrasados')})` : ''}`;
 const detalleATiempo = (aTiempo, entregas) => `${aTiempo} de ${entregas} ${plural(entregas, 'entrega', 'entregas')}`;
 
 // `fichas`: las fichas de vale del período (seccion, urgente, diasTarde); `anteriores`: atrasados anteriores al período, que no son fichas del período.

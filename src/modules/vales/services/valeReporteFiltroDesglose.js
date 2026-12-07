@@ -17,18 +17,21 @@ const REGLAS = {
 
 // Mismas palabras que las etiquetas de filtro de la pantalla (ROTULO_FILTRO en reportes2/actividadReporte.js): lo que se ve es lo que se imprime.
 const ETIQUETAS = {
-  sinEntregar: 'Por vencer',
-  atrasados: 'Atrasados',
-  atrasadosAnteriores: 'Atrasados: Anteriores',
-  atrasadosActuales: 'Atrasados: Actuales',
+  sinEntregar: 'Pendientes en tiempo',
+  atrasados: 'Pendientes atrasados',
+  atrasadosAnteriores: 'Pendientes atrasados: Anteriores',
+  atrasadosActuales: 'Pendientes atrasados: Actuales',
   entregados: 'Entregados',
-  entregadosConAtraso: 'Entregados: Con atraso',
-  entregadosSinAtraso: 'Entregados: Sin atraso'
+  entregadosConAtraso: 'Entregados atrasados',
+  entregadosSinAtraso: 'Entregados a tiempo'
 };
 
-// Reportes 1 y 2 hablan como gerencia (creados y recibidos); 3 y 4 conservan sus palabras.
+// Reportes 1 y 2 hablan de creados y recibidos; 3 y 4, de entregados y pendientes (las de arriba).
 const ES_REPORTE_RECIBIDOS = new Set(['actividad-tienda', 'actividad-asesor']);
-const ETIQUETAS_RECIBIDOS = { ...ETIQUETAS, sinEntregar: 'Pendientes aún en plazo', entregados: 'Recibidos', entregadosConAtraso: 'Recibidos con atraso', entregadosSinAtraso: 'Recibidos a tiempo' };
+const ETIQUETAS_RECIBIDOS = {
+  sinEntregar: 'Pendientes aún en plazo', atrasados: 'Atrasados', atrasadosAnteriores: 'Atrasados: Anteriores', atrasadosActuales: 'Atrasados: Actuales',
+  entregados: 'Recibidos', entregadosConAtraso: 'Recibidos con atraso', entregadosSinAtraso: 'Recibidos a tiempo'
+};
 const etiquetasDe = (tipo) => (ES_REPORTE_RECIBIDOS.has(tipo) ? ETIQUETAS_RECIBIDOS : ETIQUETAS);
 
 const vacia = (sec) => ({ ...sec, total: 0, grupos: [] });
@@ -72,10 +75,10 @@ function etiquetaFiltroDesglose({ estado = null, urgentes = false } = {}, tipo =
 
 // Etiqueta de la barra elegida en la gráfica: la misma de la pantalla (T.pdfFiltroGrupo en reportes2/textos.js; lo cruza probarEnfoqueDisenador.mjs).
 function etiquetaEnfoque(columna, nombre, { modo = null, urgentes = false } = {}) {
-  return `${columna}: ${nombre}${modo === 'entregados' ? ' (solo entregados)' : modo === 'tarde' ? ' (solo entregas tarde)' : urgentes ? ' (solo vales urgentes)' : ''}`;
+  return `${columna}: ${nombre}${modo === 'entregados' ? ' (solo entregados)' : modo === 'tarde' ? ' (solo entregados atrasados)' : urgentes ? ' (solo vales urgentes)' : ''}`;
 }
 
-// Contadores de la barra elegida: los que muestra la pantalla al enfocarla (espejo de `enfocarPayload`, enfoque.js), con Efectividad y Entregas a tiempo propias.
+// Contadores de la barra elegida: los que muestra la pantalla al enfocarla (espejo de `enfocarPayload`, enfoque.js), con % Efectividad y % Cumplimiento propios.
 function contadoresEnfocados(contadores, id, { modo = null, urgentes = false } = {}) {
   const variante = modo || (urgentes ? 'urgentes' : 'todos');
   const C = contadores?.porGrupo?.[id]?.[variante];

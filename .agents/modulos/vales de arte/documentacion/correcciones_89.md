@@ -1,4 +1,4 @@
-# Correcciones 89: reportes de tiendas y asesores con las palabras de gerencia
+# Correcciones 89: reportes de actividad con las palabras de gerencia
 
 Fecha: 2026-12-07. Rama `feat/vales-reportes-terminos`.
 
@@ -20,9 +20,25 @@ Todos los reportes deben hablar la misma jerga (manda la de los reportes 5 y 6) 
 | Por vencer | Pendientes aún en plazo |
 
 - Los filtros por categoría de «Recibidos» no repiten el grupo («Recibidos a tiempo», no «Recibidos: Recibidos a tiempo»).
-- Los reportes de talleres y diseñadores conservan sus palabras: `textos.js` parte de una base común y el servidor distingue por tipo (`ES_REPORTE_RECIBIDOS`).
+- `textos.js` parte de una base común y el servidor distingue por tipo (`ES_REPORTE_RECIBIDOS`).
 
 «Vales creados» cuenta lo mismo que antes «Ingresados»: autorizados con entrega en el período.
+
+## Talleres y diseñadores (reportes 3 y 4)
+
+Mismas palabras que el reporte 5, en pantalla y PDF; no cambia ningún cálculo ni clave interna.
+
+| Antes | Ahora |
+|---|---|
+| Ingresados (cuenta vales únicos) | Vales únicos |
+| Por vencer | Pendientes en tiempo |
+| Atrasados (abiertos, sin entregar) | Pendientes atrasados |
+| Sin atraso | Entregados a tiempo |
+| Con atraso, tarde, entregas tardías (columna T) | Entregados atrasados |
+| Efectividad | % Efectividad |
+| Entregas a tiempo (porcentaje) | % Cumplimiento |
+
+«Asignados», «Entregados» y «Urgentes» no cambian. La franja del PDF pasa de 72 a 82 puntos: el detalle de los dos porcentajes va bajo la cifra porque al lado ya no cabía.
 
 ## Verificación
 

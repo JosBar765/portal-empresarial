@@ -2,11 +2,13 @@
 
 > **Actualización 2026-11-23 (`correcciones_83.md`):** lo de **«cada diseñador por su propia parte»** quedó **sin efecto**: un vale compartido se entrega, o se atrasa, para todos sus diseñadores a la vez (contadores, gráfica, desglose y PDF; «justos pagan por pecadores»). Se eliminó el estado por parte y el detalle desplegable; el desglose muestra cada vale una sola vez con un badge por diseñador. «Sin entregar» se llama ahora **«Por vencer»**. Donde este documento diga otra cosa, manda `correcciones_83.md`.
 
+> **Actualización 2026-12-07 (`correcciones_89.md`):** cambian nombres, no cálculos: Ingresados → **Vales únicos**, Por vencer → **Pendientes en tiempo**, Atrasados → **Pendientes atrasados**, Sin / Con atraso → **Entregados a tiempo** / **Entregados atrasados**, Efectividad → **% Efectividad**, Entregas a tiempo → **% Cumplimiento** y T = **Entregados atrasados**.
+
 Referencia de **un solo reporte** (el #4 del combo). Comparte con los de tiendas y asesores casi todo el mecanismo (flujo «Generar», contadores pulsables, barras pulsables, PDF con filtros): léelos primero (`reporte_actividad_tienda.md`, `reporte_actividad_asesores.md`) y aquí solo se explica lo propio. Registro de cambios: `correcciones_78.md`.
 
 ## 1. En una frase
 
-Dado un período y, opcionalmente, un filtro de diseñadores, el reporte muestra **cuántos vales se asignaron a cada diseñador, cuántos entregó y cuántos de esos llegaron tarde**: los cinco contadores de siempre más **Efectividad** y **Entregas a tiempo**, una gráfica agrupada por diseñador con su columna de porcentajes y el desglose de vales agrupado por diseñador.
+Dado un período y, opcionalmente, un filtro de diseñadores, el reporte muestra **cuántos vales se asignaron a cada diseñador, cuántos entregó y cuántos de esos llegaron tarde**: los cinco contadores de siempre más **% Efectividad** y **% Cumplimiento**, una gráfica agrupada por diseñador con su columna de porcentajes y el desglose de vales agrupado por diseñador.
 
 ## 2. Quién lo ve y qué ve
 
@@ -27,12 +29,12 @@ Dado un período y, opcionalmente, un filtro de diseñadores, el reporte muestra
 
 ## 4. Contadores
 
-Cuatro tarjetas en la primera fila (**Ingresados · Efectividad · Entregas a tiempo · Sin entregar**) y debajo Atrasados (anteriores, actuales) y Entregados (con y sin atraso), sobre **vales únicos** con la definición de vale completo (no la de cada diseñador). **Este reporte no lleva el contador de Urgentes** (el filtro «urgente» no se aplica aquí aunque haya quedado activo en otro reporte). Las dos tarjetas calculadas:
+Cuatro tarjetas en la primera fila (**Vales únicos · Pendientes en tiempo · % Efectividad · % Cumplimiento**) y debajo Pendientes atrasados (anteriores, actuales) y Entregados (atrasados y a tiempo), sobre **vales únicos** con la definición de vale completo (no la de cada diseñador). **Este reporte no lleva el contador de Urgentes** (el filtro «urgente» no se aplica aquí aunque haya quedado activo en otro reporte). Las dos tarjetas calculadas:
 
 | Tarjeta | Cálculo |
 |---|---|
-| **Efectividad** | Entregados ÷ ingresados de todo el alcance («entregados sobre todo el taller»). Detalle «N de M vales entregados». |
-| **Entregas a tiempo** | (Entregados − con atraso) ÷ entregados. Detalle «N de M entregas». |
+| **% Efectividad** | Entregados ÷ vales únicos de todo el alcance («entregados sobre todo el taller»). Detalle «N de M vales entregados (K pendientes atrasados)». |
+| **% Cumplimiento** | (Entregados − atrasados) ÷ entregados. Detalle «N de M entregas». |
 
 - **Todos los porcentajes de los contadores admiten hasta dos decimales** (sin ceros sobrantes: «50 %», «33.33 %»; sin base, «—»). Incluye Urgentes, que antes salía entero, en los tres reportes con contadores. La gráfica de tiendas y asesores conserva sus porcentajes de reparto en enteros (no son contadores).
 - Las dos tarjetas nuevas **no son pulsables**; los ocho contadores pulsables de siempre filtran el desglose igual que en tiendas (ver `reporte_actividad_tienda.md`, «Filtrar por contador»).
@@ -43,7 +45,7 @@ Cuatro tarjetas en la primera fila (**Ingresados · Efectividad · Entregas a ti
 - **Una fila por diseñador**, de mayor a menor por asignados; **salen todos** (sin «Ver las N restantes»). Dos barras con **una sola escala**:
   - **Asignados** (azul `--color-primary`): vales que se le asignaron.
   - **Entregados**, apilada: la parte **a tiempo** (verde `--color-success`, decisión del dueño) y la parte **tarde en rojo** (`--color-danger`) con el número de entregas tarde dentro (también cuando es 1). Verde y rojo se parecen para quien tiene daltonismo: por eso el rojo lleva siempre su número dentro.
-- **Dos columnas a la derecha**, con una letra en el encabezado y una leyenda bajo el título: **E = Efectividad** (entregados ÷ asignados del diseñador) y **T = Entregas tardías** (entregas tarde ÷ entregados del diseñador). El contador general habla de «a tiempo» y la columna de «tardías», como se pidió.
+- **Dos columnas a la derecha**, con una letra en el encabezado y una leyenda bajo el título: **E = % Efectividad** (entregados ÷ asignados del diseñador) y **T = Entregados atrasados** (entregados atrasados ÷ entregados del diseñador). El contador general habla de «a tiempo» y la columna de «atrasados», como se pidió.
 - **Se presiona como la de asesores** (se vuelve a presionar para quitarlo; clic fuera de las barras también lo quita): el **nombre** o la barra **Asignados** enfocan todos los vales del diseñador (modo `todos`); la parte **a tiempo** de Entregados, solo los entregados (`entregados`); la parte **roja**, solo las entregas tarde (`tarde`). Los contadores pasan a los del diseñador en ese modo y el desglose se filtra; después se puede aplicar un contador encima (intersección).
 
 ## 6. El PDF
