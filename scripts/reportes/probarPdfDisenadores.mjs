@@ -217,7 +217,7 @@ await prueba('(f) tienda y asesor: se generan, la franja sigue en dos filas y no
   const cont = { ingresados: 12, urgentes: { total: 6, porcentaje: 50 }, sinEntregar: 3, atrasados: { total: 2, anteriores: 1, actuales: 1 }, recibidos: { total: 5, conAtraso: 2, sinAtraso: 3 } };
   const tienda = { ...base, tipo: 'actividad-tienda', titulo: 'Tiendas', contadores: { ...cont, porTienda: [{ id: 1, nombre: 'Tienda 1', total: 12, urgentes: 6 }] } };
   const asesor = { ...base, tipo: 'actividad-asesor', titulo: 'Asesores', contadores: { ...cont, porTienda: [], porAsesor: [{ id: 1, nombre: 'Asesor 1', total: 12, urgentes: 6 }] } };
-  for (const [r, titulo] of [[tienda, 'VALES INGRESADOS POR TIENDA'], [asesor, 'VALES INGRESADOS POR ASESOR']]) {
+  for (const [r, titulo] of [[tienda, 'VALES CREADOS POR TIENDA'], [asesor, 'VALES CREADOS POR ASESOR']]) {
     const info = await inspeccionar(await generar(r));
     console.log('     ', r.tipo, 'páginas:', info.paginas.length, '· alto de franja:', alturas(info).join(','));
     assert.deepEqual(alturas(info).slice(0, 1), [72], 'la franja de tiendas/asesores mide 72 pt');
@@ -264,7 +264,7 @@ await prueba('(i) 14 tiendas: salen las 14 y no hay fila «Otras»', async () =>
   const info = await inspeccionar(await generar(r));
   for (let k = 1; k <= 14; k += 1) tiene(info, `Tienda ${k}`);
   assert.ok(!info.textos.some(t => t.texto.startsWith('Otras (')), 'ya no hay fila «Otras»');
-  tiene(info, 'Por vencer'); assert.ok(!info.textos.some(t => t.texto === 'Sin entregar'), 'el rótulo es «Por vencer» también en tiendas');
+  tiene(info, 'Pendientes aún en plazo'); assert.ok(!info.textos.some(t => t.texto === 'Por vencer'), 'tiendas usa «Pendientes aún en plazo»');
   dentroDeMargenes(info, '(i)');
 });
 

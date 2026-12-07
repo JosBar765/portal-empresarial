@@ -26,6 +26,11 @@ const ETIQUETAS = {
   entregadosSinAtraso: 'Entregados: Sin atraso'
 };
 
+// Reportes 1 y 2 hablan como gerencia (creados y recibidos); 3 y 4 conservan sus palabras.
+const ES_REPORTE_RECIBIDOS = new Set(['actividad-tienda', 'actividad-asesor']);
+const ETIQUETAS_RECIBIDOS = { ...ETIQUETAS, sinEntregar: 'Pendientes aún en plazo', entregados: 'Recibidos', entregadosConAtraso: 'Recibidos con atraso', entregadosSinAtraso: 'Recibidos a tiempo' };
+const etiquetasDe = (tipo) => (ES_REPORTE_RECIBIDOS.has(tipo) ? ETIQUETAS_RECIBIDOS : ETIQUETAS);
+
 const vacia = (sec) => ({ ...sec, total: 0, grupos: [] });
 
 // Un grupo que no pierde vales se deja tal cual (su total exacto viene de la consulta).
@@ -61,8 +66,8 @@ function filtrarDesglose(reporte, { estado = null, urgentes = false } = {}) {
   return resultado;
 }
 
-function etiquetaFiltroDesglose({ estado = null, urgentes = false } = {}) {
-  return [ETIQUETAS[estado], urgentes ? 'Urgentes' : null].filter(Boolean).join(' + ');
+function etiquetaFiltroDesglose({ estado = null, urgentes = false } = {}, tipo = null) {
+  return [etiquetasDe(tipo)[estado], urgentes ? 'Urgentes' : null].filter(Boolean).join(' + ');
 }
 
 // Etiqueta de la barra elegida en la gráfica: la misma de la pantalla (T.pdfFiltroGrupo en reportes2/textos.js; lo cruza probarEnfoqueDisenador.mjs).
@@ -87,8 +92,8 @@ function contadoresEnfocados(contadores, id, { modo = null, urgentes = false } =
 // (barra elegida, urgentes, estado). Deja `filtroDesglose` solo si hay filtro por contador (el PDF distingue «filtro sin vales»).
 function aplicarFiltroPdf(reporte, { desgloseEstado = null, desgloseUrgentes = false } = {}) {
   const filtro = { estado: desgloseEstado, urgentes: desgloseUrgentes };
-  const etiqueta = etiquetaFiltroDesglose(filtro);
-  const partes = [reporte.enfoqueEtiqueta, desgloseUrgentes ? 'Urgentes' : null, ETIQUETAS[desgloseEstado]].filter(Boolean);
+  const etiqueta = etiquetaFiltroDesglose(filtro, reporte.tipo);
+  const partes = [reporte.enfoqueEtiqueta, desgloseUrgentes ? 'Urgentes' : null, etiquetasDe(reporte.tipo)[desgloseEstado]].filter(Boolean);
   if (!partes.length) return reporte;
   const base = etiqueta ? filtrarDesglose(reporte, filtro) : reporte;
   return { ...base, filtroDesglose: etiqueta || reporte.enfoqueEtiqueta, resumenFiltros: [...(reporte.resumenFiltros || []), `Filtrado por: ${partes.join(' · ')}`] };
@@ -111,4 +116,4 @@ function soloGrupoDesglose(reporte, id) {
 // Barras del diseñador: estado del desglose por modo (espejo de `ESTADO_DE_MODO` del frontend, enfoque.js).
 const ESTADO_DE_MODO = { entregados: 'entregados', tarde: 'entregadosConAtraso' };
 
-module.exports = { ESTADOS_DESGLOSE, ESTADO_DE_MODO, filtrarDesglose, etiquetaFiltroDesglose, aplicarFiltroPdf, soloGrupoDesglose, etiquetaEnfoque, contadoresEnfocados };
+module.exports = { ESTADOS_DESGLOSE, ESTADO_DE_MODO, ES_REPORTE_RECIBIDOS, filtrarDesglose, etiquetaFiltroDesglose, aplicarFiltroPdf, soloGrupoDesglose, etiquetaEnfoque, contadoresEnfocados };

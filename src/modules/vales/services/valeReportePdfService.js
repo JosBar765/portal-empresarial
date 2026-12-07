@@ -6,6 +6,7 @@ const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
 const { conSimboloPorcentaje, detalleUrgentes, detalleEfectividad, detalleATiempo } = require('./valeReporteContadores');
 const { NOTA_TALLERES } = require('./valeReporteTalleres');
 const { NOTA_DISENADORES } = require('./valeReporteDisenadores');
+const { ES_REPORTE_RECIBIDOS } = require('./valeReporteFiltroDesglose');
 const { dibujarReporteGerencia, ES_REPORTE_GERENCIA } = require('./reporteGerenciaPdfService');
 
 const PAGE_WIDTH = 612; // Carta vertical
@@ -36,6 +37,11 @@ const SECCIONES_PDF = [
 ];
 // Títulos de Reportes 2 (reportes `actividad-*`): sección de atrasados del período, sin entregar y atrasados anteriores al período.
 const TITULOS_REPORTES2 = { atrasados: 'ATRASADOS (PERÍODO ACTUAL)', noEntregados: 'POR VENCER', vigentes: 'ATRASADOS (ANTERIORES AL PERÍODO)' };
+// Reportes 1 y 2 (`ES_REPORTE_RECIBIDOS`) usan las palabras de gerencia; el resto, las de siempre.
+const TITULOS_RECIBIDOS = { noEntregados: 'PENDIENTES AÚN EN PLAZO', entregados: 'RECIBIDOS' };
+const ROTULOS_ENTREGA = { creados: 'Ingresados', porVencer: 'Por vencer', entregados: 'Entregados', conAtraso: 'Con atraso', sinAtraso: 'Sin atraso', columnaAtraso: 'Con atraso' };
+const ROTULOS_RECIBIDOS = { creados: 'Vales creados', porVencer: 'Pendientes aún en plazo', entregados: 'Recibidos', conAtraso: 'Recibidos con atraso', sinAtraso: 'Recibidos a tiempo', columnaAtraso: 'Recibido con atraso' };
+const rotulosDe = (tipo) => (ES_REPORTE_RECIBIDOS.has(tipo) ? ROTULOS_RECIBIDOS : ROTULOS_ENTREGA);
 const TITULOS_PDF = { actividad: 'REPORTE DE ACTIVIDAD', rendimiento: 'REPORTE DE RENDIMIENTO', 'actividad-tienda': 'REPORTE DE ACTIVIDAD DE TIENDAS',
   'actividad-taller': 'REPORTE DE ACTIVIDAD DE TALLERES', 'actividad-disenador': 'REPORTE DE ACTIVIDAD DE DISEÑADORES', 'actividad-asesor': 'REPORTE DE ACTIVIDAD DE ASESORES',
   'cumplimiento-talleres': 'REPORTE DE TALLERES DE DISEÑO Y CUMPLIMIENTO', 'vendedores-tiendas': 'REPORTE DE VENDEDORES Y TIENDAS' };
@@ -141,13 +147,13 @@ class ValeReportePdfService {
   // Reporte de actividad: atrasados antes del período y las tres secciones del período (o la lista del Asesor y del Diseñador).
   _actividad(ctx, reporte) {
     if (reporte.contadores) {
-      this._contadoresActividad(ctx, reporte.contadores);
+      this._contadoresActividad(ctx, reporte.contadores, rotulosDe(reporte.tipo));
       // La gráfica es por asesor en el reporte de asesores y por tienda en el de tiendas.
       if (reporte.tipo === 'actividad-disenador') this._graficaDisenadores(ctx, reporte.contadores.porDisenador, { notaArriba: NOTA_DISENADORES, notaFinal: null });
       // Talleres: el mismo diseño; la nota de los vales en varios talleres va impresa bajo el título (en pantalla es un ícono con ayuda).
       else if (reporte.tipo === 'actividad-taller') this._graficaDisenadores(ctx, reporte.contadores.porTaller, { titulo: 'VALES ASIGNADOS Y ENTREGADOS POR TALLER', notaArriba: NOTA_TALLERES, notaFinal: null, unidad: 'talleres' });
-      else if (reporte.tipo === 'actividad-asesor') this._graficaBarras(ctx, reporte.contadores.porAsesor, 'VALES INGRESADOS POR ASESOR', 'asesores', { apilada: true });
-      else this._graficaBarras(ctx, reporte.contadores.porTienda, 'VALES INGRESADOS POR TIENDA', 'tiendas');
+      else if (reporte.tipo === 'actividad-asesor') this._graficaBarras(ctx, reporte.contadores.porAsesor, 'VALES CREADOS POR ASESOR', 'asesores', { apilada: true });
+      else this._graficaBarras(ctx, reporte.contadores.porTienda, 'VALES CREADOS POR TIENDA', 'tiendas');
     }
     if (reporte.incluirDesglose === false) return; // sin desglose: solo los contadores y la gráfica (el dueño lo elige al descargar)
     if (reporte.contadores) this._divisionDesglose(ctx);
@@ -164,7 +170,7 @@ class ValeReportePdfService {
   // Franja de contadores del reporte de actividad de tienda, en dos filas (maqueta aprobada en Figma, ~9 % de la página):
   // Ingresados · Urgentes · Sin entregar / Atrasados (anteriores, actuales) · Entregados (con atraso, sin atraso).
   // Reporte de diseñadores (trae `efectividad`): sin Urgentes, y la primera fila es Ingresados · Efectividad · Entregas a tiempo · Sin entregar.
-  _contadoresActividad(ctx, c) {
+  _contadoresActividad(ctx, c, R = ROTULOS_ENTREGA) {
     const conEfectividad = c.efectividad !== undefined;
     const ALTO = 72; const FILA = 36;
     const top = ctx.y + 6;
@@ -186,13 +192,13 @@ class ValeReportePdfService {
       });
     };
     const u = c.urgentes || {}; const a = c.atrasados || {}; const r = c.recibidos || {};
-    celda(10, 0, 'Ingresados', num(c.ingresados));
+    celda(10, 0, R.creados, num(c.ingresados));
     if (conEfectividad) {
       const recibidos = Number(r.total) || 0; const aTiempo = recibidos - (Number(r.conAtraso) || 0);
       const detalle = (texto) => [{ texto, color: GRIS, size: 7.5, bold: false, hueco: 5 }];
       // Textos de detalle iguales a los de la pantalla; la tarjeta de Efectividad es más ancha porque lleva «(N atrasados)».
       separador(80, 0);
-      celda(90, 0, 'Por vencer', num(c.sinEntregar));
+      celda(90, 0, R.porVencer, num(c.sinEntregar));
       separador(150, 0);
       celda(160, 0, 'Efectividad', conSimboloPorcentaje(c.efectividad), detalle(detalleEfectividad(recibidos, Number(c.ingresados) || 0, Number(a.actuales) || 0)));
       separador(370, 0);
@@ -201,12 +207,12 @@ class ValeReportePdfService {
       separador(180, 0);
       celda(192, 0, 'Urgentes', conSimboloPorcentaje(u.porcentaje), [{ texto: detalleUrgentes(Number(u.total) || 0, Number(c.ingresados) || 0), color: GRIS, size: 7.5, bold: false, hueco: 5 }]);
       separador(360, 0);
-      celda(372, 0, 'Por vencer', num(c.sinEntregar));
+      celda(372, 0, R.porVencer, num(c.sinEntregar));
     }
     linea(MARGIN + 10, top - FILA, MARGIN + ctx.anchoContenido - 10, top - FILA);
     celda(10, 1, 'Atrasados', num(a.total), [{ texto: `Anteriores ${num(a.anteriores)}`, color: ROJO }, { texto: `Actuales ${num(a.actuales)}`, color: ROJO }]);
     separador(270, 1);
-    celda(282, 1, 'Entregados', num(r.total), [{ texto: `Con atraso ${num(r.conAtraso)}`, color: ROJO }, { texto: `Sin atraso ${num(r.sinAtraso)}`, color: verde }]);
+    celda(282, 1, R.entregados, num(r.total), [{ texto: `${R.conAtraso} ${num(r.conAtraso)}`, color: ROJO }, { texto: `${R.sinAtraso} ${num(r.sinAtraso)}`, color: verde }]);
     ctx.y = top - ALTO - 8;
   }
 
@@ -219,7 +225,7 @@ class ValeReportePdfService {
     ctx.y -= 14;
   }
 
-  // «Vales ingresados por tienda» (o por asesor): barras horizontales de mayor a menor (las 10 primeras y el resto sumado en «Otras»); la que
+  // «Vales creados por tienda» (o por asesor): barras horizontales de mayor a menor (las 10 primeras y el resto sumado en «Otras»); la que
   // más mete en azul y las demás en gris. `lista` es [{ nombre, total }]; llega en null si no corresponde (una sola tienda en el filtro).
   // `apilada` (reporte de asesores): cada barra se divide en vales no urgentes (azul) y urgentes (ámbar, como en pantalla) con su leyenda;
   // como el color pasa a significar «urgente», no se resalta la mayor. `lista` trae entonces `urgentes`.
@@ -248,7 +254,7 @@ class ValeReportePdfService {
     // La columna de nombres mide lo que el nombre más largo (con un tope) y los nombres van a la derecha, junto al arranque de las barras.
     const anchoDe = (f) => ctx.font.widthOfTextAtSize(limpiar(f.nombre), 7.5);
     const anchoNombre = Math.min(TOPE_NOMBRE, Math.max(...filas.map(anchoDe)));
-    // El porcentaje va en la punta de cada barra (se reserva su ancho al final de la pista) y la columna de la derecha lleva la cantidad.
+    // En la punta de cada barra va el porcentaje y en la columna derecha la cantidad; la apilada, al revés (la punta reserva su ancho).
     const reservaPct = ctx.font.widthOfTextAtSize('100 %', 7.5) + 5;
     const x0 = MARGIN + anchoNombre + 8; const anchoPista = ctx.anchoContenido - anchoNombre - ANCHO_VALOR - 16 - reservaPct;
     // «Otras» suma varias tiendas: no lleva barra (no es comparable con una sola) y no escala a las demás.
@@ -261,24 +267,32 @@ class ValeReportePdfService {
       this._texto(ctx, nombre, MARGIN + anchoNombre - anchoTexto, base, { size: 7.5 });
       const ancho = Math.max(f.total / maxFila * anchoPista, f.total > 0 ? 1.5 : 0);
       const yBarra = ctx.y - FILA + (FILA - ALTO_BARRA) / 2;
+      let largo = ancho; // dónde termina lo dibujado
       if (ancho > 0 && !f.otras && apilada) {
-        // Dos tramos con un hueco de 1,5 pt: el azul (no urgentes) y, a continuación, el ámbar (urgentes) con su cantidad, siempre visible.
+        // Dos tramos con un hueco de 1,5 pt: azul (no urgentes) y ámbar (urgentes), cada uno con su cantidad dentro.
         const HUECO = 1.5;
-        const n = String(f.urgentes);
-        const wN = ctx.fontBold.widthOfTextAtSize(n, 6.5);
-        // Mínimo de wN + 4 para que quepa la cifra aunque sea un solo vale.
-        const anchoUrg = f.urgentes > 0 ? Math.max(f.urgentes / maxFila * anchoPista, wN + 4) : 0;
-        const anchoBase = Math.max(ancho - anchoUrg - (anchoUrg ? HUECO : 0), 0);
-        if (anchoBase > 0) ctx.page.drawRectangle({ x: x0, y: yBarra, width: anchoBase, height: ALTO_BARRA, color: COLOR_SERIE_A });
-        if (anchoUrg > 0) {
-          ctx.page.drawRectangle({ x: x0 + anchoBase + (anchoBase ? HUECO : 0), y: yBarra, width: anchoUrg, height: ALTO_BARRA, color: AMBAR });
-          this._texto(ctx, n, x0 + anchoBase + (anchoBase ? HUECO : 0) + (anchoUrg - wN) / 2, yBarra + 2.3, { size: 6.5, bold: true, color: BLANCO });
-        }
+        const urgentes = Math.min(f.urgentes, f.total);
+        const noUrgentes = f.total - urgentes;
+        // Mínimo para que quepa la cifra aunque sea un solo vale.
+        const minimo = (n) => ctx.fontBold.widthOfTextAtSize(String(n), 6.5) + 4;
+        const hueco = urgentes && noUrgentes ? HUECO : 0;
+        let anchoUrg = urgentes ? Math.max(urgentes / maxFila * anchoPista, minimo(urgentes)) : 0;
+        const anchoBase = noUrgentes ? Math.max(ancho - anchoUrg - hueco, minimo(noUrgentes)) : 0;
+        // Si el azul tomó su mínimo, el ámbar le cede ese ancho.
+        if (anchoUrg) anchoUrg = Math.max(Math.min(anchoUrg, ancho - anchoBase - hueco), minimo(urgentes));
+        const tramo = (x, w, n, color) => {
+          if (!w) return;
+          ctx.page.drawRectangle({ x, y: yBarra, width: w, height: ALTO_BARRA, color });
+          this._texto(ctx, String(n), x + (w - ctx.fontBold.widthOfTextAtSize(String(n), 6.5)) / 2, yBarra + 2.3, { size: 6.5, bold: true, color: BLANCO });
+        };
+        tramo(x0, anchoBase, noUrgentes, COLOR_SERIE_A);
+        tramo(x0 + anchoBase + hueco, anchoUrg, urgentes, AMBAR);
+        largo = anchoBase + hueco + anchoUrg;
       } else if (ancho > 0 && !f.otras) ctx.page.drawRectangle({ x: x0, y: yBarra, width: ancho, height: ALTO_BARRA, color: f.lider ? COLOR_SERIE_A : rgb(0.58, 0.64, 0.72) });
       // «Otras» no lleva barra: su porcentaje arranca donde empezaría una.
-      this._texto(ctx, `${pct(f.total)} %`, x0 + (f.otras ? 0 : ancho) + 4, base, { size: 7.5 });
-      const cantidad = String(f.total);
-      this._texto(ctx, cantidad, ctx.ancho - MARGIN - ctx.font.widthOfTextAtSize(limpiar(cantidad), 7.5), base, { size: 7.5 });
+      const [punta, columna] = apilada ? [String(f.total), `${pct(f.total)} %`] : [`${pct(f.total)} %`, String(f.total)];
+      this._texto(ctx, punta, x0 + (f.otras ? 0 : largo) + 4, base, { size: 7.5 });
+      this._texto(ctx, columna, ctx.ancho - MARGIN - ctx.font.widthOfTextAtSize(limpiar(columna), 7.5), base, { size: 7.5 });
       ctx.y -= FILA;
     });
     ctx.y -= 8;
@@ -566,10 +580,10 @@ class ValeReportePdfService {
       const datos = g.secciones[sec.clave];
       if (!datos.total) continue;
       // Los reportes de actividad de Reportes 2 renombran estas secciones; Actividad y Rendimiento conservan sus títulos.
-      // En el reporte de diseñadores «Sin entregar» se llama «Por vencer».
-      const titulo = (String(reporte.tipo).startsWith('actividad-') && TITULOS_REPORTES2[sec.clave]) || sec.titulo;
+      const titulo = (ES_REPORTE_RECIBIDOS.has(reporte.tipo) && TITULOS_RECIBIDOS[sec.clave])
+        || (String(reporte.tipo).startsWith('actividad-') && TITULOS_REPORTES2[sec.clave]) || sec.titulo;
       this._titulo(ctx, `${titulo} (${datos.total})`);
-      this._gruposPdf(ctx, datos.grupos, sec.clave, esTaller);
+      this._gruposPdf(ctx, datos.grupos, sec.clave, esTaller, rotulosDe(reporte.tipo).columnaAtraso);
     }
   }
 
@@ -588,12 +602,12 @@ class ValeReportePdfService {
 
   // Cada persona (o taller/tienda) con sus vales. «Atraso» solo en las secciones de atrasados; «Con atraso» solo en entregados, donde la
   // fila completa se remarca si se entregó con atraso.
-  _gruposPdf(ctx, grupos, clave, esTaller) {
+  _gruposPdf(ctx, grupos, clave, esTaller, columnaAtraso = ROTULOS_ENTREGA.columnaAtraso) {
     const columnas = [
       { label: 'Vale', ancho: 1.8 }, ...(esTaller ? [{ label: 'Ingreso', ancho: 1.3 }] : []), { label: 'Estado', ancho: 2.6 },
       { label: 'Entrega', ancho: 1, centro: true },
       ...(clave === 'atrasados' ? [{ label: 'Atraso', ancho: 1, centro: true }] : []),
-      ...(clave === 'entregados' ? [{ label: 'Con atraso', ancho: 1.1, centro: true }] : [])
+      ...(clave === 'entregados' ? [{ label: columnaAtraso, ancho: 1.1, centro: true }] : [])
     ];
     const ingreso = (v) => {
       const [fecha, hora] = String(v.creadoEn).split(' ');

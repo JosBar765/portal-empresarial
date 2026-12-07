@@ -67,11 +67,14 @@ for (const [etiqueta, tipo, T, contadores, tieneEfectividad] of [
   const rol = tipo.replace('actividad-', '');
   const r = { tipo, rol, titulo: `Actividad de ${etiqueta}`, periodo: { etiqueta: 'Noviembre 2026', titulo: 'Fecha de entrega: Noviembre 2026' }, resumenFiltros: ['Todos'], evaluados: [], tablas: [], incluirDesglose: true, contadores, grupos: gruposVacios(rol) };
   const textos = await textosDelPdf(await generar(r));
-  const rotuloSin = 'Por vencer'; // el mismo rótulo en los cuatro reportes
+  const recibidos = !tieneEfectividad; // tiendas y asesores hablan como gerencia
+  const rotuloSin = recibidos ? 'Pendientes aún en plazo' : 'Por vencer';
   assert.equal(T.contSinEntregar, rotuloSin, `${etiqueta}: la pantalla dice «${T.contSinEntregar}»`);
   tiene(textos, T.contIngresados); tiene(textos, String(contadores.ingresados)); tiene(textos, rotuloSin); tiene(textos, String(contadores.sinEntregar));
   tiene(textos, T.contAtrasados); tiene(textos, `Anteriores ${contadores.atrasados.anteriores}`); tiene(textos, `Actuales ${contadores.atrasados.actuales}`);
-  tiene(textos, T.contEntregados); tiene(textos, `Con atraso ${contadores.recibidos.conAtraso}`); tiene(textos, `Sin atraso ${contadores.recibidos.sinAtraso}`);
+  tiene(textos, T.contEntregados); tiene(textos, `${T.contConAtraso} ${contadores.recibidos.conAtraso}`); tiene(textos, `${T.contSinAtraso} ${contadores.recibidos.sinAtraso}`);
+  assert.equal(T.contIngresados, recibidos ? 'Vales creados' : 'Ingresados'); assert.equal(T.contEntregados, recibidos ? 'Recibidos' : 'Entregados');
+  if (recibidos) tiene(textos, `VALES CREADOS POR ${T.columna.toUpperCase()}`);
   if (tieneEfectividad) {
     tiene(textos, T.contEfectividad); tiene(textos, conSimboloPorcentaje(contadores.efectividad));
     tiene(textos, T.contDetalleEfectividad(35, 58, 18), 'el PDF debe traer el mismo detalle de Efectividad que la pantalla (con los atrasados)');
@@ -126,6 +129,14 @@ const esperadasEstados = {
 };
 for (const [estado, texto] of Object.entries(esperadasEstados)) assert.equal(FD.etiquetaFiltroDesglose({ estado }), texto, `etiqueta de «${estado}»`);
 assert.equal(FD.etiquetaFiltroDesglose({ urgentes: true }), TEXTOS_TIENDA.contUrgentes);
+for (const [tipo, T] of [['actividad-tienda', TEXTOS_TIENDA], ['actividad-asesor', TEXTOS_ASESOR]]) {
+  const porEstado = {
+    sinEntregar: T.contSinEntregar, atrasados: T.contAtrasados, entregados: T.contEntregados,
+    atrasadosAnteriores: T.filtroCategoria(T.contAtrasados, T.contAnteriores), atrasadosActuales: T.filtroCategoria(T.contAtrasados, T.contActuales),
+    entregadosConAtraso: T.filtroCategoria(T.contEntregados, T.contConAtraso), entregadosSinAtraso: T.filtroCategoria(T.contEntregados, T.contSinAtraso)
+  };
+  for (const [estado, texto] of Object.entries(porEstado)) assert.equal(FD.etiquetaFiltroDesglose({ estado }, tipo), texto, `${tipo}: etiqueta de «${estado}»`);
+}
 ok(true, 'etiquetas de los filtros por contador: las mismas palabras en pantalla y PDF (7 estados + urgentes)');
 
 // contadores de una barra: la pantalla (enfocarPayload) y el servidor/PDF (contadoresEnfocados) dan lo mismo, con Efectividad y Entregas a tiempo propias

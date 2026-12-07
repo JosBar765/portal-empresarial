@@ -101,11 +101,14 @@
 .rep2-gt-seg { display: flex; align-items: center; justify-content: center; min-width: 2px; height: 100%; overflow: hidden; font-size: 11px; font-weight: 700; line-height: 1; color: #fff; }
 .rep2-gt-seg--base { background: var(--color-primary); }
 /* Ámbar con texto oscuro (contraste); el ancho mínimo deja ver la cifra aunque sea un solo vale. */
-.rep2-gt-seg--urgente { background: var(--color-warning); color: #fff; min-width: 16px; cursor: pointer; }
+.rep2-gt-seg--urgente { background: var(--color-warning); color: #fff; cursor: pointer; }
 /* Enfoque solo de urgentes: el tramo ámbar lleva su propio contorno (hacia adentro, para no tapar al vecino). */
 .rep2-gt-fila--elegida-urgentes .rep2-gt-seg--urgente { outline: 2px solid var(--color-text); outline-offset: -2px; }
 .rep2-gt--interactiva .rep2-gt-nombre { cursor: pointer; }
 .rep2-gt-seg:last-child { border-radius: 0 4px 4px 0; }
+/* Cada tramo cabe su cifra y la barra corta crece lo necesario, así el total de la punta no la pisa. */
+.rep2-gt-barra--apilada { min-width: min-content; }
+.rep2-gt-barra--apilada .rep2-gt-seg { box-sizing: border-box; min-width: max-content; padding: 0 5px; }
 .rep2-gt-leyenda { display: flex; flex-wrap: wrap; gap: 16px; margin: -8px 0 12px; font-size: var(--text-sm); color: var(--color-text-secondary); }
 .rep2-gt-sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
 .rep2-gt-sw--base { background: var(--color-primary); }

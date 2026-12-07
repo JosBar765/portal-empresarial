@@ -27,7 +27,7 @@ Los permisos los crean dos migraciones idempotentes, concedidas **solo al Admini
 | 5. Talleres de Diseño y Cumplimiento | `vales.reporte_cumplimiento_talleres` | taller y diseñador | talleres, diseñadores, personal con 0 vales | el vale en un taller; entregado = aprobado en todos sus talleres activos |
 | 6. Vendedores y Tiendas | `vales.reporte_vendedores_tiendas` | tienda y asesor | tiendas, asesores, personal con 0 vales | el vale; recibido = llegó al asesor |
 
-Los reportes 1 a 4 **siguen y se quitarán más adelante**; las secciones 3 y 4 de abajo describen esos cuatro. Los reportes 5 y 6 tienen reglas propias (`flujo_vale_de_arte.md` §11.1) y **no tienen PDF ni Excel**. Permisos y meta: migración `reportes_gerencia`.
+Los reportes 1 a 4 **se conservan** como históricos, solo para el Administrador; las secciones 3 y 4 de abajo describen esos cuatro. Los reportes 5 y 6 tienen reglas propias (`flujo_vale_de_arte.md` §11.1) y **no tienen PDF ni Excel**. Permisos y meta: migración `reportes_gerencia`.
 
 **Piezas compartidas por 5 y 6** (nuevas; no usan `armar` ni `actividadReporte.js`):
 
