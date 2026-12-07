@@ -185,7 +185,7 @@ export async function mostrarReportar(cont) {
     f.avisoPais ? h('div', { class: 'inc-banner inc-banner--info' }, icono('information-circle-outline'), h('span', { text: `${f.avisoPais} Elige otra tienda de la lista.` })) : null,
     h('div', { class: 'inc-reportar-cuerpo' },
       h('div', { class: 'inc-reportar-formulario' },
-        h('section', { class: 'inc-card inc-seccion' }, h('h2', { text: '1. Foto del problema' }), fotos.el),
+        h('section', { class: 'inc-card inc-seccion inc-seccion--fotos' }, h('h2', { text: '1. Foto del problema' }), fotos.el),
         h('section', { class: 'inc-card inc-seccion' }, h('h2', { text: '2. ¿Dónde está?' }),
           h('div', { class: 'inc-rejilla' }, campo('rep-tienda', 'Ubicación *', selTienda.el, { clave: 'tiendaId' }), campo('rep-zona', 'Zona *', selZona, { clave: 'zonaId' }))),
         h('section', { class: 'inc-card inc-seccion' }, h('h2', { text: '3. ¿Qué pasó?' }),

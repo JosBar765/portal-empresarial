@@ -72,6 +72,15 @@ async function verificar() {
   const destinosAntes = await db.query('SELECT rol_id, activo, orden FROM incidencia_roles_destino', [], 'cb:destinos_antes');
   await db.query('DELETE FROM incidencia_roles_destino', [], 'cb:destinos_vaciar');
   for (const rol of new Set([cuentas.A.rol, cuentas.S.rol, cuentas.G.rol])) await db.query('INSERT INTO incidencia_roles_destino (rol_id, activo, orden) VALUES (?, 1, ?)', [rol, rol], 'cb:destino');
+  // La base es desechable: se parte sin el personal que siembran las migraciones. A y B solo reportan: sus supervisores son
+  // S, S2 y G (equipo 1); G no puede asignar, así que no se ofrece; G tampoco asigna, y su supervisor es S2 (equipo 2).
+  for (const tabla of ['incidencia_verificadores', 'incidencia_equipos']) await db.query(`DELETE FROM ${tabla}`, [], 'cb:partir_limpio');
+  await db.query('DELETE FROM incidencia_tecnicos WHERE usuario_id <> ?', [cuentas.T.id], 'cb:otros_tecnicos');
+  for (const [nombre, miembros, supervisores] of [['Caja negra asesoras', [cuentas.A, cuentas.B], [cuentas.S, cuentas.S2, cuentas.G]], ['Caja negra gerencia', [cuentas.G], [cuentas.S2]]]) {
+    const { insertId } = await db.query('INSERT INTO incidencia_equipos (nombre) VALUES (?)', [nombre], 'cb:equipo');
+    for (const p of miembros) await db.query('INSERT INTO incidencia_equipo_miembros VALUES (?, ?)', [insertId, p.id], 'cb:miembro');
+    for (const p of supervisores) await db.query('INSERT INTO incidencia_equipo_supervisores VALUES (?, ?)', [insertId, p.id], 'cb:supervisor');
+  }
   const [{ tienda }] = await db.query('SELECT tienda_id AS tienda FROM asesores WHERE usuario_id = ?', [cuentas.A.id], 'cb:tienda');
   const [{ z }] = await db.query('SELECT id AS z FROM incidencia_zonas WHERE tienda_id IS NULL ORDER BY orden LIMIT 1', [], 'cb:zona');
   const [{ cat }] = await db.query("SELECT id AS cat FROM incidencia_categorias WHERE nombre = 'Eléctrica'", [], 'cb:cat');
@@ -132,20 +141,21 @@ async function verificar() {
     r = await A.get(`/api/incidencias/${id1}`);
     const destinos = (r.d.opciones && r.d.opciones.destinos) || [];
     prueba('quien reportó puede pasarla mientras nadie la toma', r.s === 200 && r.d.acciones.reasignar === true && r.d.incidencia.estado === 'en_buzon');
-    prueba('y ve a supervisores, gerencia y técnicos, no a sí misma ni a roles que no reciben', [S.id, S2.id, G.id, T.id].every(id => destinos.some(d => d.id === id)) && !destinos.some(d => d.id === A.id) && !destinos.some(d => d.id === X.id), j(destinos.map(d => d.nombre)));
-    prueba('lo que queda se explica: técnicos «En proceso», demás «En gestión»', destinos.find(d => d.id === T.id).queda === 'en_proceso' && destinos.find(d => d.id === S.id).queda === 'en_gestion');
+    prueba('y ve SOLO a sus supervisores que pueden asignar: ni técnicos, ni quien no asigna, ni nadie más', destinos.length === 2 && [S.id, S2.id].every(id => destinos.some(d => d.id === id)), j(destinos.map(d => d.nombre)));
+    prueba('a quien la reciba le llega «En gestión» y la pantalla sabe que viene de su equipo', destinos.every(d => d.queda === 'en_gestion' && d.grupo === 'supervisor') && r.d.opciones.supervision.origen === 'equipo', j(r.d.opciones.supervision));
     r = await T.get('/api/incidencias?vista=buzon');
     prueba('un técnico la ve en el buzón mientras está sin tomar', r.s === 200 && r.d.items.some(i => i.id === id1));
 
     // ============================================================ 3. Entradas inválidas al pasar
     console.log('Entradas inválidas al pasar');
     const casos = [
-      ['sin motivo', { tecnicoId: S.id }], ['motivo vacío', { tecnicoId: S.id, motivo: '   ' }], ['motivo de 2 letras', { tecnicoId: S.id, motivo: 'ok' }],
+      ['motivo de 2 letras', { tecnicoId: S.id, motivo: 'ok' }],
       ['motivo de 300 letras', { tecnicoId: S.id, motivo: 'x'.repeat(300) }], ['sin destinatario', { motivo: 'Para que la vea otra persona' }],
       ['destinatario texto', { tecnicoId: 'abc', motivo: 'Para que la vea otra persona' }], ['destinatario 0', { tecnicoId: 0, motivo: 'Para que la vea otra persona' }],
       ['destinatario negativo', { tecnicoId: -5, motivo: 'Para que la vea otra persona' }], ['destinatario inexistente', { tecnicoId: 99999999, motivo: 'Para que la vea otra persona' }],
       ['destinatario objeto', { tecnicoId: { $gt: 0 }, motivo: 'Para que la vea otra persona' }], ['destinatario con SQL', { tecnicoId: '1 OR 1=1', motivo: 'Para que la vea otra persona' }],
-      ['persona de un rol que no recibe', { tecnicoId: X.id, motivo: 'Para que la vea otra persona' }]
+      ['persona que no es su supervisor', { tecnicoId: X.id, motivo: 'Para que la vea otra persona' }],
+      ['un técnico (no es su supervisor)', { tecnicoId: T.id, motivo: 'Para que la vea otra persona' }]
     ];
     for (const [nombre, cuerpo] of casos) { r = await A.post(`/api/incidencias/${id1}/reasignar`, cuerpo); prueba(`pasar con ${nombre} → 400`, r.s === 400, `${r.s} ${j(r.d)}`); }
     r = await A.http('POST', `/api/incidencias/${id1}/reasignar`, '{"tecnicoId": 1, ');
@@ -257,7 +267,8 @@ async function verificar() {
     prueba('la asesora ve la constancia y al proveedor en el historial', r.s === 200 && r.d.eventos.some(e => e.tipo === 'cierre' && e.datos && e.datos.mismaPersona) && r.d.eventos.some(e => e.datos && e.datos.externo));
     // Quien aprueba otro trabajo no deja constancia de «misma persona».
     const id3 = await reportar(A, 'Falla el tomacorriente de la caja');
-    await pasar(A, id3, T.id, 'Es de electricidad.');
+    await pasar(A, id3, S.id, 'Es de electricidad.');
+    await pasar(S, id3, T.id, 'Es de electricidad.');
     await enviarVerificacion(T, id3);
     r = await S.post(`/api/incidencias/${id3}/aprobar`, {});
     prueba('cuando aprueba otra persona no hay constancia de «misma persona»', r.s === 200 && !(r.d.eventos.find(e => e.tipo === 'cierre').datos || {}).mismaPersona, j(r.d && r.d.eventos.find(e => e.tipo === 'cierre')));
@@ -321,12 +332,14 @@ async function verificar() {
     const id10 = await reportar(A, 'El aire del pasillo gotea');
     r = await ADM.http('PUT', '/api/incidencias/configuracion/destinos', { roles: [{ rolId: S.rol, recibe: false }] });
     prueba('el administrador apaga el rol de supervisión', r.s === 200 && r.d.roles.find(x => x.id === S.rol).recibe === false, `${r.s}`);
-    r = await A.get(`/api/incidencias/${id10}`);
-    prueba('los supervisores dejan de aparecer entre los destinos', r.s === 200 && !r.d.opciones.destinos.some(d => d.id === S.id) && r.d.opciones.destinos.some(d => d.id === G.id));
-    r = await pasar(A, id10, S.id);
+    r = await S2.get(`/api/incidencias/${id10}`);
+    prueba('los supervisores dejan de aparecer entre los destinos de quien asigna', r.s === 200 && !r.d.opciones.destinos.some(d => d.id === S.id) && r.d.opciones.destinos.some(d => d.id === G.id));
+    r = await pasar(S2, id10, S.id);
     prueba('y pasársela a un supervisor por la fuerza → 400', r.s === 400, `${r.s} ${j(r.d)}`);
+    r = await A.get(`/api/incidencias/${id10}`);
+    prueba('quien solo reporta no depende de los roles destino: sigue viendo a sus supervisores', r.s === 200 && r.d.opciones.destinos.some(d => d.id === S.id));
     await ADM.http('PUT', '/api/incidencias/configuracion/destinos', { roles: [{ rolId: S.rol, recibe: true }] });
-    r = await pasar(A, id10, S.id, 'Ya puede recibir otra vez.');
+    r = await pasar(S2, id10, S.id, 'Ya puede recibir otra vez.');
     prueba('al volver a encenderlo, ya se la puede pasar', r.s === 200 && r.d.incidencia.estado === 'en_gestion', `${r.s} ${j(r.d)}`);
     // Persona desactivada.
     const id11 = await reportar(A, 'El aire de la sala de juntas falla');

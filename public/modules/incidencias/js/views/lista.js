@@ -1,7 +1,7 @@
 // public/modules/incidencias/js/views/lista.js
 // «Mis incidencias» y «Por verificar»: las pestañas salen de lo que cada persona puede hacer (reportar, atender, verificar,
 // consultar todo). Tabla en pantallas anchas y tarjetas en el celular; «Tomar» se hace desde el propio buzón.
-import { h, icono, montar, sinRebote } from '../utils/dom.js';
+import { h, icono, montar, sinRebote, conservarDesliz } from '../utils/dom.js';
 import { listar, resumen as pedirResumen, tomar } from '../api/incidenciasApi.js';
 import { chipPrioridad, chipEstado, chipTexto } from '../components/chips.js';
 import { hace, antiguedad } from '../utils/formato.js';
@@ -85,7 +85,7 @@ export async function mostrarLista(cont, { vista = 'mis', tab: tabPedida } = {})
     : pestanasDe(permisos);
   const guardada = state.tab && tabs.some(t => t.id === state.tab) ? state.tab : null;
   const tabInicial = (tabPedida && tabs.find(t => t.id === tabPedida)) || tabs.find(t => t.id === guardada) || tabs.find(t => !t.condicion) || tabs[0];
-  const sesion = { tab: tabInicial, q: '', estado: tabInicial.estados || '', pagina: 1, items: [], hayMas: false, total: 0, resumen: null, cargando: false, vivo: true };
+  const sesion = { tab: tabInicial, q: '', estado: tabInicial.estados || '', tiendaId: '', prioridadId: '', opciones: null, pagina: 1, items: [], hayMas: false, total: 0, resumen: null, cargando: false, turno: 0, vivo: true };
 
   const buscador = h('input', { type: 'search', class: 'inc-buscador', placeholder: 'Buscar por título o número INC-…', 'aria-label': 'Buscar incidencias', autocomplete: 'off' });
   const zonaTabs = h('div', { class: 'inc-tabs', role: 'tablist', 'aria-label': 'Listas de incidencias' });
@@ -97,25 +97,43 @@ export async function mostrarLista(cont, { vista = 'mis', tab: tabPedida } = {})
 
   // `silencioso`: un aviso en vivo actualiza la lista sin taparla con el «Cargando…» ni mover a quien la está leyendo.
   async function cargar({ reiniciar = true, silencioso = false } = {}) {
-    if (sesion.cargando) return;
+    // Un filtro o una pestaña nuevos mandan sobre lo que venga en camino; «Cargar más» sí espera su turno.
+    if (!reiniciar && sesion.cargando) return;
+    const turno = ++sesion.turno;
+    const pagina = reiniciar ? 1 : sesion.pagina + 1;
     sesion.cargando = true;
-    if (reiniciar) { sesion.pagina = 1; if (!silencioso) montar(zonaLista, cargando('Cargando incidencias…')); }
+    if (reiniciar && !silencioso) montar(zonaLista, cargando('Cargando incidencias…'));
+    let sobra = false;
     try {
       const [datos, res] = await Promise.all([
-        listar({ vista: sesion.tab.vista, estado: sesion.estado, q: sesion.q, pagina: sesion.pagina, limite: 20 }),
+        listar({ vista: sesion.tab.vista, estado: sesion.estado, q: sesion.q, tiendaId: sesion.tiendaId, prioridadId: sesion.prioridadId, conOpciones: silencioso || !sesion.opciones ? 1 : '', pagina, limite: 20 }),
         reiniciar || !sesion.resumen ? pedirResumen() : Promise.resolve(sesion.resumen)
       ]);
-      if (!sesion.vivo) return;
-      sesion.resumen = res;
-      sesion.items = reiniciar ? datos.items : sesion.items.concat(datos.items);
-      sesion.hayMas = datos.hayMas;
-      sesion.total = datos.total;
-      dibujar();
+      if (!sesion.vivo || turno !== sesion.turno) return;
+      if (datos.opciones) sesion.opciones = datos.opciones;
+      sobra = Boolean(datos.opciones) && quitarFiltrosSinResultados();
+      if (!sobra) {
+        sesion.pagina = pagina;
+        sesion.resumen = res;
+        sesion.items = reiniciar ? datos.items : sesion.items.concat(datos.items);
+        sesion.hayMas = datos.hayMas;
+        sesion.total = datos.total;
+        if (silencioso || !reiniciar) conservarDesliz(zonaLista, dibujar); else dibujar();
+      }
     } catch (error) {
-      if (sesion.vivo) mostrarError(zonaLista, error, () => cargar());
+      if (sesion.vivo && turno === sesion.turno) mostrarError(zonaLista, error, () => cargar());
     } finally {
-      sesion.cargando = false;
+      if (turno === sesion.turno) sesion.cargando = false;
     }
+    if (sobra) await cargar({ silencioso });
+  }
+
+  // Si lo filtrado dejó de existir en la lista, el filtro se quita: si no, se vería «Todas» sin serlo.
+  function quitarFiltrosSinResultados() {
+    const quitados = [['tiendaId', 'tiendas'], ['prioridadId', 'prioridades']]
+      .filter(([campo, lista]) => sesion[campo] && !sesion.opciones[lista].some(o => String(o.id) === sesion[campo]));
+    quitados.forEach(([campo]) => { sesion[campo] = ''; });
+    return quitados.length > 0;
   }
 
   function dibujarTabs() {
@@ -135,23 +153,50 @@ export async function mostrarLista(cont, { vista = 'mis', tab: tabPedida } = {})
   function cambiarTab(tab) {
     if (tab.id === sesion.tab.id) return;
     sesion.tab = tab; sesion.estado = tab.estados || ''; sesion.q = ''; buscador.value = '';
+    sesion.tiendaId = ''; sesion.prioridadId = ''; sesion.opciones = null;
     state.tab = tab.id;
     try { sessionStorage.setItem('incidencias:tab', tab.id); } catch (e) { /* solo comodidad */ }
     cargar();
   }
 
+  // Un filtro solo se ofrece si hay entre qué elegir (o si ya está puesto).
+  function filtroDe(campo, lista, todas, etiqueta, texto) {
+    if (lista.length < 2 && !sesion[campo]) return null;
+    const sel = h('select', { class: 'inc-select-filtro', 'aria-label': etiqueta, 'data-filtro': campo, onchange: () => { sesion[campo] = sel.value; cargar(); } },
+      h('option', { value: '', text: todas }),
+      lista.map(o => h('option', { value: String(o.id), text: texto(o), selected: String(o.id) === sesion[campo] })));
+    return sel;
+  }
+
+  // Redibujar mueve los controles: quien está escribiendo o eligiendo no pierde el foco.
+  function ponerFiltros(...controles) {
+    const activo = document.activeElement;
+    const campo = activo && zonaFiltros.contains(activo) ? activo.dataset.filtro : null;
+    const op = sesion.opciones || { tiendas: [], prioridades: [] };
+    montar(zonaFiltros, ...controles,
+      filtroDe('tiendaId', op.tiendas, 'Todas las tiendas', 'Filtrar por tienda', t => `${t.codigo} · ${t.empresa}`),
+      filtroDe('prioridadId', op.prioridades, 'Toda prioridad', 'Filtrar por prioridad', p => `${p.codigo} · ${p.nombre}`));
+    if (activo === buscador) buscador.focus();
+    else if (campo) zonaFiltros.querySelector(`[data-filtro="${campo}"]`)?.focus();
+  }
+
+  // Sin cambios no se recrean: un aviso en vivo no cierra la lista que alguien tiene desplegada.
+  let filtrosDibujados = '';
   function dibujarFiltros() {
     const tab = sesion.tab;
+    const firma = JSON.stringify([tab.id, sesion.estado, sesion.tiendaId, sesion.prioridadId, sesion.opciones]);
+    if (firma === filtrosDibujados) return;
+    filtrosDibujados = firma;
     if (tab.filtroChips) {
       const opciones = [['', 'Todas'], ['abiertas', 'Abiertas'], ['en_verificacion', 'En verificación'], ['cerrada', 'Cerradas']];
-      montar(zonaFiltros, h('div', { class: 'inc-chips-filtro', role: 'group', 'aria-label': 'Filtrar por estado' },
+      ponerFiltros(h('div', { class: 'inc-chips-filtro', role: 'group', 'aria-label': 'Filtrar por estado' },
         opciones.map(([valor, texto]) => h('button', { class: `inc-filtro${sesion.estado === valor ? ' inc-filtro--activo' : ''}`, type: 'button', 'aria-pressed': String(sesion.estado === valor), onclick: () => { sesion.estado = valor; cargar(); } }, texto))), buscador);
     } else if (tab.filtroEstado) {
       const sel = h('select', { class: 'inc-select-filtro', 'aria-label': 'Filtrar por estado', onchange: () => { sesion.estado = sel.value; cargar(); } },
         ESTADOS_FILTRO.map(([valor, texto]) => h('option', { value: valor, text: texto, selected: valor === sesion.estado })));
-      montar(zonaFiltros, sel, buscador);
+      ponerFiltros(sel, buscador);
     } else {
-      montar(zonaFiltros, buscador);
+      ponerFiltros(buscador);
     }
   }
 
@@ -187,9 +232,10 @@ export async function mostrarLista(cont, { vista = 'mis', tab: tabPedida } = {})
 
   function fila(i) {
     const celdas = [
+      h('td', { class: 'inc-celda-numero', text: i.correlativo }),
+      h('td', { class: 'inc-celda-titulo', title: i.titulo }, h('strong', { text: i.titulo }), h('span', { class: 'inc-tenue', text: i.categoria })),
+      h('td', { class: 'inc-celda-ubicacion', title: ubicacion(i), text: ubicacion(i) }),
       h('td', null, chipPrioridad(i.prioridad)),
-      h('td', { class: 'inc-celda-titulo' }, h('strong', { text: i.titulo }), h('span', { class: 'inc-tenue', text: `${i.correlativo} · ${i.categoria}` })),
-      h('td', { text: ubicacion(i) }),
       enBuzon()
         ? h('td', null, i.especialidad === 'tuya' ? chipTexto('Tu especialidad', 'inc-chip--exito') : chipTexto('Otra especialidad', 'inc-chip--neutro'))
         : h('td', null, h('div', { class: 'inc-fila-chips' }, chipEstado(i.estado, i.estadoEtiqueta), i.sinAvance ? chipTexto('Sin avance', 'inc-chip--alerta') : null)),
@@ -221,15 +267,15 @@ export async function mostrarLista(cont, { vista = 'mis', tab: tabPedida } = {})
   function dibujarLista() {
     if (!sesion.items.length) {
       const [t, texto] = VACIO[sesion.tab.id] || ['No hay incidencias', null];
-      const hayFiltro = sesion.q || (sesion.estado && sesion.estado !== (sesion.tab.estados || ''));
+      const hayFiltro = sesion.q || sesion.tiendaId || sesion.prioridadId || (sesion.estado && sesion.estado !== (sesion.tab.estados || ''));
       montar(zonaLista, vacio({ icono: sesion.tab.id === 'reportadas' ? 'file-tray-outline' : 'checkmark-done-outline', titulo: hayFiltro ? 'No encontramos incidencias con ese filtro' : t, texto: hayFiltro ? 'Prueba con otra búsqueda o quita el filtro.' : texto,
         acciones: sesion.tab.id === 'reportadas' && !hayFiltro && permisos.includes('incidencias.reportar') ? [botonEnlace('Reportar incidencia', '#/reportar', true, 'add-outline')] : [] }));
       return;
     }
-    const cabecera = ['Prioridad', 'Incidencia', 'Ubicación', enBuzon() ? 'Especialidad' : 'Estado', conTecnico() ? 'Técnico' : null, enBuzon() ? 'Llegó' : 'Actualizada', ''].filter(x => x !== null);
+    const cabecera = ['Número', 'Incidencia', 'Ubicación', 'Prioridad', enBuzon() ? 'Especialidad' : 'Estado', conTecnico() ? 'Técnico' : null, enBuzon() ? 'Llegó' : 'Actualizada', ''].filter(x => x !== null);
     const tabla = h('div', { class: 'inc-tabla-contenedor' }, h('table', { class: 'inc-tabla' },
       h('thead', null, h('tr', null, cabecera.map(c => h('th', { scope: 'col', text: c })))), h('tbody', null, sesion.items.map(fila))));
-    const mas = sesion.hayMas ? h('button', { class: 'btn btn--ghost inc-cargar-mas', type: 'button', onclick: () => { sesion.pagina += 1; cargar({ reiniciar: false }); } }, `Cargar más (${sesion.items.length} de ${sesion.total})`) : null;
+    const mas = sesion.hayMas ? h('button', { class: 'btn btn--ghost inc-cargar-mas', type: 'button', onclick: () => cargar({ reiniciar: false }) }, `Cargar más (${sesion.items.length} de ${sesion.total})`) : null;
     montar(zonaLista, tabla, h('div', { class: 'inc-tarjetas' }, sesion.items.map(tarjeta)), mas,
       enBuzon() ? h('p', { class: 'inc-nota', text: 'Cada incidencia la atiende un solo técnico: quien la toma primero se queda con ella y queda anotado en el historial.' }) : null);
   }

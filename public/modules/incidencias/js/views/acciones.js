@@ -30,6 +30,56 @@ export function crearAcciones(d, alCambiar) {
   const fotosMax = (d.opciones && d.opciones.fotosPorAvance) || 3;
   const terminado = (respuesta, titulo, texto) => { aviso('success', titulo, texto); alCambiar(respuesta); };
 
+  // «Pasar a…» de quien solo reporta: sus supervisores y nada más. El comentario es opcional.
+  function pasarASupervisor() {
+    const destinos = d.opciones.destinos || [];
+    const origen = d.opciones.supervision.origen;
+    const conBuzon = d.incidencia.estado !== 'en_buzon';
+    const textos = {
+      equipo: 'Estos son tus supervisores. Quien la reciba decide si la atiende o la pasa a un técnico.',
+      propio: 'Estos son tus supervisores. Quien la reciba decide si la atiende o la pasa a un técnico.',
+      tienda: 'Estos son los supervisores de tu tienda. Quien la reciba decide si la atiende o la pasa a un técnico.',
+      verificadores: 'Todavía no tienes supervisor asignado, así que te mostramos a quienes verifican la tienda. Puedes pedir a un administrador que te agregue a un equipo.'
+    };
+    let elegido = destinos.length ? destinos[0].id : null;
+    let hoja = null;
+    const lista = h('div', { class: 'inc-destinos', 'data-campo': 'tecnicoId', role: 'radiogroup', 'aria-label': 'A quién se la pasas' });
+    const nombreElegido = () => (elegido === 'buzon' ? null : (destinos.find(x => x.id === elegido) || {}).nombre);
+    function rotular() {
+      const boton = hoja && hoja.el.querySelector('[data-accion="Pasar incidencia"]');
+      if (!boton) return;
+      const texto = elegido === 'buzon' ? 'Devolver al buzón' : (nombreElegido() ? `Pasar a ${nombreElegido()}` : 'Pasar incidencia');
+      boton.textContent = texto;
+      boton.dataset.original = texto;
+    }
+    function pintar() {
+      const fila = (valor, titulo, detalle) => {
+        const radio = h('input', { type: 'radio', name: 'destino', value: String(valor), checked: elegido === valor });
+        radio.addEventListener('change', () => { elegido = valor; pintar(); rotular(); lista.querySelector('input:checked').focus(); });
+        return h('label', { class: `inc-destino${elegido === valor ? ' inc-destino--elegido' : ''}` }, radio, h('span', { class: 'inc-destino-datos' }, h('strong', { text: titulo }), h('span', { class: 'inc-tenue', text: detalle })));
+      };
+      montar(lista, destinos.map(x => fila(x.id, x.nombre, x.rol)), conBuzon ? fila('buzon', 'Devolver al buzón', 'Cualquier técnico podrá tomarla') : null,
+        !destinos.length && !conBuzon ? h('p', { class: 'inc-tenue', text: 'Todavía no hay nadie a quien pasársela. Los técnicos ya la ven en su buzón.' }) : null);
+    }
+    pintar();
+    const comentario = campoTexto({ etiqueta: 'Comentario para quien la reciba (opcional)', nombre: 'motivo', max: 255 });
+    hoja = abrirHoja({
+      titulo: `Pasar a… · ${correlativo}`, subtitulo: d.incidencia.titulo,
+      contenido: h('div', { class: 'inc-formulario-hoja' },
+        d.incidencia.tecnico ? nota(`La tiene ahora: ${d.incidencia.tecnico.nombre}.`) : null,
+        textos[origen] ? h('p', { class: 'inc-tenue', text: textos[origen] }) : null, lista, comentario.el),
+      acciones: destinos.length || conBuzon ? [{ texto: 'Pasar incidencia', textoOcupado: 'Guardando…', alHacerClic: async () => {
+        if (!elegido) throw errorDeCampos({ tecnicoId: 'Elige a quién se la pasas.' });
+        const aBuzon = elegido === 'buzon';
+        const motivo = comentario.valor();
+        if (aBuzon && motivo.length < 3) throw errorDeCampos({ motivo: 'Cuenta por qué vuelve al buzón.' });
+        const persona = nombreElegido();
+        terminado(await api.reasignar(id, aBuzon ? { destino: 'buzon', motivo } : { tecnicoId: Number(elegido), motivo }), 'Incidencia pasada', aBuzon ? `${correlativo} volvió al buzón.` : `${correlativo} pasó a ${persona}.`);
+      } }] : []
+    });
+    rotular();
+  }
+
   return {
     async tomar(boton) {
       if (boton) boton.disabled = true;
@@ -182,10 +232,16 @@ export function crearAcciones(d, alCambiar) {
 
     // «Pasar a…»: a otra persona (técnico que cubre la tienda, o de un rol que puede recibir) o de vuelta al buzón.
     reasignar() {
+      if (d.opciones.supervision) { pasarASupervisor(); return; }
       const destinos = (d.opciones.destinos || []).filter(x => !d.incidencia.tecnico || x.id !== d.incidencia.tecnico.id);
       let elegido = null; // id de la persona, o 'buzon'
-      let filtro = 'todos'; // en el celular: solo un tipo de destino (rol o técnicos)
-      const tituloDe = (x) => (x.grupo === 'tecnico' ? 'Técnicos que cubren la tienda' : x.rol);
+      let filtro = 'todos'; // todos, tus supervisores, técnicos u otros roles
+      const tituloDe = (x) => (x.grupo === 'tecnico' ? 'Técnicos que cubren la tienda' : (x.grupo === 'supervisor' ? 'Tus supervisores' : x.rol));
+      // Tus supervisores arriba y los técnicos al final.
+      const PESOS = { supervisor: 0, tecnico: 2 };
+      const peso = (x) => (x.grupo in PESOS ? PESOS[x.grupo] : 1);
+      const claseDe = (x) => (x.grupo === 'tecnico' || x.grupo === 'supervisor' ? x.grupo : 'otros');
+      const FILTROS = [['supervisor', 'Tus supervisores'], ['tecnico', 'Técnicos'], ['otros', 'Otros roles']];
       const filtros = h('div', { class: 'inc-filtros-destino', role: 'group', 'aria-label': 'Filtrar por tipo' });
       const buscador = h('input', { type: 'search', placeholder: 'Buscar por nombre', 'aria-label': 'Buscar por nombre', autocomplete: 'off' });
       const lista = h('div', { class: 'inc-destinos', 'data-campo': 'tecnicoId', role: 'radiogroup', 'aria-label': 'A quién se la pasas' });
@@ -198,15 +254,15 @@ export function crearAcciones(d, alCambiar) {
       };
       function pintar() {
         const q = buscador.value.trim().toLowerCase();
-        const visibles = destinos.filter(x => (!q || x.nombre.toLowerCase().includes(q)) && (filtro === 'todos' || tituloDe(x) === filtro));
+        const visibles = destinos.filter(x => (!q || x.nombre.toLowerCase().includes(q)) && (filtro === 'todos' || claseDe(x) === filtro));
         const grupos = [];
         for (const x of visibles) {
           const titulo = tituloDe(x);
           let g = grupos.find(y => y.titulo === titulo);
-          if (!g) { g = { titulo, filas: [] }; grupos.push(g); }
+          if (!g) { g = { titulo, peso: peso(x), filas: [] }; grupos.push(g); }
           g.filas.push(x);
         }
-        grupos.sort((a, b) => (a.titulo === 'Técnicos que cubren la tienda') - (b.titulo === 'Técnicos que cubren la tienda'));
+        grupos.sort((a, b) => a.peso - b.peso);
         const partes = grupos.map(g => h('div', { class: 'inc-destinos-grupo' }, h('span', { class: 'inc-etiqueta', text: g.titulo.toUpperCase() }),
           g.filas.map(x => filaDe(x.id, x.nombre, x.grupo === 'tecnico' ? `${x.especialidades ? `${x.especialidades} · ` : ''}${x.abiertas} abierta${x.abiertas === 1 ? '' : 's'}` : x.rol,
             x.queda === 'en_proceso' ? 'Para trabajar' : 'Para decidir', x.queda === 'en_proceso' ? 'inc-chip--estado-en_proceso' : 'inc-chip--gestion'))));
@@ -215,25 +271,24 @@ export function crearAcciones(d, alCambiar) {
         montar(lista, partes);
       }
       function pintarFiltros() {
-        const titulos = [...new Set(destinos.map(tituloDe))].sort((a, b) => (a === 'Técnicos que cubren la tienda') - (b === 'Técnicos que cubren la tienda'));
-        if (titulos.length < 2) { filtros.replaceChildren(); return; }
+        const hay = FILTROS.filter(([clave]) => destinos.some(x => claseDe(x) === clave));
+        if (hay.length < 2) { filtros.replaceChildren(); return; }
         const chip = (clave, texto) => {
           const b = h('button', { class: `inc-filtro${filtro === clave ? ' inc-filtro--activo' : ''}`, type: 'button', 'aria-pressed': String(filtro === clave), text: texto });
           b.addEventListener('click', () => { filtro = clave; pintarFiltros(); pintar(); });
           return b;
         };
-        montar(filtros, [chip('todos', 'Todos'), ...titulos.map(t => chip(t, t === 'Técnicos que cubren la tienda' ? 'Técnicos' : t))]);
+        montar(filtros, [chip('todos', 'Todos'), ...hay.map(([clave, texto]) => chip(clave, texto))]);
       }
       buscador.addEventListener('input', pintar);
       pintarFiltros();
       pintar();
       const motivo = campoTexto({ etiqueta: 'Motivo', nombre: 'motivo', max: 255, placeholder: 'Por ejemplo: necesita aprobación de gerencia.', obligatorio: true });
       abrirHoja({
-        titulo: `Pasar a… · ${correlativo}`, subtitulo: d.incidencia.titulo, alta: true,
+        titulo: `Pasar a… · ${correlativo}`, subtitulo: `${d.incidencia.titulo} · ${d.incidencia.tecnico ? `La tiene: ${d.incidencia.tecnico.nombre}` : 'Nadie la ha tomado'}`, alta: true,
         contenido: h('div', { class: 'inc-formulario-hoja' },
-          d.incidencia.tecnico ? nota(`La tiene ahora: ${d.incidencia.tecnico.nombre}.`) : nota('Todavía nadie la ha tomado.'),
           h('div', { class: 'inc-campo inc-campo--ancho' }, h('span', { class: 'inc-etiqueta', text: 'Pasársela a *' }), buscador, filtros, lista), motivo.el,
-          nota('Si es técnico de esta tienda, la recibe para trabajarla; si no, le llega para que decida. Le avisaremos.')),
+          h('p', { class: 'inc-tenue', text: 'Un técnico de la tienda la recibe para trabajarla; los demás, para decidir. Le avisaremos.' })),
         acciones: [{ texto: 'Pasar incidencia', textoOcupado: 'Guardando…', alHacerClic: async () => {
           const campos = {};
           if (!elegido) campos.tecnicoId = 'Elige a quién se la pasas.';

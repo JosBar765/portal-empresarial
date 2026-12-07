@@ -1,6 +1,6 @@
 // public/modules/incidencias/js/views/config/paises.js
 // Países: un interruptor por país. Apagado, quien reporta desde sus tiendas ve el aviso; lo que ya existe se conserva.
-import { h, montar } from '../../utils/dom.js';
+import { h, montarSinSaltar } from '../../utils/dom.js';
 import * as api from '../../api/configApi.js';
 import { abrirHoja, confirmar } from '../../components/modal.js';
 import { campoLinea, interruptor, nota } from '../../components/campos.js';
@@ -32,7 +32,7 @@ export async function mostrarPaises(cont, { alCambiar } = {}) {
   }
 
   function dibujar() {
-    montar(cont,
+    montarSinSaltar(cont,
       encabezadoPestana('Países', 'Dónde se pueden reportar incidencias. Cada país se enciende cuando su proceso esté listo.'),
       tablaConfig({
         columnas: ['País', 'Tiendas activas', 'Aviso si está apagado', 'Últimos 30 días', 'Habilitado', ''],

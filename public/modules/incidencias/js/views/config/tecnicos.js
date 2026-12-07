@@ -1,6 +1,6 @@
 // public/modules/incidencias/js/views/config/tecnicos.js
 // Técnicos: quién atiende, qué especialidades tiene y qué tiendas cubre. Las personas se crean en Administración.
-import { h, montar } from '../../utils/dom.js';
+import { h, montarSinSaltar } from '../../utils/dom.js';
 import * as api from '../../api/configApi.js';
 import { abrirHoja } from '../../components/modal.js';
 import { casillas, interruptor, nota } from '../../components/campos.js';
@@ -41,7 +41,7 @@ export async function mostrarTecnicos(cont, { alCambiar } = {}) {
   const chips = (arr, vacio) => (arr.length ? h('span', { class: 'inc-tenue', text: arr.map(x => x.nombre || x.codigo).join(', ') }) : h('span', { class: 'inc-tenue', text: vacio }));
 
   function dibujar() {
-    montar(cont,
+    montarSinSaltar(cont,
       encabezadoPestana('Técnicos', 'Quienes atienden las incidencias del buzón. Las personas se crean en Administración.', botonPrincipal('Agregar técnico', () => formulario(null))),
       tablaConfig({
         columnas: ['Técnico', 'Especialidades', 'Cubre', 'Abiertas', 'Activo', ''],
