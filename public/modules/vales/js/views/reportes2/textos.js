@@ -48,8 +48,8 @@ export const TEXTOS = {
 export const TEXTOS_DESGLOSE = {
 };
 
-// Reporte de actividad de tienda.
-export const TEXTOS_TIENDA = {
+// Base de los reportes de actividad; tiendas y asesores, y talleres y diseñadores, pisan sus palabras.
+const TEXTOS_ACTIVIDAD = {
   etiqueta: 'Reporte de actividad de tiendas',
   filtroTienda: 'Tienda',
   todasLasTiendas: 'Todas las tiendas',
@@ -132,10 +132,72 @@ export const TEXTOS_TIENDA = {
   contDetalleUrgentes: (total, ingresados) => `${total} de ${ingresados} ${ingresados === 1 ? 'vale' : 'vales'}`
 };
 
-// Los reportes de talleres, diseñadores y asesores comparten textos; cambia quién se evalúa y qué significa «Entregado».
+// Reportes de tiendas y de asesores: mismas palabras que gerencia (creados y recibidos); los cálculos no cambian.
+export const TEXTOS_TIENDA = {
+  ...TEXTOS_ACTIVIDAD,
+  notas: [
+    TEXTOS_ACTIVIDAD.notas[0],
+    TEXTOS_ACTIVIDAD.notas[1].replace('«Atrasados (', '«Pendientes atrasados ('),
+    '<strong>Recibido:</strong> el vale ya llegó al asesor. Los pendientes atrasados y los pendientes aún en plazo siguen abiertos.',
+    '<strong>Vales creados:</strong> vales autorizados con entrega en el período.',
+    '<strong>Pendientes aún en plazo:</strong> vales del período que siguen en curso y dentro del plazo.',
+    '<strong>Pendientes atrasados:</strong> vales abiertos y vencidos. Anteriores: su entrega fue antes del período, por eso no cuentan en Vales creados; actuales: su entrega es dentro del período.',
+    '<strong>Recibidos:</strong> vales que ya llegaron al asesor. Recibidos con atraso: llegaron después de su fecha de entrega; recibidos a tiempo: llegaron el mismo día de su fecha de entrega o antes.',
+    '<strong>Urgentes:</strong> porcentaje de los vales creados que fueron marcados como urgentes.',
+    TEXTOS_ACTIVIDAD.notas[8]
+  ],
+  contIngresados: 'Vales creados',
+  contEntregados: 'Recibidos',
+  contSinEntregar: 'Pendientes aún en plazo',
+  contAtrasados: 'Pendientes atrasados',
+  seccionAtrasados: 'Pendientes atrasados (período actual)',
+  tituloVigentes: 'Pendientes atrasados (anteriores al período)',
+  contConAtraso: 'Recibidos con atraso',
+  contSinAtraso: 'Recibidos a tiempo',
+  seccionSinEntregar: 'Pendientes aún en plazo',
+  seccionEntregados: 'Recibidos',
+  atrasoRecibido: 'Recibido con atraso',
+  // Las categorías de «Recibidos» ya lo nombran: sin repetirlo en la etiqueta del filtro.
+  filtroCategoria: (grupo, categoria) => (categoria.startsWith(grupo) ? categoria : `${grupo}: ${categoria}`),
+  graficaTitulo: 'Vales creados por tienda',
+  pdfModalDetalle: 'El desglose lista los vales de cada sección: pendientes atrasados, pendientes aún en plazo y recibidos. Los contadores y la gráfica se incluyen siempre.',
+  irAsesoresDetalle: 'Verás los contadores, los vales creados por asesor y el desglose de esa tienda, con el mismo período.'
+};
+
+// «Entregados atrasados» ya nombra su grupo: sin repetirlo en la etiqueta del filtro.
+const categoriaSinRepetir = (grupo, categoria) => (categoria.startsWith(grupo) ? categoria : `${grupo}: ${categoria}`);
+
+// Reportes de talleres y diseñadores: las palabras de gerencia (entregados y pendientes); los cálculos no cambian.
+const TEXTOS_ENTREGA = {
+  ...TEXTOS_ACTIVIDAD,
+  notas: [
+    TEXTOS_ACTIVIDAD.notas[0],
+    '<strong>Período:</strong> se filtra por la <strong>fecha de entrega</strong> de los vales. La única excepción es «Pendientes atrasados (anteriores al período)»: vales abiertos y vencidos con entrega anterior al período.',
+    TEXTOS_ACTIVIDAD.notas[2],
+    '<strong>Vales únicos:</strong> vales autorizados con entrega en el período, cada uno contado una sola vez.',
+    '<strong>Pendientes en tiempo:</strong> vales del período que siguen en curso y dentro del plazo.',
+    '<strong>Pendientes atrasados:</strong> vales abiertos y vencidos. Anteriores: su entrega fue antes del período, por eso no cuentan en Vales únicos; actuales: su entrega es dentro del período.',
+    '<strong>Entregados:</strong> vales que ya llegaron al asesor. Entregados atrasados: llegaron después de su fecha de entrega; entregados a tiempo: llegaron el mismo día de su fecha de entrega o antes.',
+    '<strong>Urgentes:</strong> porcentaje de los vales únicos que fueron marcados como urgentes.',
+    TEXTOS_ACTIVIDAD.notas[8]
+  ],
+  contIngresados: 'Vales únicos',
+  contSinEntregar: 'Pendientes en tiempo',
+  contAtrasados: 'Pendientes atrasados',
+  contConAtraso: 'Entregados atrasados',
+  contSinAtraso: 'Entregados a tiempo',
+  seccionSinEntregar: 'Pendientes en tiempo',
+  seccionAtrasados: 'Pendientes atrasados (período actual)',
+  tituloVigentes: 'Pendientes atrasados (anteriores al período)',
+  atrasoRecibido: 'Entregado atrasado',
+  filtroCategoria: categoriaSinRepetir,
+  pdfModalDetalle: 'El desglose lista los vales de cada sección: pendientes atrasados, pendientes en tiempo y entregados. Los contadores y la gráfica se incluyen siempre.'
+};
+
+// Los reportes de talleres, diseñadores y asesores comparten textos; cambia quién se evalúa y la base (`comun`).
 // `notasContadores` (solo el de asesores, que lleva contadores) se suman a las notas; `extra` pisa textos propios (p. ej. el título de la gráfica).
-const textosEquipo = ({ etiqueta, columna, unidad, filtro, todos, todosMis, entregado, sub, ultimaNota, notasContadores = [], extra = {} }) => ({
-  ...TEXTOS_TIENDA,
+const textosEquipo = ({ etiqueta, columna, unidad, filtro, todos, todosMis, entregado, sub, ultimaNota, notasContadores = [], extra = {}, comun = TEXTOS_ENTREGA }) => ({
+  ...comun,
   etiqueta,
   columna,
   unidad,
@@ -144,9 +206,9 @@ const textosEquipo = ({ etiqueta, columna, unidad, filtro, todos, todosMis, entr
   todosMis,
   subEntregados: sub,
   notas: [
-    TEXTOS_TIENDA.notas[0],
-    TEXTOS_TIENDA.notas[1],
-    `<strong>Entregado:</strong> ${entregado} Los atrasados y los vales por vencer siguen abiertos.`,
+    comun.notas[0],
+    comun.notas[1],
+    entregado ? `<strong>Entregado:</strong> ${entregado} Los pendientes atrasados y los pendientes en tiempo siguen abiertos.` : comun.notas[2],
     ...notasContadores,
     ultimaNota
   ],
@@ -158,13 +220,13 @@ export const TEXTOS_DISENADOR = textosEquipo({
   filtro: 'Diseñadores', todos: 'Todos los diseñadores', todosMis: 'Todos mis diseñadores',
   entregado: 'el Encargado del taller ya aprobó la propuesta; en revisión todavía no cuenta.',
   sub: 'Ya aprobados por el Encargado',
-  // Los cinco contadores de siempre, más Efectividad y Entregas a tiempo, y cómo se cuenta y se presiona la gráfica por diseñador.
+  // Los cinco contadores de siempre, más % Efectividad y % Cumplimiento, y cómo se cuenta y se presiona la gráfica por diseñador.
   notasContadores: [
-    ...TEXTOS_TIENDA.notas.slice(3, 8),
-    '<strong>Efectividad:</strong> vales entregados ÷ vales ingresados de todo el alcance. <strong>Entregas a tiempo:</strong> entregados sin atraso ÷ entregados. Los porcentajes llevan hasta dos decimales.',
+    ...TEXTOS_ENTREGA.notas.slice(3, 8),
+    '<strong>% Efectividad:</strong> vales entregados ÷ vales únicos de todo el alcance. <strong>% Cumplimiento:</strong> entregados a tiempo ÷ entregados. Los porcentajes llevan siempre dos decimales.',
     '<strong>Vales compartidos:</strong> si un vale lo trabajan dos diseñadores, aparece en la barra de cada uno y la suma de los diseñadores puede ser mayor que los totales, pero en el desglose sale una sola vez, con todos sus diseñadores en la columna. Un vale compartido se entrega, o se atrasa, para todos sus diseñadores a la vez: solo cuenta como entregado cuando todos sus Encargados lo aprobaron.',
-    '<strong>E y T:</strong> E (Efectividad) = vales entregados ÷ vales asignados del diseñador. T (Entregas tardías) = entregas con atraso ÷ vales entregados del diseñador.',
-    '<strong>Gráfica por diseñador:</strong> presiona el nombre o la barra «Asignados» para ver los contadores y el desglose de todos sus vales; presiona la parte verde de «Entregados» para ver solo lo entregado a tiempo; presiona la parte roja para ver solo las entregas tarde. Presiona de nuevo el mismo lugar para quitar el enfoque. Si cambias el selector de talleres o de diseñadores, el enfoque se quita.'
+    '<strong>E y T:</strong> E (% Efectividad) = vales entregados ÷ vales asignados del diseñador. T (Entregados atrasados) = entregados atrasados ÷ vales entregados del diseñador.',
+    '<strong>Gráfica por diseñador:</strong> presiona el nombre o la barra «Asignados» para ver los contadores y el desglose de todos sus vales; presiona la parte verde de «Entregados» para ver solo lo entregado a tiempo; presiona la parte roja para ver solo los entregados atrasados. Presiona de nuevo el mismo lugar para quitar el enfoque. Si cambias el selector de talleres o de diseñadores, el enfoque se quita.'
   ],
   ultimaNota: '<strong>Diseñadores:</strong> quien gestiona talleres ve solo los diseñadores de sus talleres; los demás ven todos. El selector de talleres acota los diseñadores que se ofrecen y todo el reporte a esos talleres.',
   extra: {
@@ -173,29 +235,29 @@ export const TEXTOS_DISENADOR = textosEquipo({
     // Leyenda de colores y de las columnas E y T (los colores no son lo único que las distingue: cada barra lleva su cifra).
     gdLeyendaAsignados: 'Asignados',
     gdLeyendaATiempo: 'Entregados a tiempo',
-    gdLeyendaTarde: 'Entregados tarde',
-    gdLeyendaE: 'Efectividad', gdLeyendaT: 'Entregas tardías', // la leyenda dibuja «E» y «T» en negrita; el cálculo va en las notas del reporte
+    gdLeyendaTarde: 'Entregados atrasados',
+    gdLeyendaE: '% Efectividad', gdLeyendaT: 'Entregados atrasados', // la leyenda dibuja «E» y «T» en negrita; el cálculo va en las notas del reporte
     gdColE: 'E', gdColT: 'T',
-    gdTituloE: 'Efectividad',
-    gdTituloT: 'Entregas tardías',
-    gdDetalle: (asignados, entregados, tarde) => `${asignados} ${asignados === 1 ? 'asignado' : 'asignados'} · ${entregados} ${entregados === 1 ? 'entregado' : 'entregados'} · ${tarde} ${tarde === 1 ? 'entrega tarde' : 'entregas tarde'}`,
-    // Blancos pulsables: el nombre y «Asignados» enfocan todo; la parte verde, lo entregado; la roja, las entregas tarde.
+    gdTituloE: '% Efectividad',
+    gdTituloT: 'Entregados atrasados',
+    gdDetalle: (asignados, entregados, tarde) => `${asignados} ${asignados === 1 ? 'asignado' : 'asignados'} · ${entregados} ${entregados === 1 ? 'entregado' : 'entregados'} · ${tarde} ${tarde === 1 ? 'entregado atrasado' : 'entregados atrasados'}`,
+    // Blancos pulsables: el nombre y «Asignados» enfocan todo; la parte verde, lo entregado; la roja, los entregados atrasados.
     gdVerEntregados: (nombre) => `Ver solo los vales entregados de ${nombre}`,
     gdQuitarEntregados: (nombre) => `Quitar el enfoque en los vales entregados de ${nombre}`,
-    gdVerTarde: (nombre) => `Ver solo las entregas tarde de ${nombre}`,
-    gdQuitarTarde: (nombre) => `Quitar el enfoque en las entregas tarde de ${nombre}`,
+    gdVerTarde: (nombre) => `Ver solo los vales entregados atrasados de ${nombre}`,
+    gdQuitarTarde: (nombre) => `Quitar el enfoque en los vales entregados atrasados de ${nombre}`,
     gdBarraAsignados: 'Asignados',
     gdBarraEntregados: 'Entregados',
     // Ícono de información junto al título de la gráfica (en el PDF esto mismo va impreso como nota).
     gdInfo: 'Un vale compartido cuenta en cada diseñador que lo trabaja y se entrega, o se atrasa, para todos ellos a la vez; por eso la suma de los diseñadores puede superar los totales.',
     // Tarjetas nuevas de los contadores.
-    contEfectividad: 'Efectividad',
-    contATiempo: 'Entregas a tiempo',
+    contEfectividad: '% Efectividad',
+    contATiempo: '% Cumplimiento',
     // Los atrasados del período (los que no se entregaron y ya vencieron) explican la diferencia; sin atrasados no se menciona.
-    contDetalleEfectividad: (entregados, ingresados, atrasados = 0) => `${entregados} de ${ingresados} ${ingresados === 1 ? 'vale entregado' : 'vales entregados'}${atrasados > 0 ? ` (${atrasados} ${atrasados === 1 ? 'atrasado' : 'atrasados'})` : ''}`,
+    contDetalleEfectividad: (entregados, ingresados, atrasados = 0) => `${entregados} de ${ingresados} ${ingresados === 1 ? 'vale entregado' : 'vales entregados'}${atrasados > 0 ? ` (${atrasados} ${atrasados === 1 ? 'pendiente atrasado' : 'pendientes atrasados'})` : ''}`,
     contDetalleATiempo: (aTiempo, entregas) => `${aTiempo} de ${entregas} ${entregas === 1 ? 'entrega' : 'entregas'}`,
     // Modal del PDF: etiqueta del enfoque de la gráfica.
-    pdfFiltroGrupo: (columna, nombre, urgentes, modo) => `${columna}: ${nombre}${modo === 'entregados' ? ' (solo entregados)' : modo === 'tarde' ? ' (solo entregas tarde)' : urgentes ? ' (solo vales urgentes)' : ''}`
+    pdfFiltroGrupo: (columna, nombre, urgentes, modo) => `${columna}: ${nombre}${modo === 'entregados' ? ' (solo entregados)' : modo === 'tarde' ? ' (solo entregados atrasados)' : urgentes ? ' (solo vales urgentes)' : ''}`
   }
 });
 
@@ -208,11 +270,11 @@ export const TEXTOS_TALLER = {
     entregado: 'el Encargado del taller ya aprobó la propuesta; en revisión todavía no cuenta.',
     sub: 'Ya aprobados por el Encargado',
     notasContadores: [
-      ...TEXTOS_TIENDA.notas.slice(3, 8),
-      '<strong>Efectividad:</strong> vales entregados ÷ vales ingresados de todo el alcance. <strong>Entregas a tiempo:</strong> entregados sin atraso ÷ entregados. Los porcentajes llevan hasta dos decimales.',
+      ...TEXTOS_ENTREGA.notas.slice(3, 8),
+      '<strong>% Efectividad:</strong> vales entregados ÷ vales únicos de todo el alcance. <strong>% Cumplimiento:</strong> entregados a tiempo ÷ entregados. Los porcentajes llevan siempre dos decimales.',
       '<strong>Vales en varios talleres:</strong> si un vale pasa por dos talleres, aparece en la barra de cada uno y la suma de las barras puede ser mayor que los totales, pero en el desglose sale una sola vez, con todos sus talleres en la columna. Un vale compartido se entrega, o se atrasa, para todos sus talleres a la vez: solo cuenta como entregado cuando todos sus Encargados lo aprobaron. Los vales que aún no llegan a ningún taller no se cuentan.',
-      '<strong>E y T:</strong> E (Efectividad) = vales entregados ÷ vales asignados del taller. T (Entregas tardías) = entregas con atraso ÷ vales entregados del taller.',
-      '<strong>Gráfica por taller:</strong> presiona la barra «Asignados» para ver los contadores y el desglose de todos los vales del taller; presiona la parte verde de «Entregados» para ver solo lo entregado a tiempo y la roja para ver solo las entregas tarde. Presiona el nombre del taller para ir al reporte de diseñadores de ese taller. Presiona de nuevo el mismo lugar para quitar el enfoque. Si cambias el selector de talleres, el enfoque se quita.'
+      '<strong>E y T:</strong> E (% Efectividad) = vales entregados ÷ vales asignados del taller. T (Entregados atrasados) = entregados atrasados ÷ vales entregados del taller.',
+      '<strong>Gráfica por taller:</strong> presiona la barra «Asignados» para ver los contadores y el desglose de todos los vales del taller; presiona la parte verde de «Entregados» para ver solo lo entregado a tiempo y la roja para ver solo los entregados atrasados. Presiona el nombre del taller para ir al reporte de diseñadores de ese taller. Presiona de nuevo el mismo lugar para quitar el enfoque. Si cambias el selector de talleres, el enfoque se quita.'
     ],
     ultimaNota: '<strong>Talleres:</strong> quien gestiona talleres ve solo los suyos; los demás ven todos.'
   }),
@@ -231,16 +293,16 @@ export const TEXTOS_TALLER = {
 export const TEXTOS_ASESOR = textosEquipo({
   etiqueta: 'Reporte de actividad de asesores', columna: 'Asesor', unidad: ['asesor', 'asesores'],
   filtro: 'Asesores', todos: 'Todos los asesores', todosMis: 'Todos mis asesores',
-  entregado: 'el vale ya llegó al asesor.',
+  comun: TEXTOS_TIENDA,
   sub: TEXTOS_TIENDA.subEntregados,
-  // Contadores (Ingresados, Sin entregar, Atrasados, Entregados, Urgentes) y la nota de tiendas, iguales a las del reporte de tiendas.
+  // Contadores (Vales creados, Pendientes aún en plazo, Atrasados, Recibidos, Urgentes) y la nota de tiendas, iguales a las del reporte de tiendas.
   notasContadores: [
     ...TEXTOS_TIENDA.notas.slice(3, 8), TEXTOS_TIENDA.notas[8],
     '<strong>Gráfica por asesor:</strong> presiona el nombre o la parte azul de una barra para ver los contadores y el desglose de todos los vales de ese asesor; presiona la parte ámbar para ver solo sus vales urgentes. Presiona de nuevo el mismo lugar para quitar el enfoque. Si cambias el selector de tienda o de asesores, el enfoque se quita.'
   ],
   ultimaNota: '<strong>Asesores:</strong> quien supervisa ve solo a sus asesores y a sí mismo; los demás ven todos.',
   extra: {
-    graficaTitulo: 'Vales ingresados por asesor',
+    graficaTitulo: 'Vales creados por asesor',
     // Barras pulsables: la barra y el nombre enfocan todos los vales del asesor; el tramo ámbar, solo los urgentes.
     graficaVerDe: (nombre) => `Ver los contadores y el desglose de ${nombre}`,
     graficaQuitar: (nombre) => `Quitar el enfoque en ${nombre} y ver todos los asesores`,

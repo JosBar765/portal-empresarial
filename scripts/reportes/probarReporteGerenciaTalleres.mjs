@@ -35,10 +35,10 @@ caso('tarjetas: unidad vale por taller y vales únicos aparte', () => {
   assert.equal(t.pendientesAtrasados, 2); // el que vence el día del corte aún no está atrasado
   assert.equal(t.aTiempo, 1);
   assert.equal(t.atrasados, 2);
-  assert.equal(t.porcentajeAtrasados, 67);
-  assert.equal(t.cumplimiento, 33);
+  assert.equal(t.porcentajeAtrasados, 66.67);
+  assert.equal(t.cumplimiento, 33.33);
   assert.equal(t.meta, 90);
-  assert.equal(t.diferenciaMeta, -57);
+  assert.equal(t.diferenciaMeta, -56.67);
   assert.equal(t.promedioAtraso, 3);
   assert.equal(t.recibidos, 6);
   assert.equal(t.rechazosIngreso, 2);  // una vez por vale y taller
@@ -116,7 +116,7 @@ const rechazada = (id, taller, disenadorId) => vale(id, '2026-10-20', [fila(tall
 
 caso('% de propuestas rechazadas: sobre los vales que alguna vez entregaron propuesta', () => {
   const r = construir([rechazada(1, 1, 7), rechazada(2, 1, 7), vale(3, '2026-10-10', [fila(1, 7)], entregado('09'))]);
-  for (const f of [r.totales, r.talleres[0], r.talleres[0].disenadores[0]]) assert.equal(f.porcentajePropuestasRechazadas, 67);
+  for (const f of [r.totales, r.talleres[0], r.talleres[0].disenadores[0]]) assert.equal(f.porcentajePropuestasRechazadas, 66.67);
   assert.deepEqual([r.grafica[0].conPropuesta, r.grafica[0].propuestasRechazadas], [3, 2]);
 });
 
@@ -140,16 +140,18 @@ caso('el filtro de diseñador no cambia recibidos ni rechazos al ingreso del tal
 });
 
 caso('cumplimiento: el redondeo nunca alcanza la meta ni el 100% sin cumplirlos', () => {
-  assert.equal(R.cumplimiento(179, 200, 90), 89);   // 89.5 no llega a 90
+  assert.equal(R.cumplimiento(179, 200, 90), 89.5);
+  assert.equal(R.cumplimiento(17999, 20000, 90), 89.99); // 89.995 no llega a 90
   assert.equal(R.cumplimiento(9, 10, 90), 90);
-  assert.equal(R.cumplimiento(199, 200, 90), 99);   // 99.5 no es 100
+  assert.equal(R.cumplimiento(199, 200, 90), 99.5);
+  assert.equal(R.cumplimiento(19999, 20000, 100), 99.99); // 99.995 no es 100
   assert.equal(R.cumplimiento(200, 200, 90), 100);
-  assert.equal(R.cumplimiento(2, 3, 90), 67);
+  assert.equal(R.cumplimiento(2, 3, 90), 66.67);
   assert.equal(R.cumplimiento(0, 0, 90), null);
   const vales = Array.from({ length: 200 }, (_, i) => vale(i + 1, '2026-10-10', [fila(1, 7)], entregado(i ? '09' : '13')));
   const r = construir(vales, { meta: 100 });
-  for (const f of [r.totales, r.talleres[0], r.talleres[0].disenadores[0], r.grafica[0]]) assert.equal(f.cumplimiento, 99);
-  assert.equal(r.totales.diferenciaMeta, -1);
+  for (const f of [r.totales, r.talleres[0], r.talleres[0].disenadores[0], r.grafica[0]]) assert.equal(f.cumplimiento, 99.5);
+  assert.equal(r.totales.diferenciaMeta, -0.5);
 });
 
 caso('acceso: solo el aviso de negocio pasa a 403; un fallo de la base se conserva', () => {
@@ -174,11 +176,12 @@ caso('sin vales: cifras en cero y porcentajes nulos', () => {
   assert.deepEqual([r.talleres, r.grafica, r.sinAsignar], [[], [], null]);
 });
 
-caso('porcentajes enteros; entre 0 y 1 se conserva para mostrar «<1%»', () => {
+caso('porcentajes con dos decimales; entre 0 y 0.01 se conserva para mostrar «<0.01%»', () => {
   assert.equal(R.porcentaje(0, 0), null);
   assert.equal(R.porcentaje(0, 5), 0);
-  assert.equal(R.porcentaje(2, 3), 67);
+  assert.equal(R.porcentaje(2, 3), 66.67);
   assert.equal(R.porcentaje(1, 400), 0.25);
+  assert.equal(R.porcentaje(1, 100000), 0.001);
 });
 
 caso('corte: último día de un período cerrado; hoy si sigue corriendo', () => {
@@ -203,12 +206,12 @@ caso('efectividad: entregados sobre asignados, con su propia meta y el redondeo 
   assert.equal(construir(VALES).totales.metaEfectividad, 90); // sin dato, 90 por defecto
   const de = (entregados, total, extra) => construir(Array.from({ length: total }, (_, i) => vale(i + 1, '2026-10-10', [fila(1, 7)], i < entregados ? entregado('09') : {})), extra).totales;
   const t57 = de(57, 89, { metaEfectividad: 64 });
-  assert.deepEqual([t57.efectividad, t57.diferenciaMetaEfectividad], [64, 0]);
-  assert.equal(de(179, 200).efectividad, 89); // 89.5 no llega a 90
-  assert.equal(de(179, 200, { metaEfectividad: 100 }).efectividad, 90); // lejos de la meta, redondeo normal
-  assert.equal(de(199, 200, { metaEfectividad: 100 }).efectividad, 99);
-  assert.equal(de(199, 200).efectividad, 99);  // 99.5 no es 100
-  assert.equal(de(199, 200).diferenciaMetaEfectividad, 9);
+  assert.deepEqual([t57.efectividad, t57.diferenciaMetaEfectividad], [64.04, 0.04]);
+  assert.equal(de(179, 200).efectividad, 89.5);
+  assert.equal(de(179, 200, { metaEfectividad: 100 }).efectividad, 89.5);
+  assert.equal(de(199, 200, { metaEfectividad: 100 }).efectividad, 99.5);
+  assert.equal(de(199, 200).efectividad, 99.5);
+  assert.equal(de(199, 200).diferenciaMetaEfectividad, 9.5);
   const nada = construir([]).totales;
   assert.deepEqual([nada.efectividad, nada.diferenciaMetaEfectividad], [null, null]);
 });

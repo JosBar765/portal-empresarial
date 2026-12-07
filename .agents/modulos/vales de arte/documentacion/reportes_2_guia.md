@@ -27,7 +27,7 @@ Los permisos los crean dos migraciones idempotentes, concedidas **solo al Admini
 | 5. Talleres de Diseño y Cumplimiento | `vales.reporte_cumplimiento_talleres` | taller y diseñador | talleres, diseñadores, personal con 0 vales | el vale en un taller; entregado = aprobado en todos sus talleres activos |
 | 6. Vendedores y Tiendas | `vales.reporte_vendedores_tiendas` | tienda y asesor | tiendas, asesores, personal con 0 vales | el vale; recibido = llegó al asesor |
 
-Los reportes 1 a 4 **siguen y se quitarán más adelante**; las secciones 3 y 4 de abajo describen esos cuatro. Los reportes 5 y 6 tienen reglas propias (`flujo_vale_de_arte.md` §11.1) y **no tienen PDF ni Excel**. Permisos y meta: migración `reportes_gerencia`.
+Los reportes 1 a 4 **se conservan** como históricos, solo para el Administrador; las secciones 3 y 4 de abajo describen esos cuatro. Los reportes 5 y 6 tienen reglas propias (`flujo_vale_de_arte.md` §11.1) y **no tienen PDF ni Excel**. Permisos y meta: migración `reportes_gerencia`.
 
 **Piezas compartidas por 5 y 6** (nuevas; no usan `armar` ni `actividadReporte.js`):
 
@@ -48,7 +48,7 @@ Los reportes 1 a 4 **siguen y se quitarán más adelante**; las secciones 3 y 4 
 - El corte no cubre todo: fecha de entrega, tienda, asesor, urgente, taller a cargo, nombres y meta son los actuales, y un vale eliminado desaparece. Por eso el aviso de un período cerrado solo dice la fecha de los datos.
 - «Entregado» (aprobación de todos los talleres) y fin del atraso (llegada al asesor) son momentos distintos.
 - En el reporte 5 los totales suman asignaciones (un vale en dos talleres cuenta dos veces; «vales únicos» va aparte), y «Sin asignar» lleva recibidos y rechazos al ingreso nulos para no contarlos dos veces.
-- Si el redondeo alcanzaría la meta o el 100 % sin cumplirlos, el cumplimiento se redondea hacia abajo (`cumplimiento`); los demás porcentajes usan redondeo normal.
+- Si el redondeo alcanzaría la meta o el 100 % sin cumplirlos, el cumplimiento se redondea hacia abajo (`cumplimiento`); los demás porcentajes usan redondeo normal. En los reportes 1 a 6 (pantalla y PDF) todo porcentaje lleva dos decimales (`utils/formatoPorcentaje.js`, con espejo en `valeReporteContadores.js`); entre 0 y 0.01 se rotula «<0.01».
 
 ## 3. Reglas de negocio (decisiones del dueño)
 
