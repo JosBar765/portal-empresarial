@@ -120,7 +120,7 @@ function afirmarGrafica(info, lista, etiqueta) {
   // La cantidad de tarde va dentro de su segmento rojo, en blanco, también cuando es 1.
   const rojos = info.rects.filter(r => igual(r.fill, ROJO));
   for (const f of lista.slice(0, 10).filter(x => x.tarde > 0)) {
-    const dentro = info.textos.some(t => t.texto === String(f.tarde) && t.negrita && t.size === 6.5 && igual(t.fill, [1, 1, 1])
+    const dentro = info.textos.some(t => t.texto === String(f.tarde) && t.negrita && t.size === 7.8 && igual(t.fill, [1, 1, 1])
       && rojos.some(r => t.x >= r.x0 - TOL && t.x + t.ancho <= r.x1 + TOL && t.y >= r.y0 - TOL && t.y <= r.y1));
     assert.ok(dentro, `${etiqueta}: falta la cantidad ${f.tarde} dentro de su segmento rojo (${f.nombre})`);
   }

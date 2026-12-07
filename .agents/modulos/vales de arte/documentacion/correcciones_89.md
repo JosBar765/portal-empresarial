@@ -10,6 +10,7 @@ Todos los reportes deben hablar la misma jerga (manda la de los reportes 5 y 6) 
 
 - **Gráfica de talleres y de diseñadores** (pantalla y PDF): cada barra o tramo lleva su cifra dentro en blanco; el total sigue en la punta.
 - **Reportes de tiendas y asesores:** «Atrasados» pasa a «Pendientes atrasados», igual que en talleres y diseñadores.
+- **Gráficas de los reportes 1 a 4** (pantalla y PDF): barras y cifras interiores un 20 % más grandes.
 - **Gráfica por asesor** (pantalla y PDF): el tramo azul también lleva su cifra en blanco, el total va en la punta de la barra y el porcentaje en la columna derecha. La gráfica por tienda lleva la misma disposición: total en la punta y porcentaje a la derecha.
 - **Nombres** en los reportes de tiendas y asesores (no cambia ningún cálculo ni clave interna):
 

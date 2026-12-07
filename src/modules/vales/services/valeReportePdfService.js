@@ -238,7 +238,7 @@ class ValeReportePdfService {
     if (!Array.isArray(porTienda) || !porTienda.length) return; // basta una con vales
     const total = porTienda.reduce((s, t) => s + (Number(t.total) || 0), 0);
     if (!total) return;
-    const FILA = 13; const ALTO_BARRA = 8.75; const ANCHO_VALOR = 24; const TOPE_NOMBRE = 260;
+    const FILA = 15.5; const ALTO_BARRA = 10.5; const ANCHO_VALOR = 24; const TOPE_NOMBRE = 260;
     const maximo = Number(porTienda[0].total) || 0;
     // Salen todas las tiendas o asesores (sin «Otras»), como en la pantalla desplegada; si no caben en la página, las filas siguen en la siguiente.
     const filas = porTienda.map(t => ({ nombre: t.nombre, total: Number(t.total) || 0, urgentes: Number(t.urgentes) || 0, lider: !apilada && Number(t.total) === maximo }));
@@ -277,7 +277,7 @@ class ValeReportePdfService {
         const urgentes = Math.min(f.urgentes, f.total);
         const noUrgentes = f.total - urgentes;
         // Mínimo para que quepa la cifra aunque sea un solo vale.
-        const minimo = (n) => ctx.fontBold.widthOfTextAtSize(String(n), 6.5) + 4;
+        const minimo = (n) => ctx.fontBold.widthOfTextAtSize(String(n), 7.8) + 4;
         const hueco = urgentes && noUrgentes ? HUECO : 0;
         let anchoUrg = urgentes ? Math.max(urgentes / maxFila * anchoPista, minimo(urgentes)) : 0;
         const anchoBase = noUrgentes ? Math.max(ancho - anchoUrg - hueco, minimo(noUrgentes)) : 0;
@@ -286,7 +286,7 @@ class ValeReportePdfService {
         const tramo = (x, w, n, color) => {
           if (!w) return;
           ctx.page.drawRectangle({ x, y: yBarra, width: w, height: ALTO_BARRA, color });
-          this._texto(ctx, String(n), x + (w - ctx.fontBold.widthOfTextAtSize(String(n), 6.5)) / 2, yBarra + 2.3, { size: 6.5, bold: true, color: BLANCO });
+          this._texto(ctx, String(n), x + (w - ctx.fontBold.widthOfTextAtSize(String(n), 7.8)) / 2, yBarra + 2.5, { size: 7.8, bold: true, color: BLANCO });
         };
         tramo(x0, anchoBase, noUrgentes, COLOR_SERIE_A);
         tramo(x0 + anchoBase + hueco, anchoUrg, urgentes, AMBAR);
@@ -308,7 +308,7 @@ class ValeReportePdfService {
   _graficaDisenadores(ctx, lista, { titulo = 'VALES ASIGNADOS Y ENTREGADOS POR DISEÑADOR', notaArriba = null, notaFinal = null } = {}) {
     const base = (Array.isArray(lista) ? lista : []).filter(d => (Number(d.asignados) || 0) > 0);
     if (!base.length) return;
-    const FILA = 23; const ALTO_BARRA = 8; const HUECO = 1.5; const TOPE_NOMBRE = 260; const ANCHO_COL = 46;
+    const FILA = 27.5; const ALTO_BARRA = 9.6; const HUECO = 1.5; const TOPE_NOMBRE = 260; const ANCHO_COL = 46;
     // «Sin asignar» (id 0) siempre primero; el resto de más a menos asignados y, a igualdad, por nombre (la misma regla de la pantalla).
     const esSin = (d) => d.id != null && Number(d.id) === 0;
     const nombreSinRol = (d) => String(d.nombre ?? '').replace(/ · (Encargado|Asistente)$/, '');
@@ -370,16 +370,16 @@ class ValeReportePdfService {
     filas.forEach((f) => {
       this._espacio(ctx, FILA);
       const nombre = this._ajustar(ctx, f.nombre, anchoNombre, 7.5);
-      const yA = ctx.y - 10; const yE = ctx.y - 19;
-      this._texto(ctx, nombre, MARGIN + anchoNombre - ctx.font.widthOfTextAtSize(limpiar(nombre), 7.5), f.sinAsignar ? yA + 1.2 : ctx.y - 13, { size: 7.5 });
+      const yA = ctx.y - 12; const yE = ctx.y - 22.8;
+      this._texto(ctx, nombre, MARGIN + anchoNombre - ctx.font.widthOfTextAtSize(limpiar(nombre), 7.5), f.sinAsignar ? yA + 1.2 : ctx.y - 15.5, { size: 7.5 });
       const escala = (n) => (n > 0 ? Math.max(n / maximo * anchoPista, 1.5) : 0);
       {
         // Cada barra o tramo lleva su cantidad dentro en blanco (mínimo para que quepa, incluso un 1) y el total en la punta.
-        const minimo = (n) => ctx.fontBold.widthOfTextAtSize(String(n), 6.5) + 4;
+        const minimo = (n) => ctx.fontBold.widthOfTextAtSize(String(n), 7.8) + 4;
         const tramo = (x, y, w, n, color) => {
           if (!w) return;
           ctx.page.drawRectangle({ x, y, width: w, height: ALTO_BARRA, color });
-          if (n) this._texto(ctx, String(n), x + (w - ctx.fontBold.widthOfTextAtSize(String(n), 6.5)) / 2, y + 1.6, { size: 6.5, bold: true, color: BLANCO });
+          if (n) this._texto(ctx, String(n), x + (w - ctx.fontBold.widthOfTextAtSize(String(n), 7.8)) / 2, y + 2, { size: 7.8, bold: true, color: BLANCO });
         };
         const anchoA = f.asignados > 0 ? Math.max(escala(f.asignados), minimo(f.asignados)) : 0;
         tramo(x0, yA, anchoA, f.asignados, f.sinAsignar ? COLOR_DIS_SIN_ASIGNAR : COLOR_DIS_ASIGNADOS);
@@ -394,8 +394,8 @@ class ValeReportePdfService {
         tramo(x0 + anchoBase + hueco, yE, anchoTarde, f.tarde, COLOR_DIS_TARDE);
         this._texto(ctx, String(f.entregados), x0 + anchoBase + hueco + anchoTarde + 4, yE + 1.2, { size: 7.5 });
       }
-      derecha(conSimboloPorcentaje(f.efectividad), derechaE, ctx.y - 13, { size: 7.5, ...resaltaE(f) });
-      derecha(conSimboloPorcentaje(f.tardias), derechaT, ctx.y - 13, { size: 7.5, ...resaltaT(f) });
+      derecha(conSimboloPorcentaje(f.efectividad), derechaE, ctx.y - 15.5, { size: 7.5, ...resaltaE(f) });
+      derecha(conSimboloPorcentaje(f.tardias), derechaT, ctx.y - 15.5, { size: 7.5, ...resaltaT(f) });
       ctx.y -= FILA;
     });
     if (notaFinal) this._texto(ctx, notaFinal, MARGIN, ctx.y - 4, { size: 7, color: GRIS });
