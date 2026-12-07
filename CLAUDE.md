@@ -121,6 +121,7 @@ database/             # schema.sql, seed.sql, users.sql, migrations/
 - Don't remove the importmap markers from module HTML or the `postinstall` script in package.json (versions statics on Hostinger deploys): the CDN serves statics without cache headers.
 - Don't skip documenting a new module in `.agents/modulos/`.
 - Module-specific pitfalls: that module's `README.md`.
+- Before debugging, search known problems: `.agents/memoria-josue/problemas-conocidos.md`.
 
 ## 9. Docs map
 
