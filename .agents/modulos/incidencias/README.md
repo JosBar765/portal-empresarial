@@ -51,7 +51,7 @@ Cualquier usuario reporta un problema ligado a **una tienda** (y por ella, a un 
 
 ## Permisos
 
-`incidencias.ver` · `.reportar` · `.resolver` (técnico) · `.verificar` · `.asignar` · `.ver_todas` · `.configurar`. La migración los asigna solo al Administrador; el resto se asigna desde la pestaña «Roles y permisos» o desde Roles.
+`incidencias.ver` · `.reportar` · `.resolver` (técnico) · `.verificar` · `.asignar` · `.ver_todas` · `.configurar`. La migración del núcleo los asigna solo al Administrador y la de equipos a supervisores, encargados de taller, gerencia y técnicos. **Por ahora solo esos roles entran al módulo** (decisión del dueño): asesores, diseñadores, asistentes y diseño local no lo ven. El acceso se da o se quita desde la pestaña «Roles y permisos» o desde Roles; para quitarlo hay que desmarcar todas las casillas del rol, porque con cualquiera marcada «Ver» se vuelve a poner solo.
 
 ## Personal inicial
 

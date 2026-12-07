@@ -9,8 +9,9 @@
 --   1. `incidencia_equipos`, `incidencia_equipo_miembros` e `incidencia_equipo_supervisores` (se manejan en Configuración › Equipos).
 --      Con `verifica_tiendas`, los supervisores del equipo verifican las tiendas de sus miembros.
 --   2. El rol «Técnico» (ver, reportar y atender incidencias).
---   3. Permisos de Incidencias: supervisores, encargados de taller y gerencia (ver, reportar, atender, verificar y asignar);
---      asesores, diseñadores, asistentes y diseño local (ver y reportar). Solo agrega los que falten.
+--   3. Permisos de Incidencias: supervisores, encargados de taller y gerencia (ver, reportar, atender, verificar y asignar)
+--      y técnicos (ver, reportar y atender). Solo agrega los que falten. Los demás roles no entran al módulo: se les
+--      da acceso, cuando toque, desde Configuración › Roles y permisos.
 --   4. Los roles de supervisión, encargados y gerencia como destinos de «Pasar a…».
 --   5. Las especialidades «UV/3D» y «Portal y eventos», con una categoría para cada una.
 --   6. El parámetro con los dominios de correo permitidos al crear usuarios (se edita en Administración › Usuarios).
@@ -64,14 +65,6 @@ SELECT r.`id`, p.`id`
 FROM `roles` r
 JOIN `permisos` p ON p.`codigo` IN ('incidencias.ver', 'incidencias.reportar', 'incidencias.resolver', 'incidencias.verificar', 'incidencias.asignar')
 WHERE r.`nombre` IN ('Supervisor de Ventas', 'Gerente', 'Encargado de taller de Diseño', 'Encargado de taller de Diseño 3d', 'Encargado de taller de Protextil')
-  AND NOT EXISTS (SELECT 1 FROM `rol_permisos` x WHERE x.`rol_id` = r.`id` AND x.`permiso_id` = p.`id`);
-
-INSERT INTO `rol_permisos` (`rol_id`, `permiso_id`)
-SELECT r.`id`, p.`id`
-FROM `roles` r
-JOIN `permisos` p ON p.`codigo` IN ('incidencias.ver', 'incidencias.reportar')
-WHERE r.`nombre` IN ('Asesor de Ventas', 'Diseñador', 'Asistente de Diseño', 'Asistente de Diseño UV/3D', 'Asistente de Protextil',
-                     'Diseño Local', 'Asistente de Diseño Local', 'Encargado de Taller de Diseño Local')
   AND NOT EXISTS (SELECT 1 FROM `rol_permisos` x WHERE x.`rol_id` = r.`id` AND x.`permiso_id` = p.`id`);
 
 INSERT INTO `rol_permisos` (`rol_id`, `permiso_id`)

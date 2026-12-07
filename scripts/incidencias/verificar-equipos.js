@@ -45,7 +45,9 @@ async function verificar() {
   const permisosDe = async (rol) => (await db.query("SELECT p.codigo FROM roles r JOIN rol_permisos rp ON rp.rol_id = r.id JOIN permisos p ON p.id = rp.permiso_id WHERE r.nombre = ? AND p.modulo = 'incidencias' ORDER BY p.codigo", [rol], 'eq:permisos')).map(f => f.codigo.split('.')[1]).join(',');
   prueba('el rol Técnico ve, reporta y atiende', await permisosDe('Técnico') === 'reportar,resolver,ver', await permisosDe('Técnico'));
   prueba('el Supervisor de Ventas ve, reporta, atiende, verifica y asigna', await permisosDe('Supervisor de Ventas') === 'asignar,reportar,resolver,ver,verificar', await permisosDe('Supervisor de Ventas'));
-  prueba('el asesor solo ve y reporta', await permisosDe('Asesor de Ventas') === 'reportar,ver', await permisosDe('Asesor de Ventas'));
+  const conAcceso = (await db.query("SELECT DISTINCT r.nombre FROM roles r JOIN rol_permisos rp ON rp.rol_id = r.id JOIN permisos p ON p.id = rp.permiso_id AND p.modulo = 'incidencias' ORDER BY r.nombre", [], 'eq:acceso')).map(f => f.nombre).sort();
+  const ESPERADOS = ['Administrador', 'Encargado de taller de Diseño', 'Encargado de taller de Diseño 3d', 'Encargado de taller de Protextil', 'Gerente', 'Supervisor de Ventas', 'Técnico'].sort();
+  prueba('solo entran administración, supervisores, encargados, gerencia y técnicos', j(conAcceso) === j(ESPERADOS), j(conAcceso));
   const nuevos = await una("SELECT COUNT(*) AS n FROM usuarios WHERE password_hash = '!sin-clave'");
   prueba('se crean los 13 usuarios que faltaban', Number(nuevos.n) === 13, nuevos.n);
   const sinClave = await fetch(`${BASE}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'mpirir@grupopremia.com', password: '!sin-clave' }) });
@@ -63,6 +65,10 @@ async function verificar() {
   await db.query('UPDATE usuarios SET password_hash = ? WHERE id IN (?)', [await bcrypt.hash(CLAVE, 10), cuentas.map(p => p.id)], 'eq:claves');
   await db.query('DELETE FROM sesiones_activas WHERE usuario_id IN (?)', [cuentas.map(p => p.id)], 'eq:sesiones');
   for (const p of cuentas) await p.entrar();
+  prueba('un asesor no entra al módulo mientras no se le dé acceso', (await A.get('/resumen')).s === 403);
+  // Para probar los equipos con quien solo reporta se le da acceso, como se haría desde «Roles y permisos».
+  await db.query("INSERT IGNORE INTO rol_permisos (rol_id, permiso_id) SELECT r.id, p.id FROM roles r JOIN permisos p ON p.codigo IN ('incidencias.ver', 'incidencias.reportar') WHERE r.id IN (SELECT rol_id FROM usuarios WHERE id IN (?))", [[A.id, D.id]], 'eq:acceso_reportante');
+  for (const p of [A, D]) { await db.query('DELETE FROM sesiones_activas WHERE usuario_id = ?', [p.id], 'eq:sesion'); await p.entrar(); }
 
   // ------------------------------------------------------------ configuración
   console.log('Configuración › Equipos');

@@ -86,7 +86,7 @@ Pantalla **Configuración › Equipos** (permiso `incidencias.configurar`): list
 - **Rol nuevo «Técnico»**: ver, reportar y resolver.
 - **Supervisor de Ventas**: ver, reportar, resolver, verificar y asignar (probablemente ya los tiene; la migración solo agrega los que falten).
 - **Encargado de taller de Diseño, de Diseño 3D y de Protextil, y Gerente** (están en la lista de supervisores del Excel): ver, reportar, resolver, verificar y asignar, como los demás supervisores. El rol Gerente puede tener varias cuentas: todas reciben estos permisos.
-- Resto de roles (Asesor, Diseñador, Asistente, Diseño Local): ver y reportar, nada más.
+- Resto de roles (Asesor, Diseñador, Asistente, Diseño Local): **sin acceso por ahora** (cambio del dueño, 2026-12-07); cuando lo tengan, solo ver y reportar.
 - **Efecto a revisar:** los permisos son por rol. **Emilio Morales** y **Ashly Hernández** son Supervisor de Ventas pero no están en el Excel: tendrán los mismos permisos que sus compañeros. Si no deben, hay que decidirlo (§9).
 
 ### 5.3 Técnicos y especialidades

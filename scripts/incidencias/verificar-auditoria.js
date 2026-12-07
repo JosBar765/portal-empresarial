@@ -57,6 +57,8 @@ async function verificar() {
     const p = new Persona(email); p.id = u.id;
     return p.reentrar();
   };
+  // Asesores y diseñadores no entran de fábrica: aquí se les da acceso para auditar lo que pasa cuando lo tengan.
+  await db.query("INSERT IGNORE INTO rol_permisos (rol_id, permiso_id) SELECT r.id, p.id FROM roles r JOIN permisos p ON p.codigo IN ('incidencias.ver', 'incidencias.reportar') WHERE r.id IN (SELECT rol_id FROM usuarios WHERE email IN ('sanmarcos@trofex.com', 'disenopremiagt2@grupopremia.com'))", [], 'aud:acceso_reportante');
   const ADM = await cuenta('admin@grupopremia.com');
   const A = await cuenta('sanmarcos@trofex.com');
   const S = await cuenta('supervisor@trofex.com');
