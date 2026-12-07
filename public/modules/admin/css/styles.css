@@ -799,3 +799,53 @@
 }
 
 .permiso-item--no-heredable { opacity: 0.5; cursor: not-allowed; }
+/* Gestionar Usuarios: título con el resumen, filtros, dominios en una línea y la tabla. */
+.usuarios-vista { display: flex; flex-direction: column; gap: 12px; }
+.usuarios-titulo { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
+.usuarios-titulo h2 { font-size: 22px; }
+.usuarios-titulo p { font-size: var(--text-sm); color: var(--color-text-secondary); }
+.usuarios-filtros input[type="text"] { flex: 1 1 280px; padding-top: 6px; padding-bottom: 6px; min-height: 34px; }
+.usuarios-vista .tabla-wrapper { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; }
+.usuarios-vista .data-table th { height: 32px; padding: 0 12px; text-transform: none; letter-spacing: 0; background: var(--color-surface-muted); }
+@media (min-width: 641px) {
+  .usuarios-vista .data-table td { height: 40px; padding: 4px 12px; }
+  .usuarios-vista .data-table th, .usuarios-vista .data-table td:first-child { white-space: nowrap; }
+  .usuarios-vista .data-table td:first-child { font-weight: 600; }
+  .usuarios-vista .data-table .tabla-secundaria { display: inline; margin-left: 8px; }
+  .usuarios-vista .data-table .btn-icon { width: 30px; height: 30px; }
+  .usuarios-vista .data-table td.acciones-cell { white-space: nowrap; }
+}
+.dominios-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; min-height: 44px; padding: 6px 12px; }
+.dominios-card h3 { margin: 0; font-size: var(--text-sm); font-weight: 700; color: var(--color-text); }
+.dominios-card p { margin: 0; font-size: var(--text-sm); color: var(--color-text-secondary); }
+.dominios-card .dominios-nota { margin-left: auto; font-size: var(--text-xs); }
+.dominios-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dominio-ficha { display: inline-flex; align-items: center; gap: 4px; background: var(--color-primary-light); color: var(--color-primary); border-radius: 999px; min-height: 28px; padding: 0 4px 0 12px; font-size: var(--text-xs); font-weight: 600; overflow-wrap: anywhere; }
+.dominio-ficha button { border: none; background: transparent; color: inherit; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-size: 16px; line-height: 1; }
+.dominios-vacio { font-size: var(--text-sm); color: var(--color-text-secondary); }
+.dominios-agregar { background: none; border: none; padding: 0; min-height: 28px; font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--color-primary); cursor: pointer; }
+.dominios-agregar[hidden], .dominios-nuevo[hidden] { display: none; }
+.dominios-nuevo { display: flex; gap: 8px; }
+.dominios-nuevo input { border: 1px solid var(--color-border); border-radius: 6px; padding: 4px 12px; font: inherit; font-size: var(--text-sm); min-height: 32px; min-width: 0; width: 220px; }
+@media (max-width: 640px) {
+  .dominios-card .dominios-nota { margin-left: 0; }
+  .dominios-agregar, .dominio-ficha { min-height: 44px; }
+  .dominio-ficha button { width: 40px; height: 40px; }
+  .dominios-nuevo { width: 100%; }
+  .dominios-nuevo input { flex: 1; width: auto; min-height: 44px; font-size: 16px; }
+  .usuarios-titulo + .btn { width: 100%; justify-content: center; }
+  .usuarios-filtros > * { flex: 1 1 100%; }
+}
+/* Escritorio: la página queda quieta y solo se desliza la tabla. */
+@media (min-width: 901px) and (min-height: 560px) {
+  body:has(.usuarios-vista) .app-header { padding-top: 4px; padding-bottom: 4px; }
+  body:has(.usuarios-vista) .app-header .account-widget { padding-top: 4px; padding-bottom: 4px; }
+  body:has(.usuarios-vista) .app-shell { height: calc(100vh - var(--header-height)); height: calc(100dvh - var(--header-height)); min-height: 0; }
+  body:has(.usuarios-vista) .app-footer { display: none; }
+  body:has(.usuarios-vista) .app-layout { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body:has(.usuarios-vista) .main-container { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; padding: 16px 0; animation-fill-mode: backwards; }
+  body:has(.usuarios-vista) #panel-content { flex: 1; min-height: 0; }
+  .usuarios-vista { flex: 1; min-height: 0; overflow-y: auto; }
+  .usuarios-vista > * { flex-shrink: 0; }
+  .usuarios-vista > .tabla-wrapper { flex: 1 1 0; min-height: 220px; overflow: auto; }
+}

@@ -18,6 +18,8 @@ const gestionarMantenimiento = requirePermission('admin.mantenimiento.gestionar'
 
 // Usuarios
 router.get('/usuarios', verAdmin, (req, res) => adminController.listarUsuarios(req, res));
+router.get('/usuarios/dominios', verAdmin, (req, res) => adminController.listarDominiosCorreo(req, res));
+router.put('/usuarios/dominios', gestionarUsuarios, (req, res) => adminController.guardarDominiosCorreo(req, res));
 router.post('/usuarios', gestionarUsuarios, (req, res) => adminController.crearUsuario(req, res));
 router.put('/usuarios/:id', gestionarUsuarios, (req, res) => adminController.actualizarUsuario(req, res));
 router.patch('/usuarios/:id/activo', gestionarUsuarios, (req, res) => adminController.establecerActivoUsuario(req, res));

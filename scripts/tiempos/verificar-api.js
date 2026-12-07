@@ -32,13 +32,13 @@ async function verificar() {
     prueba('devuelve la versión 5.0, 3 líneas y 38 productos', r.estado === 200 && t.version.numero === '5.0' && t.lineas.length === 3 && t.productos.length === 38, j(r.cuerpo).slice(0, 150));
     const antique = t.productos.find(p => p.clave === 'fundida-antique-con-color');
     prueba('cada rango trae «Cliente» calculado (75–500 → 11) y el último queda a convenir', antique.rangos[0].cliente === 11 && antique.rangos[antique.rangos.length - 1].aConvenir === true && antique.rangos[antique.rangos.length - 1].cliente === null, j(antique.rangos));
-    prueba('trae los tipos de UV, las reglas y los avisos generales', t.extras.length === 3 && t.parametros.margen_dias === 1 && t.avisosGenerales.length >= 4);
+    prueba('trae los tipos de UV, las reglas y los avisos generales', t.extras.find(e => e.clave === 'uv').opciones.length === 3 && t.parametros.margen_dias === 1 && t.avisosGenerales.length >= 4);
     prueba('los avisos del producto vienen con el producto', t.productos.find(p => p.clave === 'mundi-3d-filamento').avisos.length === 1);
 
     console.log('Cálculo');
     r = await llamar('POST', '/calcular', VER, { fechaOrden: '2026-11-23', piezas: [{ productoClave: 'fundida-antique-con-color', cantidad: 300 }, { productoClave: 'protextil-lanyard', cantidad: '300' }, { productoClave: 'mundi-medallas', cantidad: 500 }] });
     prueba('el pedido de 3 piezas tarda 11 días y se entrega el martes 8 de diciembre', r.estado === 200 && r.cuerpo.dias === 11 && r.cuerpo.fechaEntrega === '2026-12-08' && r.cuerpo.fechaEntregaTexto === 'martes 8 de diciembre de 2026', j(r.cuerpo).slice(0, 200));
-    prueba('trae el texto para copiar y acepta la cantidad escrita como texto', /Entrega: martes 8 de diciembre de 2026 \(11 días hábiles\)/.test(r.cuerpo.resumen));
+    prueba('acepta la cantidad escrita como texto y ya no devuelve texto para copiar', r.cuerpo.piezas[1].cantidad === 300 && r.cuerpo.resumen === undefined, j(r.cuerpo.piezas[1]));
     const [{ fecha }] = [{ fecha: '2026-12-25' }];
     r = await llamar('POST', '/calcular', VER, { fechaOrden: '2026-12-21', piezas: [{ productoClave: 'mundi-trofeos-genericos', cantidad: 120 }] });
     const feriado = await db.query("SELECT 1 FROM feriados f JOIN paises p ON p.id = f.pais_id AND p.nombre = 'Guatemala' WHERE DATE_FORMAT(f.fecha, '%m-%d') IN ('12-25') LIMIT 1", [], 'api:feriado');

@@ -43,7 +43,8 @@ export function mostrarError(cont, error, reintentar) {
   }));
 }
 
-export const cargando = (texto = 'Cargando…') => h('div', { class: 'inc-cargando', role: 'status' }, icono('sync-outline', 'spin-animation'), h('p', { text: texto }));
+export const cargando = (texto = 'Cargando…') => h('div', { class: 'inc-cargando', role: 'status' },
+  h('div', { class: 'inc-esqueleto', 'aria-hidden': 'true' }, [1, 2, 3, 4].map(() => h('span'))), h('p', { text: texto }));
 
 export const vacio = ({ icono: nombreIcono = 'file-tray-outline', titulo, texto, acciones = [] }) =>
   h('div', { class: 'inc-vacio' }, icono(nombreIcono), h('h3', { text: titulo }), texto ? h('p', { text: texto }) : null, acciones.length ? h('div', { class: 'inc-mensaje-acciones' }, acciones) : null);

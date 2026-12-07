@@ -1,6 +1,6 @@
 // public/modules/incidencias/js/views/config/prioridades.js
 // Prioridades: nombre, color y orden de cada nivel, y la regla «qué impacto da qué prioridad» (la calcula el servidor).
-import { h, montar } from '../../utils/dom.js';
+import { h, montarSinSaltar } from '../../utils/dom.js';
 import * as api from '../../api/configApi.js';
 import { abrirHoja } from '../../components/modal.js';
 import { campoLinea, campoNumero, campoSelect, interruptor, nota } from '../../components/campos.js';
@@ -51,7 +51,7 @@ export async function mostrarPrioridades(cont, { alCambiar } = {}) {
       sel.addEventListener('change', () => { elegidas[r.impacto] = sel.value; cambiosReglas = true; boton.disabled = false; });
       return h('div', { class: 'inc-regla' }, h('div', null, h('strong', { text: r.nombre }), h('p', { class: 'inc-tenue', text: r.ayuda })), sel);
     });
-    montar(cont,
+    montarSinSaltar(cont,
       encabezadoPestana('Prioridades', 'Qué tan urgente es cada nivel y cómo se decide.', botonPrincipal('Nueva prioridad', () => formulario(null))),
       tablaConfig({
         columnas: ['Prioridad', 'Orden', 'Abiertas', 'Activa', ''],

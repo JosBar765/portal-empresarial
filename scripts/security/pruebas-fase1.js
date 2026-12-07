@@ -172,7 +172,7 @@ function multipart(archivos) {
     chk(`GET /api/admin/usuarios: ${lista.length} usuarios y ninguno con password_hash/intentos_fallidos/bloqueado_hasta`,
       x.s === 200 && lista.length > 0 && lista.every(u => !('password_hash' in u) && !('intentos_fallidos' in u) && !('bloqueado_hasta' in u)), `${x.s} ${Object.keys(lista[0] || {}).join(',')}`);
     chk('el listado conserva los campos que usa el panel', lista.length > 0 && ['id', 'nombre', 'email', 'rol_id', 'activo', 'rol_nombre'].every(k => k in lista[0]), Object.keys(lista[0] || {}).join(','));
-    const correoPrueba = `seguridad.prueba.${Date.now()}@pruebas.local`;
+    const correoPrueba = `seguridad.prueba.${Date.now()}@grupopremia.com`;
     x = await pedir('POST', '/api/admin/usuarios', { cookies: cAdmin, json: { nombre: 'Usuario de prueba', email: correoPrueba, password: 'Clave-Inicial-1', rolId: 6 } });
     chk('POST crear usuario: 201 sin password_hash en la respuesta', x.s === 201 && x.j && !('password_hash' in x.j), `${x.s} ${x.t.slice(0, 120)}`);
     const uid = x.j && x.j.id; if (uid) creados.push(uid);

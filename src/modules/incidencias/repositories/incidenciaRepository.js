@@ -40,8 +40,8 @@ function dondeDeVista(vista, usuarioId) {
     case 'tecnico': return { sql: 'i.tecnico_id = ?', params: [usuarioId] };
     // Lo que otra persona le pasó y aún no atiende: la tiene en gestión y decide qué hacer.
     case 'gestion': return { sql: "i.estado = 'en_gestion' AND i.tecnico_id = ?", params: [usuarioId] };
-    case 'verificar': return { sql: `i.estado = 'en_verificacion' AND ${personal.condicionVerificador('i.tienda_id')}`, params: [usuarioId, usuarioId] };
-    case 'tiendas': return { sql: personal.condicionVerificador('i.tienda_id'), params: [usuarioId, usuarioId] };
+    case 'verificar': return { sql: `i.estado = 'en_verificacion' AND ${personal.condicionVerificador('i.tienda_id')}`, params: [usuarioId, usuarioId, usuarioId] };
+    case 'tiendas': return { sql: personal.condicionVerificador('i.tienda_id'), params: [usuarioId, usuarioId, usuarioId] };
     case 'todas': return { sql: '1 = 1', params: [] };
     default: return null;
   }
@@ -91,6 +91,18 @@ class IncidenciaRepository {
     const filas = await db.query(`SELECT COUNT(*) AS n FROM incidencias i JOIN tiendas t ON t.id = i.tienda_id JOIN incidencia_prioridades pr ON pr.id = i.prioridad_id WHERE ${donde.sql}`,
       donde.params, 'incidencias:contar');
     return Number(filas[0].n);
+  }
+
+  // Las tiendas y prioridades que existen dentro de una lista, para ofrecer solo filtros con resultados.
+  async opcionesFiltro(vista, usuarioId) {
+    const donde = dondeDeVista(vista, usuarioId);
+    if (!donde) return { tiendas: [], prioridades: [] };
+    const de = `FROM incidencias i JOIN tiendas t ON t.id = i.tienda_id JOIN empresas e ON e.id = t.empresa_id JOIN incidencia_prioridades pr ON pr.id = i.prioridad_id WHERE ${donde.sql}`;
+    const [tiendas, prioridades] = await Promise.all([
+      db.query(`SELECT DISTINCT t.id, t.codigo, e.nombre AS empresa ${de} ORDER BY t.codigo`, donde.params, 'incidencias:filtroTiendas'),
+      db.query(`SELECT DISTINCT pr.id, pr.codigo, pr.nombre, pr.orden ${de} ORDER BY pr.orden`, donde.params, 'incidencias:filtroPrioridades')
+    ]);
+    return { tiendas, prioridades };
   }
 
   // El buzón del técnico en resumen: cuántas esperan, cuántas son de la prioridad más alta y cuál es la más antigua.

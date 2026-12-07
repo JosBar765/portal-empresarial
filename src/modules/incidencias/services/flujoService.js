@@ -7,6 +7,7 @@ const catalogoRepository = require('../repositories/catalogoRepository');
 const personal = require('../repositories/personalRepository');
 const operacionRepository = require('../repositories/operacionRepository');
 const alcance = require('./alcanceService');
+const supervision = require('./supervisionService');
 const incidenciaService = require('./incidenciaService');
 const fotoService = require('./fotoService');
 const avisos = require('./avisosService');
@@ -270,14 +271,16 @@ class FlujoService {
   // «Pasar a…»: la pasa a otra persona o la devuelve al buzón compartido (`destino: 'buzon'`). Si la persona es técnico activo que
   // cubre la tienda queda «En proceso» (como siempre); si no, es de un rol destino y queda «En gestión» a su nombre.
   async reasignar(usuario, id, datos) {
-    const motivo = this._texto(datos, 'motivo', { etiqueta: 'Cuenta por qué la pasas', min: 3, max: LIMITES.motivo });
+    // Quien solo reporta la entrega a su supervisor sin tener que justificarlo.
+    const soloReporta = alcance.soloReporta(usuario);
+    const motivo = this._texto(datos, 'motivo', { etiqueta: 'Cuenta por qué la pasas', min: 3, max: LIMITES.motivo, obligatorio: !soloReporta });
     const haciaBuzon = datos.destino === 'buzon';
     const destinoId = haciaBuzon ? null : aEntero(datos.tecnicoId || datos.personaId);
     if (!haciaBuzon && !destinoId) throw errorDeValidacion('Revisa los datos marcados.', { tecnicoId: 'Elige a quién la pasas.' });
     const resultado = await db.transaccion(async (tx) => {
       const { fila, rel } = await this._cargar(tx, usuario, id);
       alcance.exigir(usuario, rel, fila, 'reasignar');
-      const anterior = fila.tecnico_id ? (await personal.nombresDeUsuarios([fila.tecnico_id])).get(fila.tecnico_id) : null;
+      const anterior = fila.tecnico_id ? (await personal.nombresDeUsuarios([fila.tecnico_id], tx)).get(fila.tecnico_id) : null;
       if (haciaBuzon) {
         if (fila.estado === ESTADOS.EN_BUZON) throw conflicto('Esta incidencia ya está en el buzón.');
         if (await incidenciaRepository.actualizarSi(tx, id, [fila.estado], { estado: ESTADOS.EN_BUZON, tecnico_id: null }, fila.tecnico_id) !== 1) throw conflicto('Esta incidencia cambió de estado mientras la mirabas. Recarga la página.');
@@ -289,11 +292,16 @@ class FlujoService {
       const ella = destinoId === usuario.id && alcance.tiene(usuario, PERMISO.RESOLVER) && !(await personal.estaRegistrado(usuario.id, tx));
       let nuevo = null;
       let comoTecnico = false;
-      if (ella) { nuevo = { id: usuario.id, nombre: usuario.nombre }; comoTecnico = true; }
+      if (soloReporta) {
+        // El servidor repite la lista que vio en pantalla: un pase a cualquier otra persona se rechaza.
+        const { personas } = await supervision.destinosDe(usuario.id, fila.tienda_id, tx);
+        nuevo = personas.find(p => p.id === destinoId) || null;
+        if (!nuevo) throw errorDeValidacion('Revisa los datos marcados.', { tecnicoId: 'Solo puedes pasarla a tus supervisores.' });
+      } else if (ella) { nuevo = { id: usuario.id, nombre: usuario.nombre }; comoTecnico = true; }
       else {
         const tecnico = await personal.tecnicoActivo(destinoId, tx);
         if (tecnico && await personal.tecnicoCubre(destinoId, fila.tienda_id, tx)) { nuevo = tecnico; comoTecnico = true; }
-        else nuevo = await personal.esDestino(destinoId, tx);
+        else nuevo = await personal.esDestino(destinoId, tx) || (await supervision.supervisoresDeEquipo(usuario.id, tx)).find(p => p.id === destinoId) || null;
       }
       if (!nuevo) throw errorDeValidacion('Revisa los datos marcados.', { tecnicoId: 'Esa persona no puede recibir incidencias. Elige a otra.' });
       const dejaGestion = fila.estado === ESTADOS.EN_BUZON || fila.estado === ESTADOS.EN_GESTION;

@@ -1,7 +1,7 @@
 // public/modules/incidencias/js/views/detalle.js
 // El detalle de una incidencia: lo que se reportó, cómo va, quién la atiende y quién la revisa, y todo lo que ha pasado con ella
 // en un solo historial. Los botones salen de `acciones` (lo que el servidor permite a esta persona en este momento).
-import { h, icono, montar } from '../utils/dom.js';
+import { h, icono, montar, conservarDesliz } from '../utils/dom.js';
 import { detalle as pedirDetalle, comentar } from '../api/incidenciasApi.js';
 import { miniaturaAbrible } from '../components/visorFotos.js';
 import { chipPrioridad, chipEstado, chipTexto, chipEvolucion } from '../components/chips.js';
@@ -153,7 +153,7 @@ export async function mostrarDetalle(cont, id, { pestana = 'resumen' } = {}) {
     return h('section', { class: 'inc-card inc-datos' }, h('h2', { text: 'Detalles' }), h('dl', null,
       dato('Reportó', `${i.reportante.nombre} · ${hace(i.creadaEn)}`), dato('Ubicación', `${i.tienda.codigo} · ${i.tienda.empresa}`), dato('País', i.tienda.pais), dato('Zona', i.zona),
       dato('Categoría', i.categoria), dato('Activo', [i.tipoActivo, i.activoTexto].filter(Boolean).join(' · ')),
-      dato('Responsable', i.tecnico ? i.tecnico.nombre : 'Nadie todavía (está en el buzón)'), dato('La revisa', revisa)));
+      dato('La revisa', revisa)));
   }
 
   function tarjetaPrioridad(acc) {
@@ -210,9 +210,9 @@ export async function mostrarDetalle(cont, id, { pestana = 'resumen' } = {}) {
     const i = ctx.d.incidencia;
     return h('div', { class: 'inc-detalle-cuerpo' },
       h('div', { class: 'inc-detalle-principal' },
-        h('section', { class: 'inc-card' }, h('h2', { text: 'Fotos del reporte' }), galeria(i.fotos, { titulo: 'Foto del reporte', detalle: `${i.reportante.nombre} · ${fechaHora(i.creadaEn)}` }) || h('p', { class: 'inc-tenue', text: 'Sin fotos.' })),
         h('section', { class: 'inc-card' }, h('h2', { text: 'Descripción' }), h('p', { class: 'inc-descripcion', text: i.descripcion }),
           h('div', { class: 'inc-fila-chips' }, chipTexto(IMPACTO[i.impacto] || i.impacto, i.impacto === 'riesgo_personas' ? 'inc-chip--prio-rojo' : 'inc-chip--neutro'), i.reincidente ? chipTexto('Se repite', 'inc-chip--alerta') : null)),
+        h('section', { class: 'inc-card' }, h('h2', { text: 'Fotos del reporte' }), galeria(i.fotos, { titulo: 'Foto del reporte', detalle: `${i.reportante.nombre} · ${fechaHora(i.creadaEn)}` }) || h('p', { class: 'inc-tenue', text: 'Sin fotos.' })),
         tarjetaComentarios()),
       h('aside', { class: 'inc-detalle-lateral' }, tarjetaCursos(), tarjetaDetalles(), tarjetaPrioridad(acc)));
   }
@@ -239,7 +239,13 @@ export async function mostrarDetalle(cont, id, { pestana = 'resumen' } = {}) {
       h('aside', { class: 'inc-detalle-lateral' }, tarjetaCursos(), tarjetaDetalles()));
   }
 
+  // Solo al cambiar de pestaña se empieza desde arriba.
   function dibujar() {
+    if (ctx.dibujada === ctx.pestana) conservarDesliz(cont, pintar); else pintar();
+    ctx.dibujada = ctx.pestana;
+  }
+
+  function pintar() {
     const { incidencia: i } = ctx.d;
     const { lista, acc } = botones();
     const tabs = [['resumen', 'Resumen'], ['historial', `Historial (${ctx.d.eventos.length})`]];

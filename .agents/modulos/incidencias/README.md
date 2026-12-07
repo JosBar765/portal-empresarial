@@ -23,8 +23,10 @@ Cualquier usuario reporta un problema ligado a **una tienda** (y por ella, a un 
 - **Reporte.** Foto obligatoria (de 1 a 5; JPG, PNG o WebP), título (≤120), descripción, impacto en 4 niveles. **La prioridad la calcula el servidor** con la tabla impacto → prioridad editable; el cliente solo manda el impacto. Aviso de posible duplicado (misma tienda y zona o tipo con incidencia abierta). Límite diario de reportes por usuario.
 - **Estados** (en palabras completas): `en_buzon` → `en_gestion` → `en_proceso` ⇄ `en_espera` → `en_verificacion` → `cerrada`; `correccion_pedida` (vuelve al técnico y cuenta una revisión); `descartada`. Tomar es atómico: quien la toma primero queda como responsable.
 - **Avances.** Texto, hasta 3 fotos y evolución (mejoró · sin cambios · empeoró), con fecha y hora. Enviar a verificación exige describir lo hecho y una foto de evidencia.
-- **Verificación.** La hace el **verificador de esa tienda** (o del país, si la tienda no tiene uno propio). Puede verificarla incluso quien la atendió, si es el verificador de la tienda: el historial lo deja anotado («La revisó quien la atendió»). Pedir corrección exige comentario y abre una ronda nueva.
+- **Verificación.** La hace el **verificador de esa tienda** (o del país, si la tienda no tiene uno propio). Los verificadores de una tienda salen de dos fuentes que se suman: los puestos a mano (pestaña Verificadores) y los **supervisores de un equipo** con «Sus supervisores verifican las tiendas de sus miembros» encendido (equipo y supervisor activos, y el rol del supervisor con `incidencias.ver` y `.verificar`; las tiendas son las de los miembros activos que tienen tienda). No se copian filas: cambiar el equipo cambia al instante quién verifica. Puede verificarla incluso quien la atendió, si es el verificador de la tienda: el historial lo deja anotado («La revisó quien la atendió»). Pedir corrección exige comentario y abre una ronda nueva.
 - **Pasar a otra persona (reasignación en cadena).** Una incidencia puede pasar de mano en mano hasta llegar a quien corresponde (asesor → supervisor → gerencia → técnico). Pueden pasarla: **quien la tiene ahora**, **quien la reportó mientras nadie la haya tomado** y quien tenga `incidencias.asignar` y esté a cargo de la tienda; siempre con motivo. Se puede pasar a un **técnico activo que cubre la tienda** (queda «En proceso», como antes) o a cualquier persona activa de un **rol destino** (Configuración › Destinos; queda **«En gestión»** a su nombre). Quien la pasó conserva la lectura hasta que se cierre. Cada pase avisa a quien la recibe, a quien la tenía y a quien reportó.
+- **Quien solo reporta pasa solo a sus supervisores.** Si su rol no tiene `asignar`, `resolver` ni `verificar` (asesores, diseñadores, asistentes), la regla anterior se acota: ve y puede elegir **únicamente a sus supervisores**, el comentario es opcional y la incidencia queda «En gestión». El orden es: supervisores de sus **equipos** activos → sus supervisores propios (`asesor_supervisores`) → supervisores de su tienda (`supervisor_tiendas`) → verificadores de la tienda de la incidencia (si la tienda y su país no tienen ninguno, cualquiera con `incidencias.verificar` y `.ver`, para que nunca quede sin salida). El servidor rechaza cualquier otro destino (400). Los roles destino no aplican a este caso. Como supervisor solo se ofrece a quien hoy tiene `incidencias.ver` y `.asignar`; si ninguno lo tiene, sigue el respaldo.
+- **Quien atiende o asigna y está en un equipo** ve arriba «Tus supervisores» y puede pasársela aunque su rol no sea destino; los demás destinos no cambian.
 - **«En gestión».** La tiene una persona que decide qué hacer: puede **«Atenderla yo»** (pasa a «En proceso» a su nombre; exige `incidencias.resolver`), pasarla a otra persona, devolverla al buzón, comentar, cambiar la prioridad o descartar (con el permiso que cada acción ya pide). Los técnicos no la ven en su buzón mientras esté «En gestión». Así quien no tiene técnicos propios (p. ej. un supervisor que contrata a un proveedor) puede registrar todo el proceso.
 - **Quién la resolvió.** En los avances y al enviar a verificación se puede anotar, de forma opcional, quién lo hizo si fue una persona o empresa externa (nombre y contacto). Se guarda en el historial; el responsable sigue siendo quien registra el proceso.
 - **Devolver y descartar.** Quien la tiene (técnico o gestor) puede devolverla al buzón con motivo; descartar exige `incidencias.asignar` dentro de su alcance, siempre con motivo.
@@ -38,21 +40,26 @@ Cualquier usuario reporta un problema ligado a **una tienda** (y por ella, a un 
 | Pestaña | Qué se edita |
 |---|---|
 | Países | Interruptor por país |
-| Catálogos | Categorías (con especialidad), zonas, tipos de activo, especialidades, motivos de espera |
+| Catálogos | Categorías (con especialidad), zonas, tipos de activo, especialidades (con sus categorías y técnicos; se agregan y quitan ahí, y quien no era técnico queda registrado para todas las tiendas), motivos de espera |
 | Prioridades | Nombre, color y orden de P1 a P4; tabla impacto → prioridad; subir un nivel por reincidencia |
 | Técnicos | Usuarios que son técnicos, sus especialidades y las tiendas que cubren |
-| Verificadores | Verificador(es) por tienda y por país; alerta de tiendas sin verificador |
+| Verificadores | Quién verifica cada tienda y de dónde sale (a mano o por equipo) y los de país; alerta de tiendas sin verificador |
 | Destinos | Roles cuyas personas pueden recibir una incidencia que alguien les pasa (interruptor por rol); migración `65` los siembra con Asesor, Supervisor, Gerente y los roles con permisos de Incidencias |
+| Equipos | Equipos con sus miembros y supervisores (una persona puede estar en varios); solo puede supervisar quien tiene `incidencias.ver` y `.asignar`; los equipos se ordenan, se apagan o se eliminan (con confirmación; las incidencias no cambian); interruptor para que sus supervisores verifiquen las tiendas de sus miembros; aviso «N personas no tienen supervisor» con la lista, descarga CSV y asignación directa |
 | Roles y permisos | Qué rol puede reportar, atender, verificar, asignar, ver todo o configurar (escribe `rol_permisos` de `incidencias.*`) |
 | Parámetros | Máximo de fotos, límite diario, ventana de duplicados, días sin avance para resaltar |
 
 ## Permisos
 
-`incidencias.ver` · `.reportar` · `.resolver` (técnico) · `.verificar` · `.asignar` · `.ver_todas` · `.configurar`. La migración los asigna solo al Administrador; el resto se asigna desde la pestaña «Roles y permisos» o desde Roles.
+`incidencias.ver` · `.reportar` · `.resolver` (técnico) · `.verificar` · `.asignar` · `.ver_todas` · `.configurar`. La migración del núcleo los asigna solo al Administrador y la de equipos a supervisores, encargados de taller, gerencia y técnicos. **Por ahora solo esos roles entran al módulo** (decisión del dueño): asesores, diseñadores, asistentes y diseño local no lo ven. El acceso se da o se quita desde la pestaña «Roles y permisos» o desde Roles; para quitarlo hay que desmarcar todas las casillas del rol, porque con cualquiera marcada «Ver» se vuelve a poner solo.
+
+## Personal inicial
+
+La migración `incidencias_personal_inicial` crea los usuarios que faltaban (sin contraseña utilizable: la asigna el administrador en Administración › Usuarios), los técnicos con sus especialidades, y los equipos con miembros y supervisores (los de asesores nacen verificando sus tiendas). Corrige dos correos mal escritos (`ventas13@` y `escalon@` quedan en `@grupopremia.com`) y deja el rol «Técnico» con ver, reportar y atender. Las personas se buscan por correo; a quien no exista en la base se le omite sin error. El detalle y las decisiones del dueño están en `documentacion/plan_personal_y_equipos.md`.
 
 ## Datos
 
-Migración aditiva e idempotente `incidencias_nucleo` (número 44, después de los scripts de Proyectos). Configuración: `incidencia_paises`, `incidencia_especialidades`, `incidencia_categorias`, `incidencia_zonas`, `incidencia_tipos_activo`, `incidencia_prioridades`, `incidencia_reglas_prioridad`, `incidencia_motivos_espera`, `incidencia_tecnicos` (+ especialidades y tiendas), `incidencia_verificadores`. Núcleo: `incidencias`, `incidencia_fotos` (solo la URL de Storage, nunca la imagen en MySQL) e `incidencia_eventos`. Parámetros en `parametros_sistema` con prefijo `incidencias.`.
+Migración aditiva e idempotente `incidencias_nucleo` (número 44, después de los scripts de Proyectos). Configuración: `incidencia_paises`, `incidencia_especialidades`, `incidencia_categorias`, `incidencia_zonas`, `incidencia_tipos_activo`, `incidencia_prioridades`, `incidencia_reglas_prioridad`, `incidencia_motivos_espera`, `incidencia_tecnicos` (+ especialidades y tiendas), `incidencia_verificadores`, `incidencia_equipos` (+ miembros y supervisores). Núcleo: `incidencias`, `incidencia_fotos` (solo la URL de Storage, nunca la imagen en MySQL) e `incidencia_eventos`. Parámetros en `parametros_sistema` con prefijo `incidencias.`.
 
 ## API del núcleo (`/api/incidencias`, fase 2)
 
@@ -70,11 +77,11 @@ Todas piden `incidencias.ver` y, además, el permiso de cada ruta; el servicio v
 | `POST /:id/reasignar` · `descartar` · `PUT /:id/prioridad` | asigna | Pasar a otro técnico o al buzón, descartar, cambiar la prioridad; siempre con motivo |
 | `POST /:id/comentarios` | quien la ve | Comentario (el técnico puede dejarlo interno) |
 
-Verificación: `node --require ./scripts/security/stub-storage.js scripts/incidencias/verificar-flujo.js` sobre una base desechable (92 comprobaciones; pasa en MySQL 8.4 y MariaDB 11.8).
+Verificación: `node --require ./scripts/security/stub-storage.js scripts/incidencias/verificar-flujo.js` sobre una base desechable (151 comprobaciones; pasa en MySQL 8.4 y MariaDB 11.8).
 
 ## API de la configuración (`/api/incidencias/configuracion`, fase 3)
 
-Todo exige `incidencias.configurar`. Nada se borra: lo que ya no sirve se **apaga** (`activo = 0`) para no perder el historial de las incidencias que lo usaron. Cada cambio queda en `incidencia_config_historial` (quién, qué, antes y después).
+Todo exige `incidencias.configurar`. Los catálogos no se borran (los equipos sí se pueden eliminar, con historial): lo que ya no sirve se **apaga** (`activo = 0`) para no perder el historial de las incidencias que lo usaron. Cada cambio queda en `incidencia_config_historial` (quién, qué, antes y después).
 
 | Ruta | Qué hace |
 |---|---|
@@ -85,9 +92,13 @@ Todo exige `incidencias.configurar`. Nada se borra: lo que ya no sirve se **apag
 | `GET/PUT /parametros` | Los seis parámetros con su valor, su valor por defecto y sus límites (fotos, reportes por día, reportes repetidos, días sin avance, subir de prioridad) |
 | `GET /tecnicos` · `GET /tecnicos/candidatos` · `POST /tecnicos` · `PUT /tecnicos/:usuarioId` | Quién es técnico (usuarios que ya existen), sus especialidades y las tiendas que cubre; no se desactiva a quien tenga incidencias abiertas; avisa si su rol no tiene el permiso de atender |
 | `GET/POST /verificadores` · `DELETE /verificadores/:id` | Verificadores por tienda o por país, con quién verifica de verdad cada tienda y cuántas quedan sin verificador |
+| `GET/POST /equipos` · `GET/PUT /equipos/:id` · `GET /equipos/sin-supervisor` · `GET /equipos/:id/:lista/candidatos` · `POST /equipos/:id/:lista` · `DELETE /equipos/:id/:lista/:usuarioId` | Equipos; `:lista` es `miembros` o `supervisores`; `PUT` acepta `verificaTiendas`. `DELETE /equipos/:id` y `POST /equipos/:id/mover` (`arriba`/`abajo`) eliminan y ordenan |
+| `GET /especialidades/:id` · `GET /especialidades/:id/candidatos` · `POST /especialidades/:id/tecnicos` · `DELETE /especialidades/:id/tecnicos/:usuarioId` | Categorías y técnicos de una especialidad |
 | `GET /roles` · `PUT /roles/:rolId` | Qué rol tiene cada permiso `incidencias.*`; guarda con el servicio de Administración (herencia entre roles y aviso en vivo), conserva los permisos de otros módulos, agrega «Ver» solo y no deja al módulo sin un rol que pueda configurarlo |
 
-Verificación: `node scripts/incidencias/verificar-configuracion.js` sobre una base desechable (89 comprobaciones; pasa en MySQL 8.4 y MariaDB 11.8).
+Verificación: `node scripts/incidencias/verificar-configuracion.js` sobre una base desechable (101 comprobaciones; pasa en MySQL 8.4 y MariaDB 11.8).
+
+Equipos y «Pasar a…»: `scripts/incidencias/verificar-equipos.js` (49 comprobaciones) y `verificar-caja-negra-cadena.js` (100), por HTTP, sobre una base desechable y en ambos motores. `verificar-auditoria.js` (110 comprobaciones, base recién migrada) audita que cada cambio de configuración tenga efecto sin programar: dominios de correo, alta completa desde pantallas, verificación por equipo, pases, permisos por rol y entradas hostiles. Las migraciones `incidencias_equipos` e `incidencias_personal_inicial` siembran personal: `verificar-flujo.js` y la caja negra se corren sobre una base sin esos equipos, técnicos, verificadores, permisos ni roles destino; `verificar-equipos.js` y `verificar-configuracion.js`, sobre la base recién migrada.
 
 ## Interfaz (`public/modules/incidencias/`, fase 4)
 
@@ -103,7 +114,9 @@ Vanilla JS en módulos ES, sin handlers en línea (CSP), con las rutas por `#`: 
 
 ### Configuración (`#/configuracion/:pestana`, fase 5)
 
-Solo con `incidencias.configurar`. Siete pestañas sobre `/api/incidencias/configuracion/*`: Países (interruptor y aviso), Catálogos (categorías, zonas, tipos de activo, especialidades y motivos de espera; nada se borra, se apaga), Prioridades (nombre, color, orden y la tabla impacto → prioridad), Técnicos (alta con buscador de personas, especialidades y cobertura), Verificadores (por país o por tienda; resalta tiendas sin verificador), Roles y permisos (matriz rol × permiso; un rol a la vez; no deja a nadie sin poder configurar) y Parámetros (se dibuja desde el registro del servidor). Arriba, avisos con enlace a la pestaña que los arregla; «Historial de cambios» abre quién cambió qué. En el celular las tablas se vuelven tarjetas y las pestañas se deslizan; cambios sin guardar piden confirmación al salir de la pestaña.
+Solo con `incidencias.configurar`. Nueve pestañas sobre `/api/incidencias/configuracion/*`: Países (interruptor y aviso), Catálogos (categorías, zonas, tipos de activo, especialidades y motivos de espera; nada se borra, se apaga), Prioridades (nombre, color, orden y la tabla impacto → prioridad), Técnicos (alta con buscador de personas, especialidades y cobertura), Verificadores (de dónde sale cada uno: a mano o por equipo; resalta tiendas sin verificador), Destinos (roles que pueden recibir un pase), Equipos (miembros, supervisores, verificación, orden y eliminación), Roles y permisos (matriz rol × permiso; un rol a la vez; no deja a nadie sin poder configurar) y Parámetros (se dibuja desde el registro del servidor). Arriba, avisos con enlace a la pestaña que los arregla; «Historial de cambios» abre quién cambió qué. En el celular las tablas se vuelven tarjetas y un selector reemplaza las pestañas; cambios sin guardar piden confirmación al salir de la pestaña.
+
+**Medidas y distribución (mockup v8).** Título de página 22, secciones 17, texto 14, tablas y botones 13, etiquetas 12; controles de 32–36 px en escritorio y 44 px o más en celular. En escritorio (desde 901 × 560; Reportar desde 1101 de ancho) la página queda quieta (`body.inc-fija`) y solo se desliza la lista, la tabla o el formulario. Configuración muestra una sola alerta de una línea; en Equipos se buscan miembros y en el celular se pasa de la lista al equipo (el selector de sección reemplaza las pestañas); Verificadores se filtra por «Sin verificador», «A mano» o «Por equipo» y se busca por tienda o persona; las listas se filtran además por tienda y prioridad (con `conOpciones=1` el servidor entrega en `opciones` solo las que hay en esa lista; el filtro aparece si hay entre qué elegir); «Pasar a…» filtra por «Tus supervisores», «Técnicos» u «Otros roles»; la explicación de cada permiso se despliega en «Qué permite cada permiso».
 
 ## QA y pendientes (fase 6)
 

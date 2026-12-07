@@ -1,6 +1,6 @@
 // public/modules/incidencias/js/views/config/roles.js
 // Roles y permisos: una matriz rol × permiso de Incidencias. Se guarda un rol a la vez; los permisos de otros módulos no se tocan.
-import { h, montar } from '../../utils/dom.js';
+import { h, montarSinSaltar } from '../../utils/dom.js';
 import * as api from '../../api/configApi.js';
 import { aviso, avisarError, encabezadoPestana } from './comun.js';
 
@@ -37,9 +37,10 @@ export async function mostrarRoles(cont, { alCambiar } = {}) {
       });
       return h('tr', null, h('th', { scope: 'row' }, h('strong', { text: r.nombre }), h('div', { class: 'inc-tenue', text: `${r.usuarios} persona${r.usuarios === 1 ? '' : 's'}` })), celdas, h('td', { class: 'inc-celda-accion' }, guardar));
     });
-    montar(cont, encabezadoPestana('Roles y permisos', 'Qué puede hacer cada rol en Incidencias. Los roles y las personas se crean en Administración.'),
+    montarSinSaltar(cont, encabezadoPestana('Roles y permisos', 'Qué puede hacer cada rol en Incidencias. Los roles y las personas se crean en Administración.'),
       h('div', { class: 'inc-tabla-config' }, h('table', { class: 'inc-tabla inc-tabla--matriz' }, h('thead', null, cabecera), h('tbody', null, filas))),
-      h('ul', { class: 'inc-leyenda' }, datos.permisos.map(p => h('li', null, h('strong', { text: `${p.nombre}: ` }), p.descripcion))));
+      h('details', { class: 'inc-ayuda-permisos' }, h('summary', { text: 'Qué permite cada permiso' }),
+        h('ul', { class: 'inc-leyenda' }, datos.permisos.map(p => h('li', null, h('strong', { text: `${p.nombre}: ` }), p.descripcion)))));
   }
   dibujar();
   return { sinGuardar: () => pendientes.size > 0, descartar: () => pendientes.clear() };

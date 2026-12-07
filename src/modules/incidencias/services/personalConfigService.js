@@ -2,6 +2,7 @@
 // Quién atiende (técnicos) y quién verifica (verificadores). Las personas se crean en Administración; aquí solo se elige
 // quiénes cumplen estas funciones y qué cubren. Si a alguien le falta el permiso de su rol, se avisa en el listado.
 const configRepository = require('../repositories/configRepository');
+const personal = require('../repositories/personalRepository');
 const { errorDeValidacion, conflicto, limpio } = require('../errores');
 const { ErrorDeNegocio } = require('../../../core/utils/erroresHttp');
 const { aEntero } = require('../../../core/utils/validar');
@@ -120,14 +121,16 @@ class PersonalConfigService {
 
   // Por país y por tienda, con quién verifica de verdad cada tienda y cuáles se quedan sin verificador.
   async verificadores() {
-    const [tiendas, filas, paises] = await Promise.all([configRepository.tiendasHabilitadas(), configRepository.verificadores(), configRepository.paises()]);
+    const [tiendas, filas, paises, porEquipo] = await Promise.all([configRepository.tiendasHabilitadas(), configRepository.verificadores(), configRepository.paises(), personal.verificadoresPorEquipo()]);
     const persona = (v) => ({ id: v.id, usuarioId: v.usuario_id, nombre: v.nombre, sinPermiso: !v.con_permiso });
     const porPais = new Map();
     for (const p of paises.filter(x => x.habilitado)) porPais.set(p.id, { id: p.id, nombre: p.nombre, verificadores: filas.filter(v => v.pais_id === p.id).map(persona) });
     const listaTiendas = tiendas.map(t => {
       const propios = filas.filter(v => v.tienda_id === t.id).map(persona);
       const delPais = (porPais.get(t.pais_id) || { verificadores: [] }).verificadores;
-      return { id: t.id, codigo: t.codigo, empresa: t.empresa, departamento: t.departamento, subdivision: t.subdivision, pais: t.pais, paisId: t.pais_id, verificadores: propios, efectivo: propios.length ? 'tienda' : (delPais.length ? 'pais' : null) };
+      const deEquipo = porEquipo.filter(v => v.tienda_id === t.id).map(v => ({ usuarioId: v.usuario_id, nombre: v.nombre, equipoId: v.equipo_id, equipo: v.equipo }));
+      const efectivo = propios.length || deEquipo.length ? 'tienda' : (delPais.length ? 'pais' : null);
+      return { id: t.id, codigo: t.codigo, empresa: t.empresa, departamento: t.departamento, subdivision: t.subdivision, pais: t.pais, paisId: t.pais_id, verificadores: propios, porEquipo: deEquipo, efectivo };
     });
     return { paises: [...porPais.values()], tiendas: listaTiendas, sinVerificador: listaTiendas.filter(t => !t.efectivo).length };
   }

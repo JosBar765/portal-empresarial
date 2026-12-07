@@ -45,6 +45,11 @@ class AlcanceService {
     return ((usuario && usuario.permissions) || []).includes(permiso);
   }
 
+  // Quien no asigna, atiende ni verifica solo puede pasar la incidencia a SUS supervisores.
+  soloReporta(usuario) {
+    return ![PERMISO.ASIGNAR, PERMISO.RESOLVER, PERMISO.VERIFICAR].some(p => this.tiene(usuario, p));
+  }
+
   // La relación de una persona con una incidencia (la fila de `incidenciaRepository`). `ejecutor`: la conexión de la transacción.
   async relacion(usuario, inc, ejecutor = db) {
     const resolver = this.tiene(usuario, PERMISO.RESOLVER);

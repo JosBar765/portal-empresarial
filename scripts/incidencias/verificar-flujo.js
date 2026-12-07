@@ -399,13 +399,22 @@ async function verificar() {
     const xAtiende = como(X, [...P_TECNICO, 'incidencias.verificar']);
     const v2Pasa = como(V2, [...P_VERIFICA, 'incidencias.resolver']);
 
+    // Quien solo reporta (R, y X cuando su rol no asigna ni atiende) pasa únicamente a los supervisores de su equipo.
+    for (const [nombre, miembro, supervisor] of [['Flujo asesores', R, X], ['Flujo supervisión', X, V2]]) {
+      await db.query('DELETE FROM incidencia_equipos WHERE nombre = ?', [nombre], 'inc:equipo_previo');
+      const { insertId } = await db.query('INSERT INTO incidencia_equipos (nombre) VALUES (?)', [nombre], 'inc:equipo');
+      await db.query('INSERT INTO incidencia_equipo_miembros VALUES (?, ?)', [insertId, miembro], 'inc:equipo_miembro');
+      await db.query('INSERT INTO incidencia_equipo_supervisores VALUES (?, ?)', [insertId, supervisor], 'inc:equipo_supervisor');
+    }
+    // Los supervisores deben poder entrar al módulo.
+    await db.query("INSERT IGNORE INTO rol_permisos (rol_id, permiso_id) SELECT u.rol_id, p.id FROM usuarios u JOIN permisos p ON p.codigo IN ('incidencias.ver', 'incidencias.asignar') WHERE u.id IN (?)", [[X, V2]], 'inc:equipo_ver');
     r = await rep('POST', '/', nuevo({ tiendaId: TB, zonaId: Z1, tipoActivoId: '' }), [PNG]);
     const incG = r.datos.incidencia.id;
     r = await rep('GET', `/${incG}`);
     prueba('quien reportó puede pasarla mientras nadie la ha tomado y ve a quién (con lo que pasa en cada caso)', r.status === 200 && r.datos.acciones.reasignar === true
-      && r.datos.opciones.destinos.some(d => d.id === X && d.queda === 'en_gestion') && r.datos.opciones.destinos.some(d => d.id === T1 && d.queda === 'en_proceso'), JSON.stringify(r.datos.opciones && r.datos.opciones.destinos).slice(0, 300));
+      && r.datos.opciones.destinos.length === 1 && r.datos.opciones.destinos[0].id === X && r.datos.opciones.destinos[0].queda === 'en_gestion', JSON.stringify(r.datos.opciones && r.datos.opciones.destinos).slice(0, 300));
     r = await rep('POST', `/${incG}/reasignar`, { tecnicoId: ajeno, motivo: 'Que la vea esta persona' });
-    prueba('pasarla a alguien que no es técnico ni de un rol destino → 400', r.status === 400 && r.datos.campos && r.datos.campos.tecnicoId, `${r.status} ${JSON.stringify(r.datos)}`);
+    prueba('pasarla a alguien que no es su supervisor → 400', r.status === 400 && r.datos.campos && r.datos.campos.tecnicoId, `${r.status} ${JSON.stringify(r.datos)}`);
     r = await rep('POST', `/${incG}/reasignar`, { tecnicoId: X, motivo: 'No hay técnico de este tipo; hay que contratar un proveedor.' });
     prueba('el asesor la pasa a su supervisor → queda En gestión a nombre del supervisor', r.status === 200 && r.datos.incidencia.estado === 'en_gestion' && r.datos.incidencia.tecnico.id === X, `${r.status} ${JSON.stringify(r.datos).slice(0, 200)}`);
     r = await rep('POST', `/${incG}/reasignar`, { tecnicoId: V2, motivo: 'Otra vez' });

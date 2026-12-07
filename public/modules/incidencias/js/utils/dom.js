@@ -27,6 +27,23 @@ export function montar(cont, ...hijos) {
   cont.replaceChildren(...hijos.flat().filter(x => x != null && x !== false));
 }
 
+// Redibujar recrea las zonas que se deslizan: se les devuelve la posición para no mover a quien está leyendo.
+export function conservarDesliz(raiz, dibujar) {
+  const recorrer = (cada) => {
+    const vistos = {};
+    [raiz, ...raiz.querySelectorAll('*')].forEach(n => {
+      const clase = n.getAttribute('class') || n.tagName;
+      vistos[clase] = (vistos[clase] || 0) + 1;
+      cada(n, `${clase}#${vistos[clase]}`);
+    });
+  };
+  const guardados = new Map();
+  recorrer((n, clave) => { if (n.scrollTop || n.scrollLeft) guardados.set(clave, [n.scrollTop, n.scrollLeft]); });
+  dibujar();
+  if (guardados.size) recorrer((n, clave) => { const g = guardados.get(clave); if (g) [n.scrollTop, n.scrollLeft] = g; });
+}
+export const montarSinSaltar = (cont, ...hijos) => conservarDesliz(cont, () => montar(cont, ...hijos));
+
 // Una pausa (en milisegundos).
 export const esperar = (ms) => new Promise(resolver => setTimeout(resolver, ms));
 

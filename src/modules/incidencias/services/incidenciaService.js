@@ -6,6 +6,7 @@ const catalogoRepository = require('../repositories/catalogoRepository');
 const personal = require('../repositories/personalRepository');
 const operacionRepository = require('../repositories/operacionRepository');
 const alcance = require('./alcanceService');
+const supervision = require('./supervisionService');
 const fotoService = require('./fotoService');
 const avisos = require('./avisosService');
 const parametros = require('../parametros');
@@ -220,9 +221,16 @@ class IncidenciaService {
   // A quién se puede pasar: técnicos que cubren la tienda (la quedan «En proceso») y personas de los roles destino (la quedan
   // «En gestión»). Quien tiene el permiso de atender y no está registrado como técnico puede asignársela a sí mismo.
   async _destinos(inc, usuario, rel) {
-    const [tecnicos, personas] = await Promise.all([personal.tecnicosParaReasignar(inc.tienda_id), personal.personasDestino()]);
+    const [tecnicos, personas, supervisores] = await Promise.all([personal.tecnicosParaReasignar(inc.tienda_id), personal.personasDestino(), supervision.supervisoresDeEquipo(usuario.id)]);
     const lista = [];
     const vistos = new Set([inc.tecnico_id].filter(Boolean));
+    // Quien está en un equipo ve primero a sus supervisores, sea cual sea su rol.
+    for (const s of supervisores) {
+      if (vistos.has(s.id)) continue;
+      vistos.add(s.id);
+      const esTecnico = tecnicos.some(t => t.id === s.id);
+      lista.push({ id: s.id, nombre: s.nombre, grupo: 'supervisor', rol: s.detalle, queda: esTecnico ? ESTADOS.EN_PROCESO : ESTADOS.EN_GESTION });
+    }
     for (const t of tecnicos) {
       if (vistos.has(t.id)) continue;
       vistos.add(t.id);
@@ -231,7 +239,7 @@ class IncidenciaService {
     if (alcance.tiene(usuario, PERMISO.RESOLVER) && !vistos.has(usuario.id) && !(await personal.estaRegistrado(usuario.id))) {
       vistos.add(usuario.id);
       const abiertas = await db.query("SELECT COUNT(*) AS n FROM incidencias WHERE tecnico_id = ? AND estado IN ('en_proceso','en_espera','correccion_pedida')", [usuario.id], 'incidencias:abiertas_propias');
-      lista.unshift({ id: usuario.id, nombre: `${usuario.nombre} (tú)`, grupo: 'tecnico', rol: 'Técnico', queda: ESTADOS.EN_PROCESO, abiertas: Number(abiertas[0].n), especialidades: null });
+      lista.splice(supervisores.length, 0, { id: usuario.id, nombre: `${usuario.nombre} (tú)`, grupo: 'tecnico', rol: 'Técnico', queda: ESTADOS.EN_PROCESO, abiertas: Number(abiertas[0].n), especialidades: null });
     }
     for (const p of personas) {
       if (vistos.has(p.id)) continue;
@@ -273,11 +281,13 @@ class IncidenciaService {
     if (query.q) filtros.q = limpio(query.q).slice(0, 60);
     const limite = Math.min(Math.max(aEntero(query.limite) || 20, 1), 50);
     const pagina = Math.max(aEntero(query.pagina) || 1, 1);
-    const [filas, total, config, especialidades] = await Promise.all([
+    const [filas, total, config, especialidades, opciones] = await Promise.all([
       incidenciaRepository.listar(vista, usuario.id, filtros, { limite, desplazamiento: (pagina - 1) * limite }),
       incidenciaRepository.contar(vista, usuario.id, filtros),
       parametros.valores(),
-      vista === 'buzon' ? personal.especialidadesDe(usuario.id) : Promise.resolve([])
+      vista === 'buzon' ? personal.especialidadesDe(usuario.id) : Promise.resolve([]),
+      // Solo cuando se piden; si fallan, la lista se entrega igual, sin filtros.
+      String(query.conOpciones) === '1' ? incidenciaRepository.opcionesFiltro(vista, usuario.id).catch(() => null) : Promise.resolve(null)
     ]);
     const ahora = Date.now();
     const items = filas.map(f => {
@@ -289,7 +299,10 @@ class IncidenciaService {
       if (vista === 'buzon') base.especialidad = !f.especialidad_id || especialidades.includes(f.especialidad_id) ? 'tuya' : 'otra';
       return base;
     });
-    return { vista, items, total, pagina, limite, hayMas: pagina * limite < total };
+    return { vista, items, total, pagina, limite, hayMas: pagina * limite < total, ...(opciones && { opciones: {
+      tiendas: opciones.tiendas.map(t => ({ id: t.id, codigo: t.codigo, empresa: t.empresa })),
+      prioridades: opciones.prioridades.map(p => ({ id: p.id, codigo: p.codigo, nombre: p.nombre }))
+    } }) };
   }
 
   // Los números de las pestañas y de las tarjetas de arriba, según lo que puede ver cada persona.
@@ -340,7 +353,11 @@ class IncidenciaService {
     const opciones = { fotosPorAvance: (await parametros.valores()).fotos_por_avance };
     if (acciones.espera) opciones.motivosEspera = await catalogoRepository.motivosEspera();
     if (acciones.reasignar) {
-      opciones.destinos = await this._destinos(inc, usuario, rel);
+      if (alcance.soloReporta(usuario)) {
+        const { origen, personas } = await supervision.destinosDe(usuario.id, inc.tienda_id);
+        opciones.supervision = { origen };
+        opciones.destinos = personas.filter(p => p.id !== inc.tecnico_id).map(p => ({ id: p.id, nombre: p.nombre, grupo: 'supervisor', rol: p.detalle, queda: ESTADOS.EN_GESTION }));
+      } else opciones.destinos = await this._destinos(inc, usuario, rel);
       opciones.tecnicos = opciones.destinos.filter(d => d.grupo === 'tecnico');
     }
     if (acciones.cambiarPrioridad) opciones.prioridades = await catalogoRepository.prioridades();
