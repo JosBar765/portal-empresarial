@@ -4,7 +4,9 @@ import { roomsParaUsuario } from './permisos.js';
 import { refreshToken, logout } from './api/authApi.js';
 import { cargarBuzon } from './views/buzon.js';
 import { avisarCambioEnModalAutorizar } from './actions/supervisor.js';
+import { avisarCambioEnModalVenta } from './actions/venta.js';
 import { avisarCambioBorradores } from './utils/eventosBorradores.js';
+import { alcanceCampana, permiteEnVivo, conectarAlcance } from './utils/alcanceVales.js';
 
 export function reproducirBeep() {
   try {
@@ -28,9 +30,13 @@ export function initSocket() {
   // Un vale vencido pasó a Borradores: la notificación abre la lista (import dinámico: evita un ciclo con los formularios).
   window.centroNotificaciones?.iniciar({
     socket: state.socket, modulo: 'vales',
+    // Import dinámico: el buzón y sus formularios dependen de este archivo.
+    alAbrir: (aviso) => import('./actions/irAVale.js').then(m => m.irAVale(aviso)),
+    alcance: alcanceCampana,
     enlaces: { EXPIRADO_A_BORRADOR: () => import('./forms/borradores.js').then(m => m.abrirModalBorradores()) }
   });
   state.socket.on('borradores_nuevos', avisarCambioBorradores);
+  conectarAlcance(state.socket);
   window.avisoMantenimiento?.iniciar({ socket: state.socket, rolId: state.user.rolId });
   state.socket.on('connect', () => {
     // `role_X` es independiente de las salas de notificación de vales — todo
@@ -67,7 +73,8 @@ export function initSocket() {
     }
     const conversacionVisible = ['MENSAJE_RECHAZO', 'RECHAZO_PROPUESTA_MENSAJE'].includes(data.tipo) && state.conversacionAbierta && state.conversacionAbierta.overlay.isConnected && state.conversacionAbierta.valeId === data.valeId;
     const esPropiaAccion = data.actorId != null && data.actorId === state.user.id;
-    if (!esPropiaAccion && !conversacionVisible) { // con la conversación abierta no se repite cartel ni beep
+    // Con la conversación abierta no se repite cartel ni beep; de una tienda no marcada, tampoco.
+    if (!esPropiaAccion && !conversacionVisible && permiteEnVivo(data)) {
       const esAlerta = data.nivel === 'alerta';
       window.toast[esAlerta ? 'error' : 'info'](esAlerta ? 'Atención' : 'Vale de arte', data.mensaje);
       if (data.beep !== false) reproducirBeep();
@@ -76,7 +83,10 @@ export function initSocket() {
     if (data.tipo !== 'RECHAZO_PROPUESTA_MENSAJE') programarRecarga();
   });
   // Solo refresco, sin toast ni beep (ver `refrescar` en events.js).
-  state.socket.on('vale_refrescar', () => programarRecarga());
+  state.socket.on('vale_refrescar', (data) => {
+    if (data && data.venta) avisarCambioEnModalVenta(data);
+    programarRecarga();
+  });
   // Canal aparte de `vale_evento` (ver events.js) — llega a CUALQUIER vista
   // que tenga abierto el historial de ESTE vale, sin importar el rol ni si
   // esa vista está en alguna de las salas por rol de `vale_evento`. Nunca
@@ -106,7 +116,7 @@ document.addEventListener('visibilitychange', () => {
 
 function refrescarPantalla() {
   // Reportes se actualiza a mano con su botón «Actualizar».
-  if (state.vista !== 'reportes') cargarBuzon();
+  if (state.vista !== 'reportes2') cargarBuzon();
   if (state.cargaTrabajoModal) {
     if (state.cargaTrabajoModal.overlay.isConnected) {
       state.cargaTrabajoModal.actualizar();

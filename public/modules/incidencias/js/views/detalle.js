@@ -1,21 +1,25 @@
 // public/modules/incidencias/js/views/detalle.js
 // El detalle de una incidencia: lo que se reportó, cómo va, quién la atiende y quién la revisa, y todo lo que ha pasado con ella
 // en un solo historial. Los botones salen de `acciones` (lo que el servidor permite a esta persona en este momento).
-import { h, icono, montar } from '../utils/dom.js';
+import { h, icono, montar, conservarDesliz } from '../utils/dom.js';
 import { detalle as pedirDetalle, comentar } from '../api/incidenciasApi.js';
 import { miniaturaAbrible } from '../components/visorFotos.js';
 import { chipPrioridad, chipEstado, chipTexto, chipEvolucion } from '../components/chips.js';
 import { fechaHora, hace, ordinal, claveDeOperacion } from '../utils/formato.js';
 import { crearAcciones } from './acciones.js';
+import { abrirHoja } from '../components/modal.js';
 import { cargando, mostrarError } from './estados.js';
 
 const IMPACTO = {
-  riesgo_personas: 'Riesgo para las personas', detiene_operacion: 'Detiene la operación',
+  riesgo_personas: 'Riesgo para las personas o equipo', detiene_operacion: 'Detiene la operación',
   trabajo_con_limitaciones: 'Trabajo con limitaciones', molestia_menor: 'Molestia menor'
 };
 
-const PASOS = [['en_buzon', 'En buzón'], ['en_proceso', 'En proceso'], ['en_verificacion', 'En verificación'], ['cerrada', 'Cerrada']];
-const PASO_DE = { en_buzon: 0, en_proceso: 1, en_espera: 1, correccion_pedida: 1, en_verificacion: 2, cerrada: 3 };
+const PASOS = [['en_buzon', 'En buzón'], ['en_gestion', 'En gestión'], ['en_proceso', 'En proceso'], ['en_verificacion', 'En verificación'], ['cerrada', 'Cerrada']];
+const PASO_DE = { en_buzon: 0, en_gestion: 1, en_proceso: 2, en_espera: 2, correccion_pedida: 2, en_verificacion: 3, cerrada: 4 };
+
+// «Lo hizo: Climas del Norte · 5555-1234»: quién la resolvió cuando fue una persona o empresa externa.
+const chipExterno = (d) => (d && d.externo ? chipTexto(`Lo hizo: ${d.externo.nombre}${d.externo.contacto ? ` · ${d.externo.contacto}` : ''}`, 'inc-chip--externo') : null);
 
 // Cómo se cuenta cada cosa que pasó en el historial.
 function presentar(e) {
@@ -26,13 +30,14 @@ function presentar(e) {
     case 'apertura': return { icono: 'flash-outline', tono: 'azul', titulo: 'Incidencia abierta' };
     case 'buzon': return { icono: 'people-outline', tono: 'gris', titulo: 'En el buzón compartido' };
     case 'toma': return { icono: 'play-outline', tono: 'azul', titulo: 'Tomó la incidencia' };
-    case 'avance': return { icono: 'trending-up-outline', tono: 'amarillo', titulo: 'Avance', chip: chipEvolucion(e.evolucion) };
+    case 'atencion': return { icono: 'play-outline', tono: 'azul', titulo: 'La atendió' };
+    case 'avance': return { icono: 'trending-up-outline', tono: 'amarillo', titulo: 'Avance', chip: [chipEvolucion(e.evolucion), chipExterno(d)] };
     case 'espera': return { icono: 'pause-outline', tono: 'amarillo', titulo: `En espera${d.motivo ? ` · ${d.motivo}` : ''}` };
     case 'reanudacion': return { icono: 'play-forward-outline', tono: 'azul', titulo: 'Retomó el trabajo' };
-    case 'a_verificacion': return { icono: 'paper-plane-outline', tono: 'violeta', titulo: `Enviada a verificación${ronda ? ` · ${ronda}` : ''}` };
+    case 'a_verificacion': return { icono: 'paper-plane-outline', tono: 'violeta', titulo: `Enviada a verificación${ronda ? ` · ${ronda}` : ''}`, chip: chipExterno(d) };
     case 'correccion_pedida': return { icono: 'chatbubble-ellipses-outline', tono: 'rojo', titulo: `Corrección pedida${ronda ? ` · ${ronda}` : ''}` };
-    case 'cierre': return { icono: 'checkmark-circle-outline', tono: 'verde', titulo: 'Cerrada' };
-    case 'reasignacion': return { icono: 'swap-horizontal-outline', tono: 'amarillo', titulo: 'Reasignada', detalle: d.a ? `${d.de ? `De ${d.de.nombre} a ${d.a.nombre}` : `Asignada a ${d.a.nombre}`}.` : null };
+    case 'cierre': return { icono: 'checkmark-circle-outline', tono: 'verde', titulo: 'Cerrada', chip: d.mismaPersona ? chipTexto('La revisó quien la atendió', 'inc-chip--alerta') : null };
+    case 'reasignacion': return { icono: 'swap-horizontal-outline', tono: 'amarillo', titulo: 'Pasó a otra persona', chip: d.queda === 'en_gestion' ? chipTexto('Para decidir', 'inc-chip--gestion') : null, detalle: d.a ? `${d.de ? `De ${d.de.nombre} a ${d.a.nombre}` : `A ${d.a.nombre}`}.` : null };
     case 'devolucion_buzon': return { icono: 'return-up-back-outline', tono: 'amarillo', titulo: 'Devuelta al buzón', detalle: d.de && d.de.nombre ? `La tenía ${d.de.nombre}.` : null };
     case 'descarte': return { icono: 'close-circle-outline', tono: 'gris', titulo: 'Descartada' };
     case 'comentario': return { icono: 'chatbubble-outline', tono: 'gris', titulo: 'Comentario', chip: e.visibleReportante ? null : chipTexto('Solo el equipo', 'inc-chip--neutro') };
@@ -41,7 +46,7 @@ function presentar(e) {
   }
 }
 
-const GRUPOS = { todo: null, avances: ['avance', 'comentario'], correcciones: ['correccion_pedida', 'a_verificacion', 'cierre'], reasignaciones: ['reasignacion', 'devolucion_buzon', 'toma', 'prioridad'] };
+const GRUPOS = { todo: null, avances: ['avance', 'comentario'], correcciones: ['correccion_pedida', 'a_verificacion', 'cierre'], reasignaciones: ['reasignacion', 'devolucion_buzon', 'toma', 'atencion', 'prioridad'] };
 
 // Las miniaturas abren el visor con todas las fotos del grupo; cada una lleva su etiqueta (de qué es, quién la subió y cuándo).
 function galeria(fotos, { titulo = 'Foto', detalle = '' } = {}) {
@@ -77,18 +82,40 @@ export async function mostrarDetalle(cont, id, { pestana = 'resumen' } = {}) {
     const btn = (texto, nombreIcono, alClic, primario = false, peligro = false) => {
       const b = h('button', { class: `btn ${peligro ? 'btn--danger' : (primario ? 'btn--primary' : 'btn--ghost')} inc-accion`, type: 'button' }, icono(nombreIcono), texto);
       b.addEventListener('click', () => alClic(b));
+      meta.push({ texto, nombreIcono, alClic, peligro, el: b });
       return b;
     };
     const lista = [];
+    const meta = [];
     if (a.tomar) lista.push(btn('Tomar', 'play-outline', acc.tomar, true));
+    if (a.atender) lista.push(btn('Atenderla yo', 'play-outline', acc.atender, true));
     if (a.avance) lista.push(btn('Publicar avance', 'create-outline', acc.avance, true));
     if (a.enviarVerificacion) lista.push(btn('Enviar a verificación', 'paper-plane-outline', acc.enviarVerificacion, true));
     if (a.aprobar || a.pedirCorreccion) lista.push(btn('Revisar cierre', 'shield-checkmark-outline', acc.revisarCierre, true));
     if (a.reanudar) lista.push(btn('Retomar trabajo', 'play-forward-outline', acc.reanudar, true));
     if (a.espera) lista.push(btn('Poner en espera', 'pause-outline', acc.espera));
+    if (a.reasignar) lista.push(btn('Pasar a…', 'swap-horizontal-outline', acc.reasignar, !a.atender && !a.tomar && !a.avance && !a.enviarVerificacion && !a.aprobar && !a.pedirCorreccion && !a.reanudar));
     if (a.devolver) lista.push(btn('Devolver al buzón', 'return-up-back-outline', acc.devolver));
-    if (a.reasignar) lista.push(btn('Reasignar', 'swap-horizontal-outline', acc.reasignar));
     if (a.descartar) lista.push(btn('Descartar', 'close-circle-outline', acc.descartar, false, true));
+    // En el celular solo caben dos botones: el resto se junta en «⋯» y se abre como hoja.
+    const enHoja = meta.slice(2).map(m => ({ ...m }));
+    // «Cambiar prioridad» ya está en su tarjeta; en el celular también se ofrece aquí.
+    if (a.cambiarPrioridad && lista.length) enHoja.push({ texto: 'Cambiar prioridad', nombreIcono: 'flag-outline', alClic: acc.cambiarPrioridad, peligro: false, el: null });
+    if (enHoja.length) {
+      meta.slice(2).forEach(m => m.el.classList.add('inc-accion--mas'));
+      const mas = h('button', { class: 'btn btn--ghost inc-accion inc-acciones-mas', type: 'button', 'aria-label': 'Más acciones', 'aria-haspopup': 'dialog' }, icono('ellipsis-horizontal'));
+      mas.addEventListener('click', () => {
+        const hoja = abrirHoja({
+          titulo: 'Más acciones', subtitulo: ctx.d.incidencia.correlativo, cancelar: 'Cancelar',
+          contenido: h('div', { class: 'inc-mas-lista' }, enHoja.map(m => {
+            const fila = h('button', { class: `inc-mas-fila${m.peligro ? ' inc-mas-fila--peligro' : ''}`, type: 'button' }, icono(m.nombreIcono), h('span', { text: m.texto }));
+            fila.addEventListener('click', () => { hoja.cerrar(); m.alClic(m.el); });
+            return fila;
+          }))
+        });
+      });
+      lista.push(mas);
+    }
     return { lista, acc };
   }
 
@@ -101,6 +128,9 @@ export async function mostrarDetalle(cont, id, { pestana = 'resumen' } = {}) {
 
   function avisoDeEstado() {
     const { incidencia: i, eventos, relacion } = ctx.d;
+    if (i.estado === 'en_gestion' && relacion.responsable) {
+      return h('div', { class: 'inc-banner inc-banner--gestion' }, icono('information-circle-outline'), h('span', null, h('span', { class: 'inc-solo-celular', text: 'Tú decides qué sigue.' }), h('span', { class: 'inc-solo-escritorio', text: ctx.d.acciones.atender ? 'Tú decides qué sigue: atenderla tú, pasarla a otra persona o devolverla al buzón.' : 'Tú decides qué sigue: pasarla a otra persona o devolverla al buzón.' })));
+    }
     if (i.estado === 'correccion_pedida' && relacion.responsable) {
       const ultima = eventos.find(e => e.tipo === 'correccion_pedida');
       return h('div', { class: 'inc-banner inc-banner--atencion' }, icono('alert-circle-outline'), h('span', { text: `${ultima && ultima.usuario ? ultima.usuario.nombre : 'Quien verifica'} pidió una corrección${ultima && ultima.texto ? `: «${ultima.texto}»` : ''}. Publica tu nueva solución y envíala otra vez a verificación.` }));
@@ -123,7 +153,7 @@ export async function mostrarDetalle(cont, id, { pestana = 'resumen' } = {}) {
     return h('section', { class: 'inc-card inc-datos' }, h('h2', { text: 'Detalles' }), h('dl', null,
       dato('Reportó', `${i.reportante.nombre} · ${hace(i.creadaEn)}`), dato('Ubicación', `${i.tienda.codigo} · ${i.tienda.empresa}`), dato('País', i.tienda.pais), dato('Zona', i.zona),
       dato('Categoría', i.categoria), dato('Activo', [i.tipoActivo, i.activoTexto].filter(Boolean).join(' · ')),
-      dato('Asignada a', i.tecnico ? i.tecnico.nombre : 'Nadie todavía (está en el buzón)'), dato('La revisa', revisa)));
+      dato('La revisa', revisa)));
   }
 
   function tarjetaPrioridad(acc) {
@@ -136,10 +166,10 @@ export async function mostrarDetalle(cont, id, { pestana = 'resumen' } = {}) {
   function tarjetaCursos() {
     const { incidencia: i, eventos } = ctx.d;
     const reasignaciones = eventos.filter(e => e.tipo === 'reasignacion').length;
-    return h('section', { class: 'inc-card inc-curso' }, h('h2', { text: 'Cómo va' }), stepper(i),
-      h('dl', null, h('dt', { text: 'Responsable actual' }), h('dd', { text: i.tecnico ? i.tecnico.nombre : 'Nadie todavía' }),
+    return h('section', { class: 'inc-card inc-curso' }, h('h2', { text: 'Cómo va' }), stepper(i), i.estado === 'descartada' ? null : h('p', { class: 'inc-paso-resumen', text: `Paso ${(PASO_DE[i.estado] || 0) + 1} de ${PASOS.length} · ${(PASOS[PASO_DE[i.estado] || 0] || [])[1] || ''}` }),
+      h('dl', null, h('dt', { text: 'Responsable actual' }), h('dd', { text: i.tecnico ? `${i.tecnico.nombre}${i.estado === 'en_gestion' ? ' (en gestión)' : ''}` : 'Nadie todavía' }),
         i.ronda ? [h('dt', { text: 'Veces que se envió a verificación' }), h('dd', { text: String(i.ronda) })] : null,
-        reasignaciones ? [h('dt', { text: 'Reasignaciones' }), h('dd', { text: String(reasignaciones) })] : null));
+        reasignaciones ? [h('dt', { text: 'Veces que pasó a otra persona' }), h('dd', { text: String(reasignaciones) })] : null));
   }
 
   function composerComentario() {
@@ -180,9 +210,9 @@ export async function mostrarDetalle(cont, id, { pestana = 'resumen' } = {}) {
     const i = ctx.d.incidencia;
     return h('div', { class: 'inc-detalle-cuerpo' },
       h('div', { class: 'inc-detalle-principal' },
-        h('section', { class: 'inc-card' }, h('h2', { text: 'Fotos del reporte' }), galeria(i.fotos, { titulo: 'Foto del reporte', detalle: `${i.reportante.nombre} · ${fechaHora(i.creadaEn)}` }) || h('p', { class: 'inc-tenue', text: 'Sin fotos.' })),
         h('section', { class: 'inc-card' }, h('h2', { text: 'Descripción' }), h('p', { class: 'inc-descripcion', text: i.descripcion }),
           h('div', { class: 'inc-fila-chips' }, chipTexto(IMPACTO[i.impacto] || i.impacto, i.impacto === 'riesgo_personas' ? 'inc-chip--prio-rojo' : 'inc-chip--neutro'), i.reincidente ? chipTexto('Se repite', 'inc-chip--alerta') : null)),
+        h('section', { class: 'inc-card' }, h('h2', { text: 'Fotos del reporte' }), galeria(i.fotos, { titulo: 'Foto del reporte', detalle: `${i.reportante.nombre} · ${fechaHora(i.creadaEn)}` }) || h('p', { class: 'inc-tenue', text: 'Sin fotos.' })),
         tarjetaComentarios()),
       h('aside', { class: 'inc-detalle-lateral' }, tarjetaCursos(), tarjetaDetalles(), tarjetaPrioridad(acc)));
   }
@@ -209,7 +239,13 @@ export async function mostrarDetalle(cont, id, { pestana = 'resumen' } = {}) {
       h('aside', { class: 'inc-detalle-lateral' }, tarjetaCursos(), tarjetaDetalles()));
   }
 
+  // Solo al cambiar de pestaña se empieza desde arriba.
   function dibujar() {
+    if (ctx.dibujada === ctx.pestana) conservarDesliz(cont, pintar); else pintar();
+    ctx.dibujada = ctx.pestana;
+  }
+
+  function pintar() {
     const { incidencia: i } = ctx.d;
     const { lista, acc } = botones();
     const tabs = [['resumen', 'Resumen'], ['historial', `Historial (${ctx.d.eventos.length})`]];

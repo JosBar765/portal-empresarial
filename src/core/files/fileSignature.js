@@ -13,7 +13,8 @@ const FIRMAS = {
   // WEBP es un contenedor RIFF — 'RIFF' en los primeros 4 bytes y 'WEBP' en
   // los bytes 8-11 (entre medio va el tamaño del archivo, irrelevante aquí).
   'image/webp': [[0x52, 0x49, 0x46, 0x46]],
-  'application/pdf': [[0x25, 0x50, 0x44, 0x46]] // '%PDF'
+  'application/pdf': [[0x25, 0x50, 0x44, 0x46]], // '%PDF'
+  'image/gif': [[0x47, 0x49, 0x46, 0x38, 0x37, 0x61], [0x47, 0x49, 0x46, 0x38, 0x39, 0x61]] // 'GIF87a' | 'GIF89a'
 };
 
 const EXTENSION_POR_TIPO = {
@@ -21,7 +22,8 @@ const EXTENSION_POR_TIPO = {
   'image/jpg': '.jpg',
   'image/png': '.png',
   'image/webp': '.webp',
-  'application/pdf': '.pdf'
+  'application/pdf': '.pdf',
+  'image/gif': '.gif'
 };
 
 function coincideFirma(buffer, firma) {

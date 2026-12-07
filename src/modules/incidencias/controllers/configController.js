@@ -2,6 +2,8 @@
 // HTTP de la configuración del módulo. Solo traduce la petición; las reglas viven en los servicios.
 const configService = require('../services/configService');
 const personalConfigService = require('../services/personalConfigService');
+const equipoConfigService = require('../services/equipoConfigService');
+const especialidadConfigService = require('../services/especialidadConfigService');
 const rolesConfigService = require('../services/rolesConfigService');
 const { responderError } = require('../../../core/utils/erroresHttp');
 const { idObligatorio } = require('../../../core/utils/validar');
@@ -47,6 +49,25 @@ class ConfigController {
     this.agregarVerificador = accion(201, req => personalConfigService.agregarVerificador(req.user, comoObjeto(req.body)));
     this.quitarVerificador = accion(200, req => personalConfigService.quitarVerificador(req.user, idObligatorio(req.params.id)));
 
+    this.equipos = accion(200, () => equipoConfigService.listar());
+    this.sinSupervisor = accion(200, () => equipoConfigService.sinSupervisor());
+    this.equipo = accion(200, req => equipoConfigService.detalle(idObligatorio(req.params.id)));
+    this.crearEquipo = accion(201, req => equipoConfigService.crear(req.user, comoObjeto(req.body)));
+    this.actualizarEquipo = accion(200, req => equipoConfigService.actualizar(req.user, idObligatorio(req.params.id), comoObjeto(req.body)));
+    this.candidatosEquipo = accion(200, req => equipoConfigService.candidatos(idObligatorio(req.params.id), req.params.lista, comoObjeto(req.query)));
+    this.agregarAEquipo = accion(201, req => equipoConfigService.agregar(req.user, idObligatorio(req.params.id), req.params.lista, comoObjeto(req.body)));
+    this.quitarDeEquipo = accion(200, req => equipoConfigService.quitar(req.user, idObligatorio(req.params.id), req.params.lista, idObligatorio(req.params.usuarioId)));
+
+    this.eliminarEquipo = accion(200, req => equipoConfigService.eliminar(req.user, idObligatorio(req.params.id)));
+    this.moverEquipo = accion(200, req => equipoConfigService.mover(req.user, idObligatorio(req.params.id), comoObjeto(req.body)));
+
+    this.especialidad = accion(200, req => especialidadConfigService.detalle(idObligatorio(req.params.id)));
+    this.candidatosEspecialidad = accion(200, req => especialidadConfigService.candidatos(idObligatorio(req.params.id), comoObjeto(req.query)));
+    this.agregarAEspecialidad = accion(201, req => especialidadConfigService.agregar(req.user, idObligatorio(req.params.id), comoObjeto(req.body)));
+    this.quitarDeEspecialidad = accion(200, req => especialidadConfigService.quitar(req.user, idObligatorio(req.params.id), idObligatorio(req.params.usuarioId)));
+
+    this.destinos = accion(200, () => rolesConfigService.destinos());
+    this.guardarDestinos = accion(200, req => rolesConfigService.guardarDestinos(req.user, comoObjeto(req.body)));
     this.roles = accion(200, () => rolesConfigService.listar());
     this.actualizarRol = accion(200, req => rolesConfigService.actualizar(req.user, idObligatorio(req.params.rolId), comoObjeto(req.body)));
   }

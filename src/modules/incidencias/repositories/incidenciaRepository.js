@@ -36,10 +36,12 @@ const CAMPOS_ACTUALIZABLES = new Set(['estado', 'tecnico_id', 'ronda', 'priorida
 function dondeDeVista(vista, usuarioId) {
   switch (vista) {
     case 'reportadas': return { sql: 'i.reportada_por = ?', params: [usuarioId] };
-    case 'buzon': return { sql: `i.estado = 'en_buzon' AND ${personal.condicionCobertura('i.tienda_id')}`, params: [usuarioId] };
+    case 'buzon': return { sql: `i.estado = 'en_buzon' AND ${personal.condicionAtiende('i.tienda_id')}`, params: [usuarioId, usuarioId] };
     case 'tecnico': return { sql: 'i.tecnico_id = ?', params: [usuarioId] };
-    case 'verificar': return { sql: `i.estado = 'en_verificacion' AND ${personal.condicionVerificador('i.tienda_id')}`, params: [usuarioId, usuarioId] };
-    case 'tiendas': return { sql: personal.condicionVerificador('i.tienda_id'), params: [usuarioId, usuarioId] };
+    // Lo que otra persona le pasó y aún no atiende: la tiene en gestión y decide qué hacer.
+    case 'gestion': return { sql: "i.estado = 'en_gestion' AND i.tecnico_id = ?", params: [usuarioId] };
+    case 'verificar': return { sql: `i.estado = 'en_verificacion' AND ${personal.condicionVerificador('i.tienda_id')}`, params: [usuarioId, usuarioId, usuarioId] };
+    case 'tiendas': return { sql: personal.condicionVerificador('i.tienda_id'), params: [usuarioId, usuarioId, usuarioId] };
     case 'todas': return { sql: '1 = 1', params: [] };
     default: return null;
   }
@@ -89,6 +91,18 @@ class IncidenciaRepository {
     const filas = await db.query(`SELECT COUNT(*) AS n FROM incidencias i JOIN tiendas t ON t.id = i.tienda_id JOIN incidencia_prioridades pr ON pr.id = i.prioridad_id WHERE ${donde.sql}`,
       donde.params, 'incidencias:contar');
     return Number(filas[0].n);
+  }
+
+  // Las tiendas y prioridades que existen dentro de una lista, para ofrecer solo filtros con resultados.
+  async opcionesFiltro(vista, usuarioId) {
+    const donde = dondeDeVista(vista, usuarioId);
+    if (!donde) return { tiendas: [], prioridades: [] };
+    const de = `FROM incidencias i JOIN tiendas t ON t.id = i.tienda_id JOIN empresas e ON e.id = t.empresa_id JOIN incidencia_prioridades pr ON pr.id = i.prioridad_id WHERE ${donde.sql}`;
+    const [tiendas, prioridades] = await Promise.all([
+      db.query(`SELECT DISTINCT t.id, t.codigo, e.nombre AS empresa ${de} ORDER BY t.codigo`, donde.params, 'incidencias:filtroTiendas'),
+      db.query(`SELECT DISTINCT pr.id, pr.codigo, pr.nombre, pr.orden ${de} ORDER BY pr.orden`, donde.params, 'incidencias:filtroPrioridades')
+    ]);
+    return { tiendas, prioridades };
   }
 
   // El buzón del técnico en resumen: cuántas esperan, cuántas son de la prioridad más alta y cuál es la más antigua.
@@ -157,6 +171,14 @@ class IncidenciaRepository {
     return filas.length > 0;
   }
 
+  // ¿Esta persona pasó la incidencia a otra o la devolvió al buzón? (conserva la lectura hasta que se cierre)
+  async pasadaPor(id, usuarioId, ejecutor = db) {
+    const filas = await ejecutor.query(
+      `SELECT 1 AS si FROM incidencia_eventos WHERE incidencia_id = ? AND usuario_id = ? AND tipo IN ('reasignacion','devolucion_buzon') LIMIT 1`,
+      [id, usuarioId], 'incidencias:pasada_por');
+    return filas.length > 0;
+  }
+
   // --- Escritura ---
 
   async insertar(tx, d) {
@@ -177,12 +199,16 @@ class IncidenciaRepository {
 
   // Cambia la incidencia solo si sigue en uno de los estados de partida; devuelve las filas cambiadas (1 o 0).
   // Un valor `AHORA` se escribe como la hora de la base (así todas las fechas salen del mismo reloj).
-  async actualizarSi(tx, id, estadosDesde, campos) {
+  async actualizarSi(tx, id, estadosDesde, campos, tecnicoActual) {
     const claves = Object.keys(campos);
     if (!claves.length || claves.some(k => !CAMPOS_ACTUALIZABLES.has(k))) throw new Error('Campo no actualizable de incidencias.');
     const sets = claves.map(k => (campos[k] === AHORA ? `\`${k}\` = NOW()` : `\`${k}\` = ?`)).join(', ');
     const valores = claves.filter(k => campos[k] !== AHORA).map(k => campos[k]);
-    const r = await tx.query(`UPDATE incidencias SET ${sets}, actualizado_en = NOW() WHERE id = ? AND estado IN (?)`, [...valores, id, estadosDesde], 'incidencias:actualizar');
+    // `tecnicoActual` (opcional): solo actualiza si el responsable sigue siendo el que vio quien actúa (null = nadie).
+    const hayResponsable = tecnicoActual !== undefined;
+    const condicionResponsable = !hayResponsable ? '' : (tecnicoActual === null ? ' AND tecnico_id IS NULL' : ' AND tecnico_id = ?');
+    const parametrosResponsable = hayResponsable && tecnicoActual !== null ? [tecnicoActual] : [];
+    const r = await tx.query(`UPDATE incidencias SET ${sets}, actualizado_en = NOW() WHERE id = ? AND estado IN (?)${condicionResponsable}`, [...valores, id, estadosDesde, ...parametrosResponsable], 'incidencias:actualizar');
     return r.affectedRows;
   }
 

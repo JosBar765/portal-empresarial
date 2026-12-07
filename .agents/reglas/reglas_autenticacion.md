@@ -90,12 +90,17 @@ Define las políticas y guards de rutas:
 
 ### B2. Servicio de tokens: [`src/core/auth/tokenService.js`]
 Sesión = **access token corto** (cookie `token`) + **refresh token opaco y rotativo** (cookie `refresh_token`, `REFRESH_TOKEN_EXPIRES_IN`, por defecto `12h` como techo absoluto desde el login). Ambas cookies: `httpOnly`, `sameSite: 'strict'`, `path: '/'`.
+
+Una petición **sin** cookies de sesión recibe 401 o la redirección al login, pero **no se le ordena borrarlas**: la app instalada puede arrancar sin enviarlas (`sameSite: strict`) y borrarlas cerraría la sesión del navegador, dejándola huérfana en `sesiones_activas`. Solo se borran las que llegaron y no valen. Prueba: `node --test scripts/security/cookiesSinSesion.test.js`.
+
+Al mandar al login desde una página de módulo se conserva el destino (`?destino=/modules/<nombre>/`, y de los parámetros solo `aviso=<número>`), y tras comprobar o iniciar la sesión se vuelve ahí. Solo se aceptan páginas propias (`src/core/permissions/destinoLogin.js` y `destinoTrasLogin` en el login): nunca una URL de fuera. Prueba: `node --test scripts/security/destinoLogin.test.js`.
 *   El refresh token nunca se guarda en claro: `sesiones_activas` solo tiene su hash SHA-256 (`refresh_hash`) y el anterior (`refresh_anterior_hash`).
 *   `autenticar(req, res)` (usado por `authenticateJWT`, `sessionCheck` y los redirects de `/` y `/login`): si el access token venció, lo renueva solo con el refresh, releyendo rol, permisos y `activo` de la base. Un usuario desactivado o con permisos cambiados lo refleja en la siguiente renovación (minutos), sin depender del socket.
 *   Cada renovación rota el refresh token con compare-and-set. Peticiones paralelas con el mismo refresh comparten resultado durante 30 s (en memoria: el sistema es un solo proceso).
 *   Presentar un refresh token ya rotado (fuera de esa ventana) = posible robo: se elimina la sesión completa.
 *   `POST /api/auth/refresh` fuerza una renovación (lo usa el evento de socket `permisos_actualizados`).
 *   La presencia por sockets (`conexiones_activas`) ya no borra la fila al llegar a 0: solo marca `sin_conexiones_desde`. Un login nuevo recibe 409 si la sesión tiene sockets o los perdió hace menos de 30 s; una sesión abandonada se reemplaza y su refresh deja de servir. Los reinicios del servidor conservan las sesiones vigentes.
+*   **El access token solo vale con su sesión viva.** `tokenService.autenticar` (cookie) y la cabecera Bearer exigen que el `sid` del token coincida con la fila de `sesiones_activas`: al cerrar sesión, iniciar otra, desactivar al usuario o activar el mantenimiento, el token anterior deja de servir en el acto (401), en vez de seguir vivo hasta vencer. Un token firmado sin `sid` no se acepta. Cuesta una consulta por llave primaria por petición. Pruebas: `scripts/security/pruebas-sesion.js` (9b).
 
 ### C. Controlador de Autenticación: [`src/core/auth/authController.js`]
 Gestiona la creación y destrucción de las cookies seguras:
@@ -135,3 +140,10 @@ Si como agente necesitas crear un nuevo módulo (ej. `inventario`):
    app.use('/api/inventario', requireAuth, require('./modules/inventario/routes'));
    ```
 4. **Agregar permisos a la semilla**: Añade los permisos correspondientes (ej. `inventario.ver`) en [`database/seed.sql`] y asígnalos a los roles autorizados.
+
+## 9. Política de seguridad de contenido (CSP)
+
+*   Vive en `src/core/seguridad/csp.js` y se aplica con Helmet en `src/app.js`. Scripts solo de este sitio, de `https://unpkg.com` (íconos) y los `<script>` en línea que ya están en los HTML, identificados por su **hash SHA-256** calculado al arrancar (con CRLF convertido en LF, como lo hace el navegador). Sin `unsafe-inline` ni `unsafe-eval` en scripts; sin `onclick=""` ni similares (`script-src-attr 'none'`); `object-src 'none'`; `frame-ancestors 'self'`.
+*   Imágenes, marcos y conexiones admiten el origen de `SUPABASE_URL` (archivos de los vales). Los estilos en línea (atributos `style`) están permitidos: no ejecutan código.
+*   **Al programar:** no escribas manejadores en línea (`onclick="..."`); usa `addEventListener`. Un `<script>` en línea nuevo en un HTML queda cubierto solo; un script, fuente, imagen o conexión a un dominio nuevo hay que agregarlo en `csp.js`.
+*   Prueba: `node scripts/security/pruebas-csp.js` (con `BASE_URL=...` también revisa la cabecera del servidor).

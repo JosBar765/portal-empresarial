@@ -2,7 +2,7 @@
 // El armazón: menú de la cuenta, menú lateral (colapsable en pantallas anchas, cajón en el celular) y alto del encabezado.
 import { $, $$ } from '../utils/dom.js';
 
-const SIDEBAR_ANCHO = '224px';
+const SIDEBAR_ANCHO = '200px';
 const SIDEBAR_ANCHO_COLAPSADO = '68px';
 const COLAPSO_KEY = 'incidencias:sidebarColapsado';
 

@@ -2,6 +2,7 @@
 const path = require('path');
 const jwtHelper = require('../auth/jwtHelper');
 const tokenService = require('../auth/tokenService');
+const { rutaDeLogin } = require('./destinoLogin');
 
 /**
  * Middleware global para interceptar y verificar el token JWT.
@@ -20,11 +21,14 @@ async function authenticateJWT(req, res, next) {
     const parts = req.headers.authorization.split(' ');
     if (parts.length === 2 && parts[0] === 'Bearer') {
       decoded = jwtHelper.verifyToken(parts[1]);
+      if (decoded && !(await tokenService.sesionViva(decoded))) decoded = null; // misma regla que la cookie: sin sesión viva no vale
     }
   }
 
   if (!decoded) {
-    tokenService.limpiarCookies(res);
+    // Solo se borran si llegaron: la app instalada puede arrancar sin enviarlas (SameSite) y borrarlas cerraría la sesión del navegador.
+    const trajoCookies = req.cookies && (req.cookies[tokenService.ACCESS_COOKIE] || req.cookies[tokenService.REFRESH_COOKIE]);
+    if (trajoCookies) tokenService.limpiarCookies(res);
     return handleUnauthorized(req, res);
   }
 
@@ -48,7 +52,7 @@ function handleUnauthorized(req, res) {
   }
   
   // Si intenta acceder a una vista/página, redirigir inmediatamente al login (302)
-  return res.redirect('/login/?expired=true');
+  return res.redirect(rutaDeLogin(req.originalUrl));
 }
 
 /**

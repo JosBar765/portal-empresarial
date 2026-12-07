@@ -56,14 +56,16 @@ router.post('/:id/avances', resolver, limitarSubidas, conFotos, incidenciaContro
 router.post('/:id/espera', resolver, incidenciaController.espera);
 router.post('/:id/reanudar', resolver, incidenciaController.reanudar);
 router.post('/:id/verificacion', resolver, limitarSubidas, conFotos, incidenciaController.verificacion);
-router.post('/:id/devolver', resolver, incidenciaController.devolver);
+router.post('/:id/devolver', incidenciaController.devolver);
+router.post('/:id/atender', incidenciaController.atender);
 
 // Verificador
 router.post('/:id/aprobar', verificar, incidenciaController.aprobar);
 router.post('/:id/correccion', verificar, limitarSubidas, conFotos, incidenciaController.correccion);
 
+// Pasar a otra persona: lo decide el servicio por la relación con la incidencia (quien la tiene, quien la reportó o quien asigna en la tienda)
 // Asignador
-router.post('/:id/reasignar', asignar, incidenciaController.reasignar);
+router.post('/:id/reasignar', incidenciaController.reasignar);
 router.post('/:id/descartar', asignar, incidenciaController.descartar);
 router.put('/:id/prioridad', asignar, incidenciaController.prioridad);
 

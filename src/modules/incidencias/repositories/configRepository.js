@@ -14,7 +14,8 @@ const CATALOGOS = {
 const LISTADOS = {
   especialidades: `SELECT e.id, e.nombre, e.orden, e.activo,
       (SELECT COUNT(*) FROM incidencia_categorias c WHERE c.especialidad_id = e.id AND c.activo = 1) AS categorias,
-      (SELECT COUNT(*) FROM incidencia_tecnico_especialidades te WHERE te.especialidad_id = e.id) AS tecnicos
+      (SELECT COUNT(*) FROM incidencia_tecnico_especialidades te JOIN incidencia_tecnicos tc ON tc.usuario_id = te.usuario_id AND tc.activo = 1
+        JOIN usuarios u ON u.id = tc.usuario_id AND u.activo = 1 WHERE te.especialidad_id = e.id) AS tecnicos
     FROM incidencia_especialidades e ORDER BY e.orden, e.nombre`,
   categorias: `SELECT c.id, c.nombre, c.especialidad_id, es.nombre AS especialidad, c.orden, c.activo,
       (SELECT GROUP_CONCAT(ta.nombre ORDER BY ta.orden, ta.nombre SEPARATOR ', ') FROM incidencia_tipos_activo ta WHERE ta.categoria_id = c.id AND ta.activo = 1) AS tipos,
@@ -226,6 +227,59 @@ class ConfigRepository {
     });
   }
 
+  // --- Especialidades: quién atiende cada una ---
+
+  async especialidad(id) {
+    const filas = await db.query('SELECT id, nombre, activo FROM incidencia_especialidades WHERE id = ?', [id], 'incidencias_config:especialidad');
+    return filas[0] || null;
+  }
+
+  async categoriasDeEspecialidad(id) {
+    return db.query('SELECT id, nombre, activo FROM incidencia_categorias WHERE especialidad_id = ? ORDER BY orden, nombre', [id], 'incidencias_config:especialidad_categorias');
+  }
+
+  async tecnicosDeEspecialidad(id) {
+    return db.query(
+      `SELECT u.id, u.nombre, u.email, ro.nombre AS rol, (tc.activo = 1 AND u.activo = 1) AS activo, tc.todas_las_tiendas,
+         ${CONSULTA_USUARIO_PERMISO('incidencias.resolver')} AS con_permiso,
+         (SELECT GROUP_CONCAT(t.codigo ORDER BY t.codigo SEPARATOR ', ') FROM incidencia_tecnico_tiendas tt JOIN tiendas t ON t.id = tt.tienda_id WHERE tt.usuario_id = u.id) AS tiendas
+       FROM incidencia_tecnico_especialidades te JOIN incidencia_tecnicos tc ON tc.usuario_id = te.usuario_id
+       JOIN usuarios u ON u.id = tc.usuario_id JOIN roles ro ON ro.id = u.rol_id
+       WHERE te.especialidad_id = ? ORDER BY activo DESC, u.nombre`, [id], 'incidencias_config:especialidad_tecnicos');
+  }
+
+  // Personas activas que todavía no tienen esa especialidad; primero quienes ya son técnicos.
+  async candidatosEspecialidad(id, q) {
+    const params = [id];
+    let filtro = '';
+    if (q) { filtro = ' AND (u.nombre LIKE ? OR u.email LIKE ?)'; const like = `%${String(q).replace(/[\\%_]/g, m => `\\${m}`)}%`; params.push(like, like); }
+    return db.query(
+      `SELECT u.id, u.nombre, u.email, ro.nombre AS rol, tc.usuario_id IS NOT NULL AS es_tecnico, COALESCE(tc.activo, 1) AS tecnico_activo,
+         ${CONSULTA_USUARIO_PERMISO('incidencias.resolver')} AS con_permiso
+       FROM usuarios u JOIN roles ro ON ro.id = u.rol_id LEFT JOIN incidencia_tecnicos tc ON tc.usuario_id = u.id
+       WHERE u.activo = 1 AND NOT EXISTS (SELECT 1 FROM incidencia_tecnico_especialidades te WHERE te.usuario_id = u.id AND te.especialidad_id = ?)${filtro}
+       ORDER BY es_tecnico DESC, con_permiso DESC, u.nombre LIMIT 30`, params, 'incidencias_config:especialidad_candidatos');
+  }
+
+  async usuariosActivos(ids) {
+    return db.query('SELECT id, nombre FROM usuarios WHERE activo = 1 AND id IN (?)', [ids], 'incidencias_config:usuarios_activos');
+  }
+
+  // Quien no era técnico queda registrado cubriendo todas las tiendas. Repetirlo no cambia nada.
+  async darEspecialidad(especialidadId, usuarioIds) {
+    await db.transaccion(async (tx) => {
+      for (const usuarioId of usuarioIds) {
+        await tx.query('INSERT IGNORE INTO incidencia_tecnicos (usuario_id, activo, todas_las_tiendas) VALUES (?, 1, 1)', [usuarioId], 'incidencias_config:especialidad_tecnico');
+        await tx.query('INSERT IGNORE INTO incidencia_tecnico_especialidades (usuario_id, especialidad_id) VALUES (?, ?)', [usuarioId, especialidadId], 'incidencias_config:especialidad_dar');
+      }
+    });
+  }
+
+  async quitarEspecialidad(especialidadId, usuarioId) {
+    const r = await db.query('DELETE FROM incidencia_tecnico_especialidades WHERE especialidad_id = ? AND usuario_id = ?', [especialidadId, usuarioId], 'incidencias_config:especialidad_quitar');
+    return r.affectedRows;
+  }
+
   // --- Verificadores ---
 
   async verificadores() {
@@ -301,6 +355,20 @@ class ConfigRepository {
       `SELECT COUNT(DISTINCT r.id) AS n FROM roles r JOIN rol_permisos rp ON rp.rol_id = r.id JOIN permisos p ON p.id = rp.permiso_id
        WHERE r.activo = 1 AND p.codigo = ? AND r.id <> ?`, [codigo, exceptoRolId], 'incidencias_config:roles_con_permiso');
     return Number(filas[0].n);
+  }
+
+  // --- Destinos: los roles que pueden recibir incidencias que alguien les pasa ---
+
+  async rolesDestino() {
+    return db.query(
+      `SELECT r.id, r.nombre, COALESCE(d.activo, 0) AS recibe, COALESCE(d.orden, 9999) AS orden,
+         (SELECT COUNT(*) FROM usuarios u WHERE u.rol_id = r.id AND u.activo = 1) AS personas,
+         EXISTS (SELECT 1 FROM rol_permisos rp JOIN permisos p ON p.id = rp.permiso_id WHERE rp.rol_id = r.id AND p.codigo = 'incidencias.resolver') AS puede_atender
+       FROM roles r LEFT JOIN incidencia_roles_destino d ON d.rol_id = r.id WHERE r.activo = 1 ORDER BY r.nombre`, [], 'incidencias_config:roles_destino');
+  }
+
+  async guardarRolDestino(rolId, recibe) {
+    await db.query('INSERT INTO incidencia_roles_destino (rol_id, activo, orden) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE activo = VALUES(activo)', [rolId, recibe ? 1 : 0, rolId], 'incidencias_config:guardar_rol_destino');
   }
 
   // --- Parámetros ---

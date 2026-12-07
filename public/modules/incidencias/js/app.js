@@ -27,6 +27,8 @@ async function abrir() {
   const cont = contenido();
   const permisos = state.user.permissions || [];
   window.scrollTo({ top: 0 });
+  // En escritorio estas pantallas no se desplazan enteras: solo su lista, tabla o formulario (ver styles.css).
+  document.body.classList.toggle('inc-fija', ['mis', 'verificar', 'incidencia', 'reportar', 'configuracion'].includes(nombre));
   const id = /^\d+$/.test(param) ? Number(param) : null;
   let vista = null;
   try {
@@ -124,5 +126,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   iniciarSocket();
   window.addEventListener('hashchange', abrir);
   await abrir();
+  window.centroNotificaciones?.abrirPendiente();
 });
 

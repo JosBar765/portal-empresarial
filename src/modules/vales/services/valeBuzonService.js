@@ -19,6 +19,7 @@ const { ErrorDeNegocio } = require('../../../core/utils/erroresHttp');
 const { normalizarParaBusqueda } = require('../../../core/utils/texto');
 const valeVistoRepository = require('../repositories/valeVistoRepository');
 const { calcularPipeline, prepararPipeline } = require('./valePipeline');
+const { aplicarVentas } = require('./valeVentaBuzon');
 const {
   ESTADOS, ESTADOS_TALLER, ESTADOS_TERMINALES, ESTADOS_CONFIRMADOS, ROL,
   esAdministrador, esSupervisor, enriquecer, dentroDeVentana, ordenarPorGrupos,
@@ -346,15 +347,27 @@ class ValeBuzonService {
       todosConTaller = await this._enriquecerConTaller(cargados, valeTalleresTodos);
     }
 
-    // Filtro por tienda (una, un país o un grupo Trofex): solo lo manda el frontend de Supervisor, Gerente y Administrador.
+    // Filtro por tienda (una, un país o un grupo Trofex) y, solo para el Supervisor, por sus asesores con supervisión especial:
+    // sin selección se ve todo; con selección, solo las tiendas y asesores marcados (un especial sin marcar se oculta).
     const tiendasFiltro = idsDeTiendaFiltro(filtros);
-    if (tiendasFiltro.size) {
-      // Los asesores con supervisión especial no se ocultan por tienda: solo sus supervisores asignados los autorizan y se perdería el vale.
-      const especiales = rol === ROL.SUPERVISOR ? new Set(await usuarioValeRepository.listarAsesorIdsConSupervisionEspecial(usuario.id)) : new Set();
-      todosConTaller = todosConTaller.filter(v => tiendasFiltro.has(v.tienda_id) || especiales.has(v.asesor_id));
+    // Solo se admiten sus propios asesores especiales: el filtro únicamente reduce lo que su rol ya ve.
+    const asesoresFiltro = rol === ROL.SUPERVISOR && filtros.asesorIds
+      ? new Set((await usuarioValeRepository.listarAsesorIdsConSupervisionEspecial(usuario.id)).filter(id => idsDeFiltro(filtros.asesorIds).has(id)))
+      : new Set();
+    if (tiendasFiltro.size || asesoresFiltro.size) {
+      todosConTaller = todosConTaller.filter(v => tiendasFiltro.has(v.tienda_id) || asesoresFiltro.has(v.asesor_id));
     }
 
     let resultado = await this._resolverPorRol(usuario, vista, todosConTaller, valeTalleresTodos, talleresTodos, ventana, filtroContador);
+    if (vista === 'trabajo') {
+      const venta = await aplicarVentas({
+        usuario, filas: resultado.vales, filtroContador,
+        enTiendas: v => (!tiendasFiltro.size && !asesoresFiltro.size) || tiendasFiltro.has(v.tienda_id) || asesoresFiltro.has(v.asesor_id),
+        cargarVales: ids => this._cargarPorIds(ids),
+        comoPropias: [ROL.ENCARGADO_DISENO, ROL.DISENADOR].includes(rol)
+      });
+      resultado = { ...resultado, vales: venta.vales, contadores: { ...resultado.contadores, porConfirmarOv: venta.porConfirmarOv } };
+    }
     // «Atrasados» se combina con las demás tarjetas: con otra activa cuenta los atrasados de esa selección. En Trabajo
     // realizado (vales entregados con atraso) siempre se calcula aquí.
     if (resultado.contadores && (vista === 'trabajo' || (filtroContador && typeof resultado.contadores.atrasados === 'number'))) {
@@ -400,6 +413,7 @@ class ValeBuzonService {
         case 'fecha_ingreso': return v.creado_en || `${v.fecha_creacion} ${v.hora_creacion}`;
         case 'fecha_entrega': return v.fecha_entrega || '';
         case 'fecha_evento': return v.fecha_evento || '';
+        case 'atraso': return Number(v.diasAtraso) || 0;
         default: return '';
       }
     };
@@ -476,11 +490,7 @@ class ValeBuzonService {
     const conHermano = await propuestasCompartidasService.valesConHermano(usuario, idsBuzon);
     // Hilos del rechazo de propuesta que este usuario puede consultar (el chat queda como registro aunque la ronda esté cerrada).
     const hilosRechazo = await valeRechazoPropuestaService.hilosVisibles(usuario, paginaCruda.map(v => ({ id: v.id, asesor_id: v.asesor_id })));
-    // «Cancelar proceso» no aplica si el diseñador ya entregó propuesta: una sola consulta para toda la página.
-    const disenadorDeTrabajo = (v) => v.disenador_id || (usuario.rolId === ROL.DISENADOR ? usuario.id : null);
-    const enProceso = paginaCruda.filter(v => v.estado_taller === ESTADOS_TALLER.EN_PROCESO && disenadorDeTrabajo(v));
-    const yaEntregaron = await propuestaRepository.listarParesConPropuesta([...new Set(enProceso.map(v => v.id))], [...new Set(enProceso.map(disenadorDeTrabajo))]);
-    const pagina = paginaCruda.map(v => ({ ...v, ya_entrego_propuesta: yaEntregaron.has(`${v.id}-${disenadorDeTrabajo(v)}`), hilos_rechazo_propuesta: hilosRechazo.get(v.id) || [], propuestaOtroTallerNueva: conPropuestaNueva.has(v.id), propuestasOtrosAplica: conHermano.has(v.id), persona: v._propio ? null : personaDe(v), pipeline: calcularPipeline(v, esMios || v._propio ? { rolId: ROL.ASESOR } : { rolId: usuario.rolId, heredaDeRolId: usuario.heredaDeRolId, permissions: usuario.permissions }) }));
+    const pagina = paginaCruda.map(v => ({ ...v, hilos_rechazo_propuesta: hilosRechazo.get(v.id) || [], propuestaOtroTallerNueva: conPropuestaNueva.has(v.id), propuestasOtrosAplica: conHermano.has(v.id), persona: v._propio ? null : personaDe(v), pipeline: calcularPipeline(v, esMios || v._propio ? { rolId: ROL.ASESOR } : { rolId: usuario.rolId, heredaDeRolId: usuario.heredaDeRolId, permissions: usuario.permissions }) }));
     const nextCursor = pagina.length ? claveFila(pagina[pagina.length - 1]) : null;
     return {
       vales: pagina,
@@ -490,6 +500,12 @@ class ValeBuzonService {
       nextCursor,
       ...(resultado.mensajeVacio ? { mensajeVacio: resultado.mensajeVacio } : {})
     };
+  }
+
+  // Vales sueltos con sus talleres, sin ventana de fechas.
+  async _cargarPorIds(valeIds) {
+    const cargados = (await valeRepository.listarParaBuzon({ valeIds })).map(enriquecer);
+    return this._enriquecerConTaller(cargados, await valeTallerRepository.listarPorVales(cargados.map(v => v.id)));
   }
 
   // Aplica el filtro de un contador DESPUÉS de calcular las contadores (para

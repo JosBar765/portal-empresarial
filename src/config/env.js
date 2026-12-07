@@ -1,6 +1,7 @@
 // src/config/env.js
 const dotenv = require('dotenv');
 const path = require('path');
+const { leerPush } = require('../core/notifications/pushConfig');
 
 // Cargar variables de entorno
 dotenv.config({ path: path.join(__dirname, '../../.env') });
@@ -136,6 +137,7 @@ const config = {
   refreshExpiresIn,
   socketCorsOrigin: leerOrigenes('SOCKET_CORS_ORIGIN'),
   trustProxy: leerSaltosDeProxy('TRUST_PROXY'),
+  push: leerPush(process.env, nodeEnv),
   db: {
     host: leer('DB_HOST').trim(),
     port: leerPuerto('DB_PORT'),
@@ -150,7 +152,8 @@ const config = {
     bucketBorradores: leer('SUPABASE_STORAGE_BUCKET_VALES_BORRADORES').trim(),
     bucketViaticos: leer('SUPABASE_STORAGE_BUCKET_VIATICOS').trim(),
     bucketViaticosRecibos: leer('SUPABASE_STORAGE_BUCKET_VIATICOS_RECIBOS').trim(),
-    bucketIncidencias: leer('SUPABASE_STORAGE_BUCKET_INCIDENCIAS').trim()
+    bucketIncidencias: leer('SUPABASE_STORAGE_BUCKET_INCIDENCIAS').trim(),
+    bucketPantallas: leer('SUPABASE_STORAGE_BUCKET_PANTALLAS').trim()
   }
 };
 

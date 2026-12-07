@@ -15,7 +15,7 @@ const valeCatalogoService = require('./valeCatalogoService');
 const propuestasCompartidasService = require('./propuestasCompartidasService');
 const {
   ESTADOS, ROL, esDeTaller, esTallerODisenador,
-  esAdministrador, esSupervisor, enriquecer, puedeActuarComoAsesor
+  esAdministrador, esSupervisor, enriquecer, puedeActuarComoAsesor, esSupervisorDelAsesor
 } = require('./valeHelpers');
 
 // Clasifica cada fila de vale_historial en una categoría estable, a partir
@@ -28,6 +28,8 @@ function categoriaHistorial(h) {
   const ea = h.estado_anterior;
   const en = h.estado_nuevo;
   if (ea === null) return 'CREACION'; // crearVale() y la creación del vale MOD- nuevo
+  // La venta no cambia el estado del vale: la distingue el texto. Talleres y diseñadores no la ven.
+  if (/^Venta: /.test(h.accion)) return 'VENTA';
   // Entradas del ORIGINAL ante una modificación: su estado no cambia (o pasa a RECIBIDO al aprobarse), así que las distingue el texto.
   if (/^Asesor solicitó modificación/.test(h.accion)) return 'SOLICITUD_MODIFICACION';
   if (/aprobó la solicitud de modificación/.test(h.accion)) return 'APROBACION_MODIFICACION_ORIGINAL';
@@ -75,7 +77,7 @@ class ValeDetalleService {
     const talleres = await valeTallerRepository.listarPorVale(valeId);
     if (!(await this._puedeVerVale(usuario, vale, talleres))) throw this.errorSinAcceso();
     const [propuestasCrudas, documentos, historial, enlacesFusion] = await Promise.all([
-      propuestaRepository.listarPorVale(valeId),
+      propuestaRepository.listarVigentesPorVale(valeId),
       documentoRepository.listarPorVale(valeId),
       historialRepository.listarPorVale(valeId),
       propuestaRepository.listarEnlacesDeFusion(valeId)
@@ -89,7 +91,7 @@ class ValeDetalleService {
     const historialConActor = await this._enriquecerHistorialConActor(historial);
     // Sin `vales.ver_historial` el historial no sale del servidor.
     const historialVisible = (usuario.permissions || []).includes('vales.ver_historial')
-      ? await this._filtrarHistorialPorRol(usuario, historialConActor)
+      ? await this._filtrarHistorialPorRol(usuario, historialConActor, { esDuenio: vale.asesor_id === usuario.id })
       : [];
 
     // El supervisor necesita ver la justificación al decidir si autoriza la
@@ -135,8 +137,8 @@ class ValeDetalleService {
         throw new ErrorDeNegocio('No tienes acceso a la propuesta de ese taller.', 403);
       }
     } else if (alcance) {
-      const visibles = await propuestasCompartidasService.filtrarPropuestas(alcance, await propuestaRepository.listarPorVale(valeId));
-      propuesta = visibles[visibles.length - 1]; // listarPorVale va en orden ascendente de id
+      const visibles = await propuestasCompartidasService.filtrarPropuestas(alcance, await propuestaRepository.listarVigentesPorVale(valeId));
+      propuesta = visibles[visibles.length - 1]; // la lista va en orden ascendente de id
     } else {
       propuesta = await propuestaRepository.obtenerUltimaPorVale(valeId);
     }
@@ -191,7 +193,8 @@ class ValeDetalleService {
     if (usuario.rolId === ROL.ASESOR) return vale.asesor_id === usuario.id;
     if (esSupervisor(usuario)) {
       const misAsesoresIds = new Set((await usuarioValeRepository.listarAsesoresPorSupervisor(usuario.id)).map(a => a.id));
-      return misAsesoresIds.has(vale.asesor_id);
+      // Quien puede autorizar o decidir sobre el vale (p. ej. de un asesor que también supervisa) también lo abre.
+      return misAsesoresIds.has(vale.asesor_id) || esSupervisorDelAsesor(usuario, vale);
     }
     if (esTallerODisenador(usuario)) {
       const tallerVisible = await this._tallerIdVisiblePara(usuario);
@@ -225,7 +228,7 @@ class ValeDetalleService {
   // - Gerente: lo mismo que el asesor, más "cuándo se asignó" y "cuándo se
   //   aprobó" a nivel de TODOS los talleres, sin importar a quién ni cuál taller.
   // - Encargados de taller: autorización de creación (sin scope de taller) +
-  //   su propio ciclo de asignación/proceso/pausa/reanudación/entrega-o-
+  //   su propio ciclo de asignación/proceso/entrega-o-
   //   cancelación/aprobación/reasignación, acotado a SU taller — nunca lo que
   //   pasó en otro taller del mismo vale, ni los eventos de nivel de vale
   //   (creación, retorno, confirmación, modificación) que antes se colaban
@@ -236,16 +239,20 @@ class ValeDetalleService {
   //   sembradas antes de que existiera la columna `disenador_id` caen a un
   //   respaldo por nombre en el texto de `accion` (best-effort, solo para
   //   datos históricos previos a esta corrección).
-  async _filtrarHistorialPorRol(usuario, historial) {
+  async _filtrarHistorialPorRol(usuario, completo, { esDuenio = false } = {}) {
+    // Las pausas y reanudaciones se guardan (consultables en la base) pero no se muestran: ensuciaban el historial.
+    const historial = completo.filter(h => !['PAUSA', 'REANUDACION'].includes(categoriaHistorial(h)));
     if (!usuario || usuario.rolId === ROL.ADMINISTRADOR) return historial; // Administrador: todo, sin filtrar
 
     const conCategoria = historial.map(h => ({ ...h, _categoria: categoriaHistorial(h) }));
     const sinCategoria = (h) => { const { _categoria, ...resto } = h; return resto; };
+    // El dueño ve la venta de su vale aunque su rol sea de taller o diseñador.
+    const ventaPropia = (h) => esDuenio && h._categoria === 'VENTA';
 
     if (usuario.rolId === ROL.ASESOR || esSupervisor(usuario)) {
       const permitidas = new Set([
         'CREACION', 'CORRECCION', 'RECHAZO_CREACION', 'REENVIO_AUTORIZACION', 'AUTORIZACION_CREACION', 'ASIGNACION', 'APROBACION_TALLER', 'RETORNO_ASESOR',
-        'CONFIRMACION_RECIBIDO', 'SOLICITUD_MODIFICACION', 'APROBACION_MODIFICACION_ORIGINAL', 'ADJUNTOS'
+        'CONFIRMACION_RECIBIDO', 'SOLICITUD_MODIFICACION', 'APROBACION_MODIFICACION_ORIGINAL', 'ADJUNTOS', 'VENTA'
       ]);
       return conCategoria.filter(h => permitidas.has(h._categoria)).map(sinCategoria);
     }
@@ -253,30 +260,31 @@ class ValeDetalleService {
     if (usuario.rolId === ROL.GERENTE) {
       const permitidas = new Set([
         'CREACION', 'CORRECCION', 'RECHAZO_CREACION', 'REENVIO_AUTORIZACION', 'AUTORIZACION_CREACION', 'ASIGNACION', 'APROBACION_TALLER',
-        'RETORNO_ASESOR', 'CONFIRMACION_RECIBIDO', 'SOLICITUD_MODIFICACION', 'APROBACION_MODIFICACION_ORIGINAL', 'ADJUNTOS'
+        'RETORNO_ASESOR', 'CONFIRMACION_RECIBIDO', 'SOLICITUD_MODIFICACION', 'APROBACION_MODIFICACION_ORIGINAL', 'ADJUNTOS', 'VENTA'
       ]);
       return conCategoria.filter(h => permitidas.has(h._categoria)).map(sinCategoria);
     }
 
     if (esDeTaller(usuario)) {
       const tallerVisible = await this._tallerIdVisiblePara(usuario);
-      if (!tallerVisible) return [];
+      if (!tallerVisible) return conCategoria.filter(ventaPropia).map(sinCategoria);
       const cicloTaller = new Set([
-        'ASIGNACION', 'EN_PROCESO', 'PAUSA', 'REANUDACION',
+        'ASIGNACION', 'EN_PROCESO',
         'ENTREGA_PROPUESTA', 'CANCELACION_PROCESO', 'APROBACION_TALLER', 'DESAPROBACION_REASIGNACION', 'ADJUNTOS'
       ]);
       return conCategoria
-        .filter(h => h._categoria === 'AUTORIZACION_CREACION' || (cicloTaller.has(h._categoria) && h.taller_id === tallerVisible))
+        .filter(h => ventaPropia(h) || h._categoria === 'AUTORIZACION_CREACION' || (cicloTaller.has(h._categoria) && h.taller_id === tallerVisible))
         .map(sinCategoria);
     }
 
     if (usuario.rolId === ROL.DISENADOR) {
       const tallerVisible = await this._tallerIdVisiblePara(usuario);
-      if (!tallerVisible) return [];
-      const propias = new Set(['EN_PROCESO', 'PAUSA', 'REANUDACION', 'ENTREGA_PROPUESTA', 'CANCELACION_PROCESO']);
+      if (!tallerVisible) return conCategoria.filter(ventaPropia).map(sinCategoria);
+      const propias = new Set(['EN_PROCESO', 'ENTREGA_PROPUESTA', 'CANCELACION_PROCESO']);
       const deUnEncargado = new Set(['ASIGNACION', 'APROBACION_TALLER', 'DESAPROBACION_REASIGNACION']);
       return conCategoria
         .filter(h => {
+          if (ventaPropia(h)) return true;
           if (h.taller_id !== tallerVisible) return false;
           if (propias.has(h._categoria)) return h.usuario_id === usuario.id;
           if (deUnEncargado.has(h._categoria)) {

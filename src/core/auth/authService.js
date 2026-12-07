@@ -90,6 +90,12 @@ class AuthService {
       return rechazarConTiempoConstante();
     }
 
+    // Una cuenta creada sin contraseña utilizable tarda lo mismo en rechazarse que cualquier otra.
+    if (!String(user.password_hash).startsWith('$2')) {
+      console.log(`[Auth] Intento de login en cuenta sin contraseña asignada: ${paraLog(correo)}`);
+      return rechazarConTiempoConstante();
+    }
+
     if (user.bloqueado) {
       console.log(`[Auth] Intento de login en cuenta bloqueada temporalmente: ${paraLog(correo)}`);
       return rechazarConTiempoConstante();

@@ -10,6 +10,32 @@ const { aEntero } = require('../../../core/utils/validar');
 const { PERMISO } = require('../constantes');
 
 class RolesConfigService {
+  // Destinos: los roles cuyas personas pueden recibir una incidencia que alguien les pasa.
+  async destinos() {
+    const filas = await configRepository.rolesDestino();
+    const roles = filas.map(f => ({ id: f.id, nombre: f.nombre, personas: Number(f.personas), puedeAtender: Boolean(f.puede_atender), recibe: Boolean(f.recibe) }));
+    return { roles, vacia: !roles.some(r => r.recibe) };
+  }
+
+  // `roles`: [{ rolId, recibe }]. Los roles que no vienen se dejan como están.
+  async guardarDestinos(usuario, datos) {
+    if (!Array.isArray(datos.roles)) throw errorDeValidacion('Revisa los datos marcados.', { roles: 'Indica los roles que reciben.' });
+    const actuales = new Map((await configRepository.rolesDestino()).map(f => [f.id, f]));
+    const cambios = [];
+    for (const item of datos.roles.slice(0, 200)) {
+      const rolId = aEntero(item && item.rolId);
+      if (!rolId || !actuales.has(rolId)) throw errorDeValidacion('Revisa los datos marcados.', { roles: 'Uno de los roles ya no existe.' });
+      const recibe = item.recibe === true || item.recibe === 'true' || item.recibe === 1;
+      if (Boolean(actuales.get(rolId).recibe) !== recibe) cambios.push({ rolId, recibe, nombre: actuales.get(rolId).nombre });
+    }
+    for (const c of cambios) await configRepository.guardarRolDestino(c.rolId, c.recibe);
+    for (const c of cambios) {
+      try { await configRepository.registrarHistorial({ usuarioId: usuario.id, entidad: 'destino', clave: c.nombre, accion: c.recibe ? 'activar' : 'desactivar', antes: { recibe: !c.recibe }, despues: { recibe: c.recibe } }); }
+      catch (error) { console.error('[Incidencias] No se pudo anotar el cambio de configuración:', error.message); }
+    }
+    return this.destinos();
+  }
+
   async listar() {
     const [permisos, roles, asignados] = await Promise.all([configRepository.permisosDelModulo(), configRepository.rolesActivos(), configRepository.permisosPorRol()]);
     return {

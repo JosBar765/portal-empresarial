@@ -12,7 +12,10 @@ const socketManager = require('../../../core/websocket/socketManager');
 const { ErrorDeNegocio } = require('../../../core/utils/erroresHttp');
 const { aEntero, validarTelefono } = require('../../../core/utils/validar');
 const sesionRepository = require('../../../core/auth/sesionRepository');
+const pushService = require('../../../core/notifications/pushService');
+const valeFiltroAvisosService = require('../../vales/services/valeFiltroAvisosService');
 const calendarioService = require('../../../core/calendario/calendarioService');
+const dominiosCorreoService = require('./dominiosCorreoService');
 
 // Roles base protegidos: no se pueden eliminar ni renombrar, pero sus
 // permisos sí se pueden editar. Asesor de Ventas no está en esta lista — la
@@ -66,14 +69,15 @@ class AdminService {
   // Talleres". Como no queda ningún paso fallible después del insert base,
   // no puede quedar un usuario huérfano a medio crear.
   async crearUsuario(datos) {
-    const { nombre, email, password, rolId, telefono } = datos;
-    if (!nombre || !email || !password || !rolId) {
+    const { nombre, password, rolId, telefono } = datos;
+    if (!nombre || !datos.email || typeof datos.email !== 'string' || !password || !rolId) {
       throw new Error('Nombre, correo, contraseña y rol son obligatorios.');
     }
     if (password.length < 8) {
       throw new Error('La contraseña debe tener al menos 8 caracteres.');
     }
     validarTelefono(telefono);
+    const email = await dominiosCorreoService.exigirPermitido(datos.email);
     const existente = await usuarioAdminRepository.obtenerPorEmail(email);
     if (existente) {
       throw new Error('Ya existe un usuario con ese correo electrónico.');
@@ -95,16 +99,19 @@ class AdminService {
 
   // El rol nunca cambia al editar — se fija en la creación.
   async actualizarUsuario(id, datos, actorId) {
-    const { nombre, email, password, telefono } = datos;
+    const { nombre, password, telefono } = datos;
     validarTelefono(telefono);
     const usuario = await usuarioAdminRepository.obtenerPorId(id);
     if (!usuario) throw new Error('Usuario no encontrado.');
     if (Number(usuario.rol_id) === ROL_ADMINISTRADOR) {
       throw new Error('El usuario Administrador no se puede modificar desde este panel.');
     }
-    if (!nombre || !email) {
+    if (!nombre || !datos.email || typeof datos.email !== 'string') {
       throw new Error('Nombre y correo son obligatorios.');
     }
+    // Solo se exige el dominio al cambiar el correo: las cuentas que ya existen se pueden seguir editando.
+    const cambiaCorreo = datos.email.trim().toLowerCase() !== String(usuario.email).toLowerCase();
+    const email = cambiaCorreo ? await dominiosCorreoService.exigirPermitido(datos.email) : usuario.email;
     const existente = await usuarioAdminRepository.obtenerPorEmail(email);
     if (existente && existente.id !== Number(id)) {
       throw new Error('Ya existe otro usuario con ese correo electrónico.');
@@ -124,6 +131,7 @@ class AdminService {
       // refresh token, que duraría hasta 12 h) debe dejar de servir: si la
       // cuenta estaba comprometida, el atacante no conserva el acceso.
       await sesionRepository.eliminarPorUsuario(id);
+      await pushService.revocarUsuario(id);
       socketManager.sendToUser(id, 'sesion_revocada', {});
     }
     if (rolNum === ROL_ASESOR) {
@@ -147,7 +155,9 @@ class AdminService {
     if (activo && usuario) {
       await this._validarEncargadoUnico(usuario.rol_id, id);
     }
-    const resultado = await usuarioAdminRepository.establecerActivo(id, activo);
+    const cambiar = () => usuarioAdminRepository.establecerActivo(id, activo);
+    // Activar o desactivar un asesor cambia las tiendas que cubren sus supervisores.
+    const resultado = await (usuario && Number(usuario.rol_id) === ROL_ASESOR ? valeFiltroAvisosService.trasCambioDeAsignaciones(cambiar) : cambiar());
     // Su JWT ya emitido sigue siendo válido (firma/expiración intactas)
     // hasta que expire por su cuenta — authenticateJWT nunca reconsulta
     // `usuarios.activo` en cada request. Si sigue con el socket conectado,
@@ -158,6 +168,7 @@ class AdminService {
       // Borra también la sesión: su refresh token deja de servir de inmediato
       // (antes caía recién en la siguiente renovación del access token).
       await sesionRepository.eliminarPorUsuario(id);
+      await pushService.revocarUsuario(id);
       socketManager.sendToUser(id, 'sesion_revocada', {});
     }
     return resultado;
@@ -320,7 +331,12 @@ class AdminService {
     return tiendaAdminRepository.listarPersonalDetalle(tiendaId);
   }
 
-  async agregarPersonalATienda(tiendaId, usuarioId) {
+  // Cambiar quién cubre qué ajusta las tiendas marcadas de cada supervisor.
+  agregarPersonalATienda(tiendaId, usuarioId) {
+    return valeFiltroAvisosService.trasCambioDeAsignaciones(() => this._agregarPersonal(tiendaId, usuarioId));
+  }
+
+  async _agregarPersonal(tiendaId, usuarioId) {
     const usuario = await usuarioAdminRepository.obtenerPorId(usuarioId);
     if (!usuario) throw new Error('Usuario no encontrado.');
     // Cubre tiendas quien tiene `vales.supervisar`, sea cual sea su rol.
@@ -337,7 +353,11 @@ class AdminService {
     throw new Error('Este rol no se asigna a una tienda desde aquí — su ubicación depende de su taller (ver Gestionar Talleres).');
   }
 
-  async quitarPersonalDeTienda(tiendaId, usuarioId) {
+  quitarPersonalDeTienda(tiendaId, usuarioId) {
+    return valeFiltroAvisosService.trasCambioDeAsignaciones(() => this._quitarPersonal(tiendaId, usuarioId));
+  }
+
+  async _quitarPersonal(tiendaId, usuarioId) {
     const usuario = await usuarioAdminRepository.obtenerPorId(usuarioId);
     if (!usuario) throw new Error('Usuario no encontrado.');
     if (await usuarioAdminRepository.rolPuedeSupervisar(usuario.rol_id)) {

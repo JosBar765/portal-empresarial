@@ -52,6 +52,7 @@ class GestionService {
       ...solicitudService.itemDeLista(fila, pipelineDeGestion(solicitudService.pipelineDe(fila, hoy), fila.modalidad, usuario)),
       vencimiento: vencimientos.get(Number(fila.id)) || null,
       solicitante: { id: fila.solicitanteId, nombre: fila.solicitanteNombre },
+      piloto: fila.pilotoId ? { id: fila.pilotoId, nombre: fila.pilotoNombre } : null,
       pais: { codigo: fila.paisCodigo, nombre: fila.paisNombre },
       visto: vistas.has(Number(fila.id))
     }));
@@ -119,10 +120,12 @@ class GestionService {
       }
     }
     try {
-      await notificacionService.registrar([solicitanteId], {
+      // Quien decide sobre su propia solicitud no se avisa a sí mismo.
+      await notificacionService.registrar([solicitanteId].filter(id => id !== actorId), {
         modulo: NOTIFICACION.MODULO,
         tipo: autorizada ? NOTIFICACION.TIPO_AUTORIZADA : NOTIFICACION.TIPO_RECHAZADA,
         nivel: autorizada ? NOTIFICACION.NIVEL : NOTIFICACION.NIVEL_RECHAZO,
+        referenciaTipo: NOTIFICACION.REFERENCIA, referenciaId: id,
         mensaje: autorizada ? msg('notificacion.solicitudAutorizada', { correlativo }) : msg('notificacion.solicitudRechazada', { correlativo, motivo })
       });
     } catch (error) {

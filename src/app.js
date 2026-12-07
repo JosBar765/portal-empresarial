@@ -5,11 +5,13 @@ const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const path = require('path');
 const config = require('./config/env');
+const csp = require('./core/seguridad/csp');
 const authRoutes = require('./core/auth/authRoutes');
 const tokenService = require('./core/auth/tokenService');
 const { authenticateJWT, requireAuth, requirePermission, requireModuleAccess } = require('./core/permissions/permissionMiddleware');
 const { MODULOS } = require('./core/permissions/modulesCatalog');
 const maintenanceGate = require('./core/permissions/maintenanceMiddleware');
+const { destinoSeguro } = require('./core/permissions/destinoLogin');
 const valeRoutes = require('./modules/vales/routes');
 const atrasoWatcher = require('./modules/vales/atrasoWatcher');
 const vigenciaWatcher = require('./modules/vales/vigenciaWatcher');
@@ -19,11 +21,17 @@ const borradorViaticosWatcher = require('./modules/viaticos/borradorWatcher');
 const rechazoViaticosWatcher = require('./modules/viaticos/rechazoWatcher');
 const retencionArchivosWatcher = require('./modules/vales/retencionArchivosWatcher');
 const retencionFotosIncidenciasWatcher = require('./modules/incidencias/retencionFotosWatcher');
+const proyectosWatcher = require('./modules/proyectos/proyectosWatcher');
 const notificacionLimpieza = require('./core/notifications/notificacionLimpieza');
 const adminRoutes = require('./modules/admin/routes');
 const promptsRoutes = require('./modules/prompts/routes');
 const viaticosRoutes = require('./modules/viaticos/routes');
 const incidenciasRoutes = require('./modules/incidencias/routes');
+const tiemposRoutes = require('./modules/tiempos/routes');
+const proyectosRoutes = require('./modules/proyectos/routes');
+const pantallasRoutes = require('./modules/pantallas/routes');
+const rutasTelevision = require('./modules/pantallas/rutasPublicas');
+const { LIMITE_CUERPO: LIMITE_CUERPO_PANTALLAS } = require('./modules/pantallas/constantes');
 const notificacionRoutes = require('./core/notifications/notificacionRoutes');
 const { MENSAJE_INTERNO } = require('./core/utils/erroresHttp');
 
@@ -36,17 +44,21 @@ if (config.trustProxy > 0) {
   app.set('trust proxy', config.trustProxy);
 }
 
-// Cabeceras de seguridad HTTP (X-Frame-Options, X-Content-Type-Options,
-// etc.) — CSP desactivada por ahora: el frontend carga Ionicons y
-// Socket.IO client desde rutas propias/CDN sin una política ya definida
-// para ellas, y activar CSP con los defaults de Helmet sin esa revisión
-// aparte podría bloquearlos.
-app.use(helmet({ contentSecurityPolicy: false }));
+// Cabeceras de seguridad HTTP (X-Frame-Options, X-Content-Type-Options, etc.) y política de seguridad de contenido (src/core/seguridad/csp.js):
+// scripts solo de este sitio, del CDN de los íconos y los que ya están en los HTML (por hash); sin unsafe-inline ni unsafe-eval en scripts.
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: false,
+    directives: csp.directivas({ carpetaPublica: path.join(__dirname, '../public'), urlAlmacenamiento: config.supabase.url })
+  }
+}));
 
 // Middlewares para parsear cuerpos de solicitudes y cookies. Límite
 // explícito de tamaño de body (el default de Express ya es 100kb, esto
 // solo lo deja documentado) — los uploads de archivos van aparte, por
 // multer, con su propio límite.
+// Pantallas guarda tablas pegadas de Excel: su límite va antes del general.
+app.use('/api/pantallas', express.json({ limit: LIMITE_CUERPO_PANTALLAS }));
 app.use(express.json({ limit: '200kb' }));
 app.use(express.urlencoded({ extended: true, limit: '200kb' }));
 app.use(cookieParser());
@@ -67,11 +79,20 @@ app.use('/js', express.static(path.join(__dirname, '../public/js')));
 app.use('/login', async (req, res, next) => {
   const decoded = await tokenService.autenticar(req, res);
   if (decoded) {
-    return res.redirect('/dashboard/');
+    return res.redirect(destinoSeguro(req.query.destino) || '/dashboard/');
   }
   next();
 });
 app.use('/login', express.static(path.join(__dirname, '../public/login')));
+
+// Avisos del sistema: el navegador pide el service worker y el manifest sin sesión. Sin caché para que una versión nueva llegue enseguida.
+app.get(['/sw.js', '/manifest.webmanifest'], (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.sendFile(path.join(__dirname, '../public', req.path));
+});
+
+// Televisiones del módulo Pantallas: sin sesión, en /tv/<pantalla>.
+app.use(rutasTelevision);
 
 // Rutas de API de autenticación (los endpoints internos deciden si requieren token)
 app.use('/api/auth.php', authRoutes);
@@ -127,6 +148,13 @@ app.use('/api/prompts', requireAuth, requirePermission('prompts.ver'), promptsRo
 app.use('/api/viaticos', requireAuth, requirePermission('viaticos.ver'), viaticosRoutes);
 // Rutas de API del módulo Incidencias
 app.use('/api/incidencias', requireAuth, requirePermission('incidencias.ver'), incidenciasRoutes);
+// Calculadora de Tiempos (editar la tabla exige además tiempos.administrar)
+app.use('/api/tiempos', requireAuth, requirePermission('tiempos.ver'), tiemposRoutes);
+// Rutas de API del módulo Proyectos (la administración exige además proyectos.administrar)
+app.use('/api/proyectos', requireAuth, requirePermission('proyectos.ver'), proyectosRoutes);
+
+// Panel del módulo Pantallas (administrar exige además pantallas.administrar)
+app.use('/api/pantallas', requireAuth, requirePermission('pantallas.ver'), pantallasRoutes);
 
 // Centro de notificaciones (de cualquier usuario autenticado, sin permiso de módulo)
 app.use('/api/notificaciones', requireAuth, notificacionRoutes);
@@ -142,6 +170,7 @@ borradorViaticosWatcher.iniciar();
 rechazoViaticosWatcher.iniciar();
 retencionArchivosWatcher.iniciar();
 retencionFotosIncidenciasWatcher.iniciar();
+proyectosWatcher.iniciar();
 notificacionLimpieza.iniciar();
 
 // Estado del mantenimiento para el aviso con cuenta regresiva (segundos restantes, sin depender del reloj del cliente).

@@ -131,7 +131,7 @@ class LiquidacionService {
     const tipoHospedaje = fijo(RUBROS_FIJOS.HOSPEDAJE);
     const tipoCombustible = fijo(RUBROS_FIJOS.COMBUSTIBLE);
     const tipos = await catalogoRepo.tiposGastoPorIds([...new Set(gastos.map(g => g.tipoGastoId))], ejecutor);
-    const combustible = combustibleSolicitado({ tramos, rendimientoKmGalon: fila.rendimientoKmGalon, precioGalon: fila.precioGalon });
+    const combustible = combustibleSolicitado({ tramos, rendimientoKmGalon: fila.rendimientoKmGalon, precioGalon: fila.precioGalon, capacidadTanque: fila.tanqueLleno ? fila.capacidadTanqueGalones : null });
     const importesRecibo = {
       alimentacion: alimentacionSolicitada(comidas),
       depreciacion: depreciacionSolicitada({ tramos, depreciacionPorKm: fila.depreciacionPorKm, vehiculoPropio: fila.vehiculoPropietarioId !== null })
@@ -310,10 +310,12 @@ class LiquidacionService {
   // Aviso a contabilidad y tiempo real; un fallo se registra y no deshace la liquidación.
   async despuesDelCommit(usuario, fila) {
     try {
-      const destinatarios = await destinatarioRepo.listarConPermiso(PERMISOS.LIQUIDAR);
+      // Nadie se avisa a sí mismo.
+      const destinatarios = (await destinatarioRepo.listarConPermiso(PERMISOS.LIQUIDAR)).filter(id => id !== usuario.id);
       await notificacionService.registrar(destinatarios, {
         modulo: NOTIFICACION.MODULO,
         tipo: NOTIFICACION.TIPO_LIQUIDADA,
+        referenciaTipo: NOTIFICACION.REFERENCIA, referenciaId: fila.id,
         nivel: NOTIFICACION.NIVEL,
         mensaje: msg('notificacion.solicitudLiquidada', { correlativo: fila.correlativo, solicitante: fila.solicitanteNombre })
       });

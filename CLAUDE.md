@@ -18,7 +18,7 @@ Master guide of the MundiTrofeos portal. Platform-wide rules only. Module detail
 - Import `database/schema.sql`, `seed.sql`, `users.sql`, in order.
 - Copy `.env.example` to `.env`; fill every variable.
 - Run `npm run dev`: `http://localhost:3000`.
-- Env vars: all required, no defaults; missing or invalid: `[FATAL]`, exit.
+- Env vars: all required, no defaults; missing or invalid: `[FATAL]`, exit. Exception: `VAPID_*` (web push) are optional.
 - `NODE_ENV`: `development|staging|production|test`.
 - `JWT_SECRET` ≥ 32 chars; `SOCKET_CORS_ORIGIN` exact origins, never `*`.
 - `DB_PASSWORD` empty only outside production; other formats: `src/config/env.js`.
@@ -80,6 +80,7 @@ database/             # schema.sql, seed.sql, users.sql, migrations/
 - `development`: local. `staging`: testing domain, production backup, own bucket. `production`. `test`: automated.
 - Critical actions run **only in production**; elsewhere do nothing and log it.
 - Critical: Storage delete/replace, purges, emails, push, webhooks, third-party calls, external resources located by DB values.
+- Push exception: also runs in staging and development, each with its own VAPID keys (`reglas_entornos.md`).
 - Guarded today: `supabaseStorage.eliminar`, retention watchers (Vales files, Incidencias photos).
 - New actions: follow `.agents/reglas/reglas_entornos.md`; update its inventory.
 - Session cookies are `Secure` in staging and production.
@@ -109,6 +110,7 @@ database/             # schema.sql, seed.sql, users.sql, migrations/
 - Don't use `database/migraciones/`.
 - Don't hardcode defaults for env variables.
 - Don't return raw `error.message` from MySQL/Storage.
+- Don't write inline handlers (`onclick="..."`) or load scripts/fonts/images from a new domain without adding it to `src/core/seguridad/csp.js`: the CSP blocks them (`.agents/reglas/reglas_autenticacion.md` §9).
 - Don't answer 401 for business errors: `public/js/sessionGuard.js` treats any 401 from `/api/` as an expired session. Use 403.
 - Don't register protected routes before `authenticateJWT`, or public ones after it.
 - Don't delete Storage files outside production.
@@ -119,6 +121,7 @@ database/             # schema.sql, seed.sql, users.sql, migrations/
 - Don't remove the importmap markers from module HTML or the `postinstall` script in package.json (versions statics on Hostinger deploys): the CDN serves statics without cache headers.
 - Don't skip documenting a new module in `.agents/modulos/`.
 - Module-specific pitfalls: that module's `README.md`.
+- Before debugging, search known problems: `.agents/memoria-josue/problemas-conocidos.md`.
 
 ## 9. Docs map
 
@@ -129,7 +132,11 @@ database/             # schema.sql, seed.sql, users.sql, migrations/
 | Generador de Prompts (`prompts`) | `.agents/modulos/generador de prompts/README.md` | Prompt builder for image generators; products and parameters set by the admin. |
 | Calculadora de Viáticos (`viaticos`) | `.agents/modulos/viaticos/README.md` | Travel allowance requests: create, authorize, settle with receipts; catalogs set by the admin. |
 | Incidencias (`incidencias`) | `.agents/modulos/incidencias/README.md` | Store problem reports with photos; technicians take them from a shared inbox and a verifier approves; everything configurable in the module. |
+| Calculadora de Tiempos (`tiempos`) | `.agents/modulos/calculadora de tiempos/README.md` | Production time table as a tool: product + quantity give days per stage, days to promise the customer and a delivery date; the admin edits the table by versions. |
+| Pantallas (`pantallas`) | `.agents/modulos/pantallas/README.md` | Digital signage for the plant TVs: contents by template and schedule, screens, birthdays, settings; TVs open `/tv/<screen>` without login or key. |
+| Proyectos (`proyectos`) | `.agents/modulos/proyectos/README.md` | Sales projects by niche: global company base, equal split among advisors, follow-up and closing; admin configuration center. |
 
 - New module: `README.md` section 4 and `.agents/reglas/reglas_modulo.md`; document it under `.agents/modulos/<name>/` (`README.md` + `documentacion/`).
-- Global rules: `.agents/reglas/` (architecture, module templates, auth, implementation style, UI, SQL files, environments, CI, deployment).
+- Global rules: `.agents/reglas/` (architecture, module templates, auth, implementation style, UI, SQL files, environments, CI, deployment, notifications).
+- Notifications (bell, device push, setup, troubleshooting): `.agents/reglas/reglas_notificaciones.md`.
 - Vales also has `flujo_vale_de_arte.md` (source of truth), `analisis_modulo.md` (history), `correcciones/` (changelog).
