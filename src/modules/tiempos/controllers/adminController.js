@@ -21,7 +21,7 @@ class AdminController {
     this.guardarReglas = accion(200, async (req) => { await adminService.guardarReglas(req.body, req.user); return { guardado: true }; });
     this.guardarAvisos = accion(200, async (req) => { await adminService.guardarAvisosGenerales(req.body, req.user); return { guardado: true }; });
     this.guardarCatalogos = accion(200, async (req) => { await adminService.guardarCatalogos(req.body, req.user); return { guardado: true }; });
-    this.cambios = accion(200, async () => ({ cambios: await adminService.cambios() }));
+    this.cambios = accion(200, async () => ({ cambios: await adminService.cambios(), siguientes: await adminService.siguientes() }));
     this.publicar = accion(200, (req) => adminService.publicar(req.body, req.user));
     this.descartar = accion(200, (req) => adminService.descartarBorrador(req.user));
     this.versiones = accion(200, () => adminService.versiones());

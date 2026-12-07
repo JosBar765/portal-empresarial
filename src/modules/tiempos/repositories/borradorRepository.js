@@ -23,8 +23,8 @@ class BorradorRepository {
     );
   }
 
-  async existeNumero(numero) {
-    const filas = await db.query('SELECT 1 FROM tiempos_versiones WHERE numero = ? LIMIT 1', [numero], 'tiempos:existe_numero');
+  async existeNumero(numero, exceptoId = null) {
+    const filas = await db.query('SELECT 1 FROM tiempos_versiones WHERE numero = ? AND id <> ? LIMIT 1', [numero, exceptoId || 0], 'tiempos:existe_numero');
     return filas.length > 0;
   }
 

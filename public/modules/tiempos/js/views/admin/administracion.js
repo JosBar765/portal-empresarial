@@ -1,11 +1,11 @@
 // public/modules/tiempos/js/views/admin/administracion.js
 // Administración de la Tabla de tiempos (solo tiempos.administrar): productos (rangos, días y categoría), extras, catálogos
 // (líneas, categorías y etapas), reglas y avisos. Todo lo que se guarda va a un BORRADOR; los usuarios lo ven cuando se publica
-// una versión nueva (ver «Publicar versión nueva»).
+// una versión nueva (ver «Publicar cambios»).
 import { h, icono, montar } from '../../utils/dom.js';
 import { campo, pie, interruptor, confirmar, ventana, cargando } from '../../components/ui.js';
-import { adminTabla, adminGuardarProducto, adminCrearProducto, adminGuardarExtras, adminGuardarReglas, adminGuardarAvisos, adminGuardarCatalogos, adminCambios, adminPublicar } from '../../api/tiemposApi.js';
-import { hoyISO } from '../../utils/formato.js';
+import { adminTabla, adminGuardarProducto, adminCrearProducto, adminGuardarExtras, adminGuardarReglas, adminGuardarAvisos, adminGuardarCatalogos } from '../../api/tiemposApi.js';
+import { publicarVersion } from '../../components/publicarVersion.js';
 import { aplica } from '../../utils/extras.js';
 import { listaProductos } from '../../components/listaProductos.js';
 import { cuerpoExtras, asistenteExtra } from './extrasAdmin.js';
@@ -41,7 +41,7 @@ export async function mostrarAdministracion(cont) {
 
   const producto = () => datos.productos.find(p => p.clave === clave);
   const etapasDe = (p) => p.etapas.map(e => datos.etapas.find(x => x.clave === e) || { clave: e, nombre: e });
-  // «11–16 d»: los días al cliente (etapas + margen) de sus rangos con días.
+  // «11–16 d»: los días hasta Oficina Central (etapas + margen) de sus rangos con días.
   const metaAdmin = (p) => {
     const v = p.rangos.filter(r => !r.aConvenir && p.etapas.every(e => esNum(r.dias[e]))).map(r => p.etapas.reduce((t, e) => t + r.dias[e], 0) + margen());
     if (!v.length) return 'Sin días';
@@ -107,7 +107,7 @@ export async function mostrarAdministracion(cont) {
       if (window.toast) window.toast.error('No se pudo guardar', error.message);
       return;
     }
-    if (window.toast) window.toast.success('Borrador guardado', 'Los usuarios lo verán cuando publiques la versión.');
+    if (window.toast) window.toast.success('Borrador guardado', 'Los usuarios lo verán cuando publiques los cambios.');
     await recargar();
   }
 
@@ -156,7 +156,7 @@ export async function mostrarAdministracion(cont) {
     const ultimoFijo = fijos[fijos.length - 1];
     const filaAbierta = h('tr', { class: 'tm-fila-convenir' }, h('td', { text: ultimoFijo && esNum(ultimoFijo.hasta) ? String(ultimoFijo.hasta + 1) : '—' }), h('td', { text: 'en adelante' }), h('td', { colspan: String(etapas.length + 2), text: 'Tiempo a convenir (siempre es el último rango)' }));
     const tabla = h('div', { class: 'tm-tabla-caja' }, h('table', { class: 'tm-tabla tm-tabla--editable' },
-      h('thead', null, h('tr', null, h('th', { text: 'Desde' }), h('th', { text: 'Hasta' }), etapas.map(e => h('th', { class: 'tm-num', text: e.nombre })), h('th', { class: 'tm-num', text: 'Cliente' }), h('th', { 'aria-label': 'Quitar' }))),
+      h('thead', null, h('tr', null, h('th', { text: 'Desde' }), h('th', { text: 'Hasta' }), etapas.map(e => h('th', { class: 'tm-num', text: e.nombre })), h('th', { class: 'tm-num', text: 'Oficina Central' }), h('th', { 'aria-label': 'Quitar' }))),
       h('tbody', null, filas, filaAbierta)));
     const mensajes = Object.entries(errores).filter(([k]) => /^(rangos|nombre|activo|categoria)/.test(k)).map(([, m]) => h('li', { text: m }));
     const nombre = h('input', { type: 'text', value: trabajo.nombre, maxlength: 150, id: 'adm-nombre', class: errores.nombre ? 'tm-celda--error' : '' });
@@ -180,7 +180,7 @@ export async function mostrarAdministracion(cont) {
         trabajo.rangos.splice(trabajo.rangos.length - 1, 0, { desde: previo && esNum(previo.hasta) ? previo.hasta + 1 : 1, hasta: '', aConvenir: false, dias: previo ? { ...previo.dias } : {} });
         errores = {}; pintar();
       } }, icono('add-outline'), 'Agregar rango'),
-      h('p', { class: 'tm-tenue', text: '«Cliente» se calcula solo: suma de las etapas + el margen de la tabla. No hace falta escribirlo.' }));
+      h('p', { class: 'tm-tenue', text: '«Oficina Central» se calcula solo: suma de las etapas + el margen de despacho. No hace falta escribirlo.' }));
   }
 
   // ------------------------------------------------------------------ pestaña: extras
@@ -261,10 +261,10 @@ export async function mostrarAdministracion(cont) {
     aviso.addEventListener('input', () => { trabajo.aviso_urgente = aviso.value; contador.textContent = `${aviso.value.length} de 200 caracteres`; marcar(); });
     return h('div', { class: 'tm-reglas' },
       h('div', { class: 'tm-fila-2' },
-        regla('margen_dias', 'Margen por imprevistos', 'Días que se suman una vez a cada pieza, al final.', 'día(s)', `Ejemplo: etapas 10 días → al cliente ${10 + (esNum(trabajo.margen_dias) ? trabajo.margen_dias : 0)}.`),
+        regla('margen_dias', 'Margen de despacho', 'Días que se suman una vez a cada pieza, al final.', 'día(s)', `Ejemplo: etapas 10 días → en Oficina Central ${10 + (esNum(trabajo.margen_dias) ? trabajo.margen_dias : 0)}.`),
         regla('max_piezas', 'Máximo de piezas por pedido', 'Cuántas piezas se pueden agregar en la calculadora.', 'piezas')),
       h('div', { class: 'tm-regla-card' }, h('label', { for: 'adm-urgente' }, h('strong', { text: 'Aviso de pedido urgente' })),
-        h('p', { class: 'tm-tenue', text: 'Se muestra en el resultado y en el resumen copiado cuando se marca «Urgente». No cambia los días.' }), aviso,
+        h('p', { class: 'tm-tenue', text: 'Se muestra en el resultado cuando se marca «Urgente». No cambia los días.' }), aviso,
         errores['reglas.aviso_urgente'] ? h('p', { class: 'tm-pie tm-pie--error', text: errores['reglas.aviso_urgente'] }) : contador),
       h('div', { class: 'tm-aviso tm-aviso--violeta' }, icono('information-circle-outline'), h('span', { text: 'Los días de moldes y la regla de colores ya no están aquí: ahora son extras y se editan en la pestaña Extras.' }),
         h('button', { class: 'btn btn--ghost btn--chico', type: 'button', onclick: () => irA('extras') }, 'Ir a Extras')));
@@ -296,11 +296,11 @@ export async function mostrarAdministracion(cont) {
   function pintarCabecera() {
     const b = datos.esBorrador;
     montar(refs.cabecera, h('div', { class: 'tm-titulo' },
-      h('div', null, h('h1', { text: 'Administración' }), h('p', { text: 'Los cambios se guardan como borrador. Los usuarios los ven cuando publicas una versión nueva.' })),
+      h('div', null, h('h1', { text: 'Administración' }), h('p', { text: 'Los cambios se guardan como borrador. Los usuarios los ven cuando publicas.' })),
       h('div', { class: 'tm-titulo-acciones' },
-        b ? h('span', { class: 'tm-chip tm-chip--ambar', text: `Borrador ${datos.version.numero} · en uso: ${datos.publicada.numero}` }) : h('span', { class: 'tm-chip tm-chip--verde', text: `Versión ${datos.version.numero} · en uso` }),
+        b ? h('span', { class: 'tm-chip tm-chip--ambar', text: `Borrador sin publicar · en uso: ${datos.publicada.numero}` }) : h('span', { class: 'tm-chip tm-chip--verde', text: `Versión ${datos.version.numero} · en uso` }),
         h('a', { class: 'btn btn--ghost', href: '#/administracion/historial' }, 'Historial'),
-        h('button', { class: 'btn btn--primary', type: 'button', onclick: publicar, disabled: b ? null : '', title: b ? '' : 'Guarda cambios en el borrador para poder publicar' }, 'Publicar versión nueva'))));
+        h('button', { class: 'btn btn--primary', type: 'button', onclick: publicar, disabled: b ? null : '', title: b ? '' : 'Guarda cambios en el borrador para poder publicar' }, 'Publicar cambios'))));
     montar(refs.tabs, TABS.map(([k, t]) => h('button', { class: `tm-tab-admin${tab === k ? ' tm-tab-admin--activa' : ''}`, type: 'button', 'aria-current': tab === k ? 'page' : null, onclick: () => { if (tab !== k) irA(k); } }, t)));
   }
 
@@ -364,20 +364,7 @@ export async function mostrarAdministracion(cont) {
 
   async function publicar() {
     if (!(await confirmarSalida())) return;
-    let cambios = [];
-    try { cambios = (await adminCambios()).cambios; } catch (e) { if (window.toast) window.toast.error('No se pudo revisar el borrador', e.message); return; }
-    const numero = h('input', { type: 'text', id: 'pub-numero', value: datos.version.numero, maxlength: 20 });
-    const fecha = h('input', { type: 'date', id: 'pub-fecha', value: hoyISO() });
-    const nota = h('input', { type: 'text', id: 'pub-nota', maxlength: 255, placeholder: 'Ej. Ajuste de fundición y lanyard' });
-    ventana({
-      titulo: `Publicar la versión ${datos.version.numero}`, subtitulo: 'Al publicar, todos verán estos tiempos en la calculadora y en la tabla de referencia.', aceptar: 'Publicar versión',
-      contenido: h('div', { class: 'tm-form' }, h('div', { class: 'tm-fila-2' }, campo('Número de versión', numero, pie(`Sugerido: ${datos.version.numero}`)), campo('Fecha de la versión', fecha)), campo('¿Qué cambió? (para el historial)', nota),
-        h('div', { class: 'tm-nota' }, h('strong', { text: plural(cambios.length, 'cambio se publicará', 'cambios se publicarán') }), h('ul', null, cambios.slice(0, 8).map(c => h('li', { text: `${c.objeto}: ${c.detalle}` })), cambios.length > 8 ? h('li', { text: `y ${cambios.length - 8} más` }) : null))),
-      alAceptar: async () => {
-        try { const r = await adminPublicar({ numero: numero.value, fecha: fecha.value, nota: nota.value }); if (window.toast) window.toast.success('Versión publicada', `La versión ${r.numero} ya está en uso.`); await recargar(); }
-        catch (error) { throw new Error(error.campos ? Object.values(error.campos)[0] : error.message); }
-      }
-    });
+    await publicarVersion({ alPublicar: () => recargar() });
   }
 
   iniciarTrabajo();

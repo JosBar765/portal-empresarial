@@ -32,12 +32,26 @@ class AdminService {
     return version;
   }
 
-  // Número de la versión siguiente: 5.0 → 5.1 (y si ya existe, el que siga libre).
-  async _numeroSiguiente(base) {
+  // Número de un ajuste: 5.0 → 5.1 (y si ya existe, el que siga libre).
+  async _numeroAjuste(base, exceptoId = null) {
     const [mayor, menor = '0'] = String(base).split('.');
     let n = Number(menor) + 1;
-    while (await borradorRepository.existeNumero(`${mayor}.${n}`)) n++;
+    while (await borradorRepository.existeNumero(`${mayor}.${n}`, exceptoId)) n++;
     return `${mayor}.${n}`;
+  }
+
+  // Número de una versión nueva: 5.x → 6.0.
+  async _numeroNuevo(base, exceptoId = null) {
+    let mayor = Number(String(base).split('.')[0]) + 1;
+    while (await borradorRepository.existeNumero(`${mayor}.0`, exceptoId)) mayor++;
+    return `${mayor}.0`;
+  }
+
+  // Números que puede tomar el borrador al publicarse; su número provisional no cuenta como usado.
+  async siguientes() {
+    const [publicada, borrador] = await Promise.all([this._publicada(), borradorRepository.versionBorrador()]);
+    const propio = borrador ? borrador.id : null;
+    return { ajuste: await this._numeroAjuste(publicada.numero, propio), nueva: await this._numeroNuevo(publicada.numero, propio) };
   }
 
   // El borrador de trabajo; si no existe, se crea como copia de la versión publicada.
@@ -45,7 +59,7 @@ class AdminService {
     const existente = await borradorRepository.versionBorrador();
     if (existente) return existente.id;
     const publicada = await this._publicada();
-    const id = await borradorRepository.clonarVersion(tx, publicada.id, { numero: await this._numeroSiguiente(publicada.numero), fecha: hoy(), nota: null, usuarioId });
+    const id = await borradorRepository.clonarVersion(tx, publicada.id, { numero: await this._numeroAjuste(publicada.numero), fecha: hoy(), nota: null, usuarioId });
     await borradorRepository.registrarHistorial(tx, { usuarioId, versionId: id, entidad: 'version', clave: 'borrador', accion: 'crear', despues: { desde: publicada.numero } });
     return id;
   }
@@ -262,21 +276,21 @@ class AdminService {
     const b = objeto(cuerpo);
     const borrador = await borradorRepository.versionBorrador();
     if (!borrador) throw new ErrorDeNegocio('No hay cambios guardados para publicar. Edita la tabla y guarda el borrador primero.', 409);
-    const numero = texto(b.numero); const fecha = texto(b.fecha); const nota = texto(b.nota);
+    const tipo = texto(b.tipo); const fecha = texto(b.fecha); const nota = texto(b.nota);
     const campos = {};
-    if (!/^\d{1,3}(\.\d{1,3})?$/.test(numero)) campos.numero = 'Escribe el número como 5.1 (solo números y un punto).';
-    else if (numero !== borrador.numero && await borradorRepository.existeNumero(numero)) campos.numero = 'Ya existe una versión con ese número. Usa otro.';
+    if (tipo !== 'ajuste' && tipo !== 'nueva') campos.tipo = 'Elige si es un ajuste o una versión nueva.';
     if (!esFechaISO(fecha)) campos.fecha = 'Elige la fecha de la versión.';
     if (nota.length > 255) campos.nota = 'La nota admite hasta 255 caracteres.';
     if (Object.keys(campos).length) throw errorDeValidacion(REVISA, campos);
     const lista = await this.cambios();
     if (!lista.length) throw new ErrorDeNegocio('El borrador no tiene cambios respecto a la versión publicada. No hace falta publicar.', 409);
+    const numero = (await this.siguientes())[tipo];
     await db.transaccion(async (tx) => {
       await borradorRepository.publicar(tx, borrador.id, { numero, fecha, nota, usuarioId: usuario.id });
-      await borradorRepository.registrarHistorial(tx, { usuarioId: usuario.id, versionId: borrador.id, entidad: 'version', clave: numero, accion: 'publicar', despues: { cambios: lista.length, nota } });
+      await borradorRepository.registrarHistorial(tx, { usuarioId: usuario.id, versionId: borrador.id, entidad: 'version', clave: numero, accion: 'publicar', despues: { tipo, cambios: lista.length, nota } });
     });
     tablaService.invalidar();
-    return { numero, cambios: lista.length };
+    return { numero, tipo, cambios: lista.length };
   }
 
   async descartarBorrador(usuario) {
@@ -311,7 +325,7 @@ class AdminService {
     if (!origen || origen.estado === 'borrador') throw new ErrorDeNegocio('Esa versión no existe.', 404);
     const publicada = await this._publicada();
     return db.transaccion(async (tx) => {
-      const nuevo = await borradorRepository.clonarVersion(tx, origen.id, { numero: await this._numeroSiguiente(publicada.numero), fecha: hoy(), nota: `Basado en la versión ${origen.numero}`, usuarioId: usuario.id });
+      const nuevo = await borradorRepository.clonarVersion(tx, origen.id, { numero: await this._numeroAjuste(publicada.numero), fecha: hoy(), nota: `Basado en la versión ${origen.numero}`, usuarioId: usuario.id });
       await borradorRepository.registrarHistorial(tx, { usuarioId: usuario.id, versionId: nuevo, entidad: 'version', clave: 'borrador', accion: 'crear', despues: { desde: origen.numero } });
       return { id: nuevo };
     });

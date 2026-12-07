@@ -161,10 +161,10 @@ async function verificar() {
     prueba('la etapa nueva, la categoría y los cambios están en el borrador', r.cuerpo.etapas.some(e => e.nombre === 'Pulido') && r.cuerpo.productos.find(p => p.clave === 'llaveros-acrilicos').grupo === 'Llaveros' && r.cuerpo.extras.find(e => e.clave === 'moldes').diasFijos === 3 && r.cuerpo.parametros.max_piezas === 25);
 
     console.log('Publicar');
-    prueba('un número mal escrito → 400', (await A('POST', '/admin/publicar', { numero: '5,1', fecha: '2026-11-23', nota: '' })).cuerpo.campos?.numero);
-    prueba('un número que ya existe (5.0) → 400', (await A('POST', '/admin/publicar', { numero: '5.0', fecha: '2026-11-23', nota: '' })).cuerpo.campos?.numero);
-    prueba('una fecha imposible → 400', (await A('POST', '/admin/publicar', { numero: '5.1', fecha: '2026-02-30', nota: '' })).cuerpo.campos?.fecha);
-    r = await A('POST', '/admin/publicar', { numero: '5.1', fecha: '2026-11-23', nota: 'Ajuste de fundición y nuevos productos' });
+    prueba('sin elegir ajuste o versión nueva → 400', (await A('POST', '/admin/publicar', { fecha: '2026-11-23', nota: '' })).cuerpo.campos?.tipo);
+    prueba('un tipo desconocido (o un número escrito a mano) → 400', (await A('POST', '/admin/publicar', { tipo: 'otra', numero: '9.9', fecha: '2026-11-23', nota: '' })).cuerpo.campos?.tipo);
+    prueba('una fecha imposible → 400', (await A('POST', '/admin/publicar', { tipo: 'ajuste', fecha: '2026-02-30', nota: '' })).cuerpo.campos?.fecha);
+    r = await A('POST', '/admin/publicar', { tipo: 'ajuste', fecha: '2026-11-23', nota: 'Ajuste de fundición y nuevos productos' });
     prueba('publicar la 5.1 → 200', r.estado === 200 && r.cuerpo.numero === '5.1' && r.cuerpo.cambios >= 5, j(r.cuerpo));
     r = await llamar('GET', '/tabla', VER);
     const antiqueNuevo = r.cuerpo.productos.find(p => p.clave === 'fundida-antique-con-color');
@@ -191,7 +191,7 @@ async function verificar() {
     prueba('el máximo de piezas es ahora 25', (await llamar('POST', '/calcular', VER, { piezas: Array.from({ length: 25 }, () => ({ productoClave: 'mundi-medallas', cantidad: 5 })) })).estado === 200
       && (await llamar('POST', '/calcular', VER, { piezas: Array.from({ length: 26 }, () => ({ productoClave: 'mundi-medallas', cantidad: 5 })) })).estado === 400);
     prueba('la categoría nueva y el producto movido se ven en la calculadora', cat51.productos.find(p => p.clave === 'llaveros-acrilicos').grupo === 'Llaveros');
-    prueba('publicar sin borrador → 409', (await A('POST', '/admin/publicar', { numero: '5.2', fecha: '2026-11-23' })).estado === 409);
+    prueba('publicar sin borrador → 409', (await A('POST', '/admin/publicar', { tipo: 'ajuste', fecha: '2026-11-23' })).estado === 409);
     r = await A('GET', '/admin/estado');
     prueba('después de publicar ya no hay borrador', r.cuerpo.borrador === null && r.cuerpo.publicada.numero === '5.1');
 
@@ -213,6 +213,20 @@ async function verificar() {
     prueba('descartar sin borrador no falla', (await A('DELETE', '/admin/borrador')).cuerpo.descartado === false);
     r = await A('GET', '/admin/actividad');
     prueba('la actividad registra quién guardó, publicó y descartó', r.cuerpo.actividad.length >= 8 && r.cuerpo.actividad.some(a => a.accion === 'publicar') && r.cuerpo.actividad.some(a => a.accion === 'descartar'), j(r.cuerpo.actividad.length));
+    console.log('Ajuste o versión nueva');
+    const publicar = (tipo) => A('POST', '/admin/publicar', { tipo, fecha: '2026-11-23', nota: '' });
+    await A('POST', `/admin/versiones/${v50.id}/usar-como-borrador`);
+    r = await A('GET', '/admin/cambios');
+    prueba('con la 5.1 en uso se ofrecen el ajuste 5.2 y la versión nueva 6.0', r.cuerpo.siguientes.ajuste === '5.2' && r.cuerpo.siguientes.nueva === '6.0', j(r.cuerpo.siguientes));
+    r = await publicar('ajuste');
+    prueba('un segundo ajuste publica la 5.2 (no choca con el número del propio borrador)', r.estado === 200 && r.cuerpo.numero === '5.2', j(r.cuerpo));
+    await A('POST', `/admin/versiones/${v51.id}/usar-como-borrador`);
+    r = await publicar('nueva');
+    prueba('una versión nueva publica la 6.0', r.estado === 200 && r.cuerpo.numero === '6.0' && (await llamar('GET', '/tabla', VER)).cuerpo.version.numero === '6.0', j(r.cuerpo));
+    await A('POST', `/admin/versiones/${v50.id}/usar-como-borrador`);
+    r = await A('GET', '/admin/cambios');
+    prueba('después de la 6.0 siguen el ajuste 6.1 y la versión nueva 7.0', r.cuerpo.siguientes.ajuste === '6.1' && r.cuerpo.siguientes.nueva === '7.0', j(r.cuerpo.siguientes));
+    await A('DELETE', '/admin/borrador');
   } finally { servidor.close(); await limpiar(); }
 }
 
