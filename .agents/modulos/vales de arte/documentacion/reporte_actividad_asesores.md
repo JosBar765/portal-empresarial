@@ -2,11 +2,13 @@
 
 > **Actualización 2026-11-23 (`correcciones_83.md`):** la tarjeta y la sección **«Sin entregar»** se llaman ahora **«Por vencer»** (misma definición), y el PDF imprime **todas** las barras de la gráfica por asesor.
 
+> **Actualización 2026-12-07 (`correcciones_89.md`):** cambian nombres, no cálculos: Ingresados → **Vales creados**, Entregados → **Recibidos** («Recibidos a tiempo» y «Recibidos con atraso») y Por vencer → **Pendientes aún en plazo**. En la gráfica, cada tramo lleva su cifra, el **total** va en la punta de la barra y el **porcentaje** en la columna derecha.
+
 Referencia de **un solo reporte**. Es el hermano del reporte de actividad de tiendas y comparte con él casi todo: léelo primero (`reporte_actividad_tienda.md`) y aquí solo se explica lo que cambia. Registro cronológico de los cambios: `correcciones_67.md`.
 
 ## 1. En una frase
 
-Dado un período y un filtro de tienda, el reporte muestra **cuántos vales ingresó cada asesor y en qué estado están**: los mismos cinco contadores, una gráfica de barras «Vales ingresados por asesor» y el desglose de vales **agrupado por asesor**.
+Dado un período y un filtro de tienda, el reporte muestra **cuántos vales creó cada asesor y en qué estado están**: los mismos cinco contadores, una gráfica de barras «Vales creados por asesor» y el desglose de vales **agrupado por asesor**.
 
 ## 2. Quién lo ve y qué ve
 
@@ -23,10 +25,10 @@ Dado un período y un filtro de tienda, el reporte muestra **cuántos vales ingr
 
 | Pieza | En asesores |
 |---|---|
-| **Contadores** | Los mismos cinco, con las mismas definiciones y la misma identidad contable, pero calculados sobre los vales de la tienda elegida (o de todas) y de los asesores visibles. «Entregado» significa que el vale ya llegó al asesor. |
-| **Gráfica** | «Vales ingresados por asesor»: una barra por cada asesor que haya metido un vale, **apilada**: un tramo azul con los vales no urgentes y, a continuación, un tramo amarillo con los urgentes (`--color-warning`), con 2 px entre ambos. La cantidad de urgentes va siempre dentro del tramo amarillo, en texto oscuro; el tramo tiene un ancho mínimo (16 px) para que el número quepa aunque sea un solo vale, así que ese tramo no es exactamente proporcional cuando es muy pequeño. El detalle «N vales · U urgentes» sale al pasar el cursor. Lleva una leyenda («No urgentes», «Urgentes»). El resto es como la de tiendas (barras de mayor a menor, porcentaje en la punta, cantidad total a la derecha, diez visibles y «Ver las N restantes», nombres completos alineados a la derecha). Como el color significa «urgente», **no se resalta la barra mayor**. **Es pulsable**: ver §3.1. |
-| **Desglose** | Las mismas cuatro secciones (Atrasados anteriores al período, Atrasados período actual, Sin entregar y Entregados); lo que cambia es que las tablas se agrupan **por asesor** y no por tienda. Con el círculo de iniciales junto al nombre, que el reporte de tiendas ya no lleva. |
-| **PDF** | Igual que el de tiendas: franja de contadores, gráfica «VALES INGRESADOS POR ASESOR» apilada y con leyenda (10 mayores y «Otras (N asesores)» sin barra), línea divisoria y desglose. Al descargar, el mismo modal «¿incluir el desglose?». El botón del PDF queda deshabilitado hasta generar y mientras el resultado esté viejo. La línea de filtros, en negrita, lleva ambos filtros: «Asesores: Todos  ·  Tiendas: Todas». |
+| **Contadores** | Los mismos cinco, con las mismas definiciones y la misma identidad contable, pero calculados sobre los vales de la tienda elegida (o de todas) y de los asesores visibles. «Recibido» significa que el vale ya llegó al asesor. |
+| **Gráfica** | «Vales creados por asesor»: una barra por cada asesor que haya creado un vale, **apilada**: un tramo azul con los vales no urgentes y, a continuación, un tramo amarillo con los urgentes (`--color-warning`), con 2 px entre ambos. Cada tramo lleva su cantidad dentro, en blanco; tiene un ancho mínimo (unos 16 px) para que el número quepa aunque sea un solo vale, así que no es exactamente proporcional cuando es muy pequeño. El detalle «N vales · U urgentes» sale al pasar el cursor. Lleva una leyenda («No urgentes», «Urgentes»). El resto es como la de tiendas (barras de mayor a menor, pero con el total en la punta y el porcentaje a la derecha; diez visibles y «Ver las N restantes», nombres completos alineados a la derecha). Como el color significa «urgente», **no se resalta la barra mayor**. **Es pulsable**: ver §3.1. |
+| **Desglose** | Las mismas cuatro secciones (Pendientes atrasados anteriores al período, Pendientes atrasados período actual, Pendientes aún en plazo y Recibidos); lo que cambia es que las tablas se agrupan **por asesor** y no por tienda. Con el círculo de iniciales junto al nombre, que el reporte de tiendas ya no lleva. |
+| **PDF** | Igual que el de tiendas: franja de contadores, gráfica «VALES CREADOS POR ASESOR» apilada y con leyenda (10 mayores y «Otras (N asesores)» sin barra), línea divisoria y desglose. Al descargar, el mismo modal «¿incluir el desglose?». El botón del PDF queda deshabilitado hasta generar y mientras el resultado esté viejo. La línea de filtros, en negrita, lleva ambos filtros: «Asesores: Todos  ·  Tiendas: Todas». |
 | **Barra enfocada** | Ver §3.1. Con un asesor enfocado, el modal del PDF avisa de quién es y «Sí» imprime **su** desglose (`asesorDesglose`), o solo el de sus urgentes (`soloUrgentes=1`) si el enfoque era el tramo amarillo. Los contadores y la gráfica del PDF siguen siendo los del filtro. El título sale «DESGLOSE DE VALES DE ARTE: <ASESOR>» o «<ASESOR> (SOLO URGENTES)». |
 
 ### 3.1 Barra enfocada (interacción)
@@ -67,7 +69,7 @@ La respuesta añade a la del resto de reportes de equipo: `tiendaIds`, `filtros.
 | Archivo | Qué hace aquí |
 |---|---|
 | `services/valeReporteEquiposService.js` | Para el tipo `asesor`: valida y aplica el filtro de tienda, pide los contadores y los completa; `generarPdf` pasa `incluirDesglose`. |
-| `services/valeReporteGruposService.js` | `_contadores` calcula `porAsesor` cuando se agrupa por asesor; `completarContadores` (compartido con tiendas) suma Atrasados y Sin entregar. |
+| `services/valeReporteGruposService.js` | `_contadores` calcula `porAsesor` cuando se agrupa por asesor; `completarContadores` (compartido con tiendas) suma Pendientes atrasados y Pendientes aún en plazo. |
 | `services/valeReportePdfService.js` | `_graficaBarras` genérico (tiendas y asesores). |
 | `controllers/valeController.js` | `_filtrosReporteEquipo` lee `tiendaId`, `tiendaIds` y `desglose` para asesores. |
 | `views/reportes2/actividadEquipos.js` | `filtroAsesorConTienda`: el selector de tienda junto al de asesores; configuración del reporte (`contadores`, `graficaClave: 'porAsesor'`, `preguntarDesglose`). |
@@ -87,6 +89,6 @@ La respuesta añade a la del resto de reportes de equipo: `tiendaIds`, `filtros.
 ## 8. Casos límite
 
 - Una tienda sin vales en el período: estado vacío con «Ver el mes completo» (salvo que haya atrasados anteriores).
-- Un asesor con menos del 1 % se rotula «<1 %».
+- Un asesor con menos del 0.01 % se rotula «<0.01 %»; los porcentajes llevan siempre dos decimales.
 - Quien supervisa ve el selector de tienda acotado a sus tiendas y «Todas mis tiendas».
 - Todo lo del servidor se verificó con `node --check` y datos de prueba; **falta probarlo con datos reales** (lo hace el dueño).

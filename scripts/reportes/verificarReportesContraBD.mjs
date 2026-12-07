@@ -58,7 +58,7 @@ function revisaReporte(tipo, R, etiqueta) {
     console.log(`  ingresados ${c.ingresados} · entregados ${c.recibidos.total} · atrasados ${c.atrasados.actuales}+${c.atrasados.anteriores} · por vencer ${c.sinEntregar} · vales compartidos ${compartidos}`);
   }
   if (!c) return new Map();
-  const sin = 'Por vencer';
+  const sin = TEXTOS[tipo].contSinEntregar;
   // 1) identidad
   verifica(c.ingresados === c.recibidos.total + c.atrasados.actuales + c.sinEntregar,
     `${etiqueta}: Entregados + Atrasados actuales + ${sin} = Ingresados`, `${c.recibidos.total} + ${c.atrasados.actuales} + ${c.sinEntregar} ≠ ${c.ingresados}`);
@@ -107,9 +107,9 @@ async function revisaPdf(tipo, R, filtros, etiqueta) {
   const tiene = (esperado, msg) => verifica(textos.includes(limpiar(esperado)), `${etiqueta} PDF: ${msg || `trae «${esperado}»`}`);
   const conEfectividad = tipo === 'taller' || tipo === 'disenador';
   tiene(T.contIngresados); tiene(String(c.ingresados));
-  tiene('Por vencer'); tiene(String(c.sinEntregar));
+  tiene(T.contSinEntregar); tiene(String(c.sinEntregar));
   tiene(`Anteriores ${c.atrasados.anteriores}`); tiene(`Actuales ${c.atrasados.actuales}`);
-  tiene(`Con atraso ${c.recibidos.conAtraso}`); tiene(`Sin atraso ${c.recibidos.sinAtraso}`);
+  tiene(`${T.contConAtraso} ${c.recibidos.conAtraso}`); tiene(`${T.contSinAtraso} ${c.recibidos.sinAtraso}`);
   if (conEfectividad) {
     tiene(conSimboloPorcentaje(c.efectividad), 'Efectividad'); tiene(T.contDetalleEfectividad(c.recibidos.total, c.ingresados, c.atrasados.actuales), 'detalle de Efectividad como en pantalla');
     tiene(conSimboloPorcentaje(c.aTiempo), 'Entregas a tiempo'); tiene(T.contDetalleATiempo(c.recibidos.total - c.recibidos.conAtraso, c.recibidos.total), 'detalle de Entregas a tiempo como en pantalla');
@@ -117,7 +117,7 @@ async function revisaPdf(tipo, R, filtros, etiqueta) {
     tiene(conSimboloPorcentaje(c.urgentes.porcentaje), 'Urgentes'); tiene(T.contDetalleUrgentes(c.urgentes.total, c.ingresados), 'detalle de Urgentes como en pantalla');
   }
   if (!R.grupos?.desgloseOmitido) {
-    const titulos = { atrasados: 'ATRASADOS (PERÍODO ACTUAL)', noEntregados: 'POR VENCER', entregados: 'ENTREGADOS' };
+    const titulos = Object.fromEntries(Object.entries({ atrasados: T.seccionAtrasados, noEntregados: T.seccionSinEntregar, entregados: T.contEntregados }).map(([k, v]) => [k, v.toUpperCase()]));
     for (const [clave, titulo] of Object.entries(titulos)) {
       const total = R.grupos.secciones[clave]?.total ?? 0;
       if (total > 0) verifica(textos.some(t => t.includes(limpiar(titulo)) && t.includes(`(${total})`)), `${etiqueta} PDF: sección ${titulo} con su total (${total})`);

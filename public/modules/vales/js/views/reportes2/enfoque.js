@@ -1,5 +1,6 @@
 // Enfoque local de Reportes: de un reporte ya generado saca la vista de una tienda o asesor sin consultar al servidor. Funciones puras (sin DOM ni estado).
 import { aplicarFiltroContador } from './filtroContadores.js';
+import { porcentajeONulo } from '../../utils/formatoPorcentaje.js';
 const mismoId = (a, b) => String(a) === String(b);
 
 export const existeGrupo = (data, id) => id != null && !!data?.contadores?.porGrupo?.[id];
@@ -45,8 +46,8 @@ export function enfocarPayload(data, { id, urgentes = false, modo = null } = {})
   // Efectividad y Entregas a tiempo (talleres y diseñadores) se recalculan con la barra elegida (la misma cuenta del servidor: valeReporteFiltroDesglose.js).
   const contadores = { ...data.contadores, ...C };
   if (data.contadores.efectividad !== undefined && C.recibidos) {
-    contadores.efectividad = C.ingresados ? Math.round(C.recibidos.total / C.ingresados * 10000) / 100 : null;
-    contadores.aTiempo = C.recibidos.total ? Math.round(C.recibidos.sinAtraso / C.recibidos.total * 10000) / 100 : null;
+    contadores.efectividad = porcentajeONulo(C.recibidos.total, C.ingresados);
+    contadores.aTiempo = porcentajeONulo(C.recibidos.sinAtraso, C.recibidos.total);
   }
   const resultado = { ...data, contadores, grupos: { ...data.grupos, secciones } };
   if (data.atrasadosVigentes) {

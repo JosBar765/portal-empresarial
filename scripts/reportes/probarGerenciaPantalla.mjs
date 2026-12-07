@@ -9,10 +9,11 @@ const { htmlCumplimientoTalleres } = await import(new URL('cumplimientoTalleresV
 let casos = 0;
 const caso = (nombre, fn) => { fn(); casos++; console.log(`ok - ${nombre}`); };
 
-caso('porcentajes enteros, <1% y raya', () => {
-  assert.equal(F.textoPorcentaje(79), '79%');
-  assert.equal(F.textoPorcentaje(0), '0%');
-  assert.equal(F.textoPorcentaje(0.4), '<1%');
+caso('porcentajes con dos decimales, <0.01% y raya', () => {
+  assert.equal(F.textoPorcentaje(79), '79.00%');
+  assert.equal(F.textoPorcentaje(0), '0.00%');
+  assert.equal(F.textoPorcentaje(0.4), '0.40%');
+  assert.equal(F.textoPorcentaje(0.004), '<0.01%');
   assert.equal(F.textoPorcentaje(null), '—');
   assert.equal(F.textoPorcentaje(undefined), '—');
 });
@@ -21,9 +22,9 @@ caso('días y diferencia contra la meta', () => {
   assert.equal(F.textoDias(1), '1 día');
   assert.equal(F.textoDias(2), '2 días');
   assert.equal(F.textoDias(null), '—');
-  assert.equal(F.textoDiferencia(-11), '−11 puntos');
-  assert.equal(F.textoDiferencia(1), '+1 punto');
-  assert.equal(F.textoDiferencia(0), '0 puntos');
+  assert.equal(F.textoDiferencia(-11), '−11.00 puntos');
+  assert.equal(F.textoDiferencia(1), '+1.00 punto');
+  assert.equal(F.textoDiferencia(0), '0.00 puntos');
   assert.equal(F.textoDiferencia(null), '');
 });
 
@@ -85,13 +86,13 @@ caso('HTML: la tarjeta de efectividad va tras Entregados con su meta y su color'
   const html = tarjetas();
   assert.ok(html.indexOf('>Entregados<') < html.indexOf('% Efectividad') && html.indexOf('% Efectividad') < html.indexOf('>Pendientes<'));
   assert.ok(html.includes('De 4 asignados') && !html.includes('de efectividad'));
-  assert.ok(html.includes('Meta 80% · −30 puntos'));
-  const colorDe = (h) => (/rger-tono--(\w+)">[^<]*<\/span>\s*<span class="rger-tarjeta-detalle">Meta 80%/.exec(h) || [])[1];
+  assert.ok(html.includes('Meta 80.00% · −30.00 puntos'));
+  const colorDe = (h) => (/rger-tono--(\w+)">[^<]*<\/span>\s*<span class="rger-tarjeta-detalle">Meta 80.00%/.exec(h) || [])[1];
   assert.equal(colorDe(tarjetas()), 'rojo');                                                    // 50 < 70
   assert.equal(colorDe(tarjetas({ efectividad: 75, diferenciaMetaEfectividad: -5 })), 'ambar'); // desde 70
   assert.equal(colorDe(tarjetas({ efectividad: 80, diferenciaMetaEfectividad: 0 })), 'verde');  // en la meta
   const vacia = tarjetas({ efectividad: null, asignados: 0, diferenciaMetaEfectividad: null });
-  assert.ok(vacia.includes('De 0 asignados') && vacia.includes('>Meta 80%</span>') && !colorDe(vacia));
+  assert.ok(vacia.includes('De 0 asignados') && vacia.includes('>Meta 80.00%</span>') && !colorDe(vacia));
 });
 
 caso('HTML: nueve tarjetas, texto del servidor escapado, corte y total', () => {
@@ -157,8 +158,8 @@ const datosVend = {
 caso('R6: cinco tarjetas, resumen, recepción sobre recibidos y texto escapado', () => {
   const html = htmlVendedoresTiendas(datosVend, periodo);
   assert.equal((html.match(/class="rger-tarjeta"/g) || []).length, 5);
-  for (const texto of ['52 / 11', '225 vencidos o recibidos<', '77% de 225 vencidos o recibidos', '23% de 225 vencidos o recibidos', '24% de los creados',
-    'sobre los 225 vales vencidos o recibidos', '173 · 77%', '52 · 23%', '11 vales', 'Total general', 'Recibidos a tiempo', 'Pendientes aún en plazo', 'Modificaciones']) {
+  for (const texto of ['52 / 11', '225 vencidos o recibidos<', '77.00% de 225 vencidos o recibidos', '23.00% de 225 vencidos o recibidos', '24.00% de los creados',
+    'sobre los 225 vales vencidos o recibidos', '173 · 77.00%', '52 · 23.00%', '11 vales', 'Total general', 'Recibidos a tiempo', 'Pendientes aún en plazo', 'Modificaciones']) {
     assert.ok(html.includes(texto), texto);
   }
   assert.ok(!html.includes('<i>MTC</i>'));
@@ -168,10 +169,10 @@ caso('R6: cinco tarjetas, resumen, recepción sobre recibidos y texto escapado',
 
 caso('R6: la columna a tiempo se colorea con la meta general', () => {
   const html = htmlVendedoresTiendas(datosVend, periodo);
-  assert.ok(html.includes('<td class="rger-tono--ambar">81%</td>'));
-  assert.ok(html.includes('<td class="rger-tono--verde">96%</td>'));
-  assert.ok(html.includes('<td class="rger-tono--rojo">65%</td>'));
-  assert.ok(htmlVendedoresTiendas({ ...datosVend, totales: { ...datosVend.totales, meta: 80 } }, periodo).includes('<td class="rger-tono--verde">81%</td>'));
+  assert.ok(html.includes('<td class="rger-tono--ambar">81.00%</td>'));
+  assert.ok(html.includes('<td class="rger-tono--verde">96.00%</td>'));
+  assert.ok(html.includes('<td class="rger-tono--rojo">65.00%</td>'));
+  assert.ok(htmlVendedoresTiendas({ ...datosVend, totales: { ...datosVend.totales, meta: 80 } }, periodo).includes('<td class="rger-tono--verde">81.00%</td>'));
 });
 
 caso('R6: sin recibidos muestra raya y lo dice; sin tiendas es el estado vacío', () => {
@@ -193,11 +194,11 @@ caso('meta: solo un entero de 1 a 100', () => {
 
 caso('semana, tasa y cumplimiento para los textos emergentes', () => {
   assert.equal(F.nombreSemana('2026-09-28'), 'Sem 28/09');
-  assert.equal(F.textoTasa(1, 5), '20%');
-  assert.equal(F.textoTasa(2, 3), '67%');
-  assert.equal(F.textoTasa(1, 400), '<1%');
+  assert.equal(F.textoTasa(1, 5), '20.00%');
+  assert.equal(F.textoTasa(2, 3), '66.67%');
+  assert.equal(F.textoTasa(1, 400), '0.25%');
   assert.equal(F.textoTasa(0, 0), '—');
-  assert.equal(F.tipCumplimiento({ cumplimiento: 85, aTiempo: 17, atrasados: 3 }), '85% (17 a tiempo de 20 entregados)');
+  assert.equal(F.tipCumplimiento({ cumplimiento: 85, aTiempo: 17, atrasados: 3 }), '85.00% (17 a tiempo de 20 entregados)');
   assert.equal(F.tipCumplimiento({ cumplimiento: null, aTiempo: 0, atrasados: 0 }), '— (0 a tiempo de 0 entregados)');
 });
 
@@ -223,7 +224,7 @@ caso('R5: títulos por nivel, nota de ingreso y semanas rotuladas', () => {
 caso('R5: la vista de rechazos con su título, su tasa y sus colores', () => {
   const html = htmlCumplimientoTalleres({ ...datos, totales: { ...datos.totales, porcentajePropuestasRechazadas: 0, propuestasRechazadas: 0, conPropuesta: 2 } }, periodo);
   const panel = (clave) => html.split(`data-panel-rechazos="${clave}"`)[1].split('</ul>')[0];
-  assert.ok(panel('propuesta').includes('Tasa de propuestas rechazadas: 0% (0 de 2)'));
+  assert.ok(panel('propuesta').includes('Tasa de propuestas rechazadas: 0.00% (0 de 2)'));
   assert.ok(panel('propuesta').includes('rger-color--verde') && panel('propuesta').includes('rger-color--rojo'));
   assert.ok(panel('propuesta').includes('<h4'));
 });
@@ -231,8 +232,8 @@ caso('R5: la vista de rechazos con su título, su tasa y sus colores', () => {
 caso('interacciones: emergentes sin title, leyendas como botones, «Mostrando» y «Limpiar filtros»', () => {
   const html = htmlCumplimientoTalleres(datos, periodo);
   assert.ok(html.includes('data-tip="&lt;b&gt;Taller&lt;/b&gt;\nEntregados a tiempo: 1\nEntregados atrasados: 1\nPendientes en tiempo: 1\nPendientes atrasados: 1"'));
-  assert.ok(html.includes('50% (1 a tiempo de 2 entregados)'));
-  assert.ok(html.includes('Tasa: 0%'));
+  assert.ok(html.includes('50.00% (1 a tiempo de 2 entregados)'));
+  assert.ok(html.includes('Tasa: 0.00%'));
   assert.ok(!/<li[^>]*\stitle=/.test(html));
   assert.ok(/<button type="button" data-serie="verde" aria-pressed="true"/.test(html));
   assert.ok(html.includes('Mostrando:') && html.includes('Diseñadores: &lt;Todos&gt;') && !html.includes('4 asignaciones'));

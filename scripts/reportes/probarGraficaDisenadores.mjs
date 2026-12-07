@@ -28,12 +28,12 @@ ok('modelo: tarde no pasa de entregados', filasGraficaDisenadores([d(3, 'X', 4, 
 const html = htmlGraficaDisenadores(lista3, T, { interactiva: true });
 ok('html: lista vacía = cadena vacía', htmlGraficaDisenadores([], T) === '' && htmlGraficaDisenadores(null, T) === '');
 ok('html: una fila por diseñador', cuenta(html, /<li class="rep2-gt-fila rep2-gd-fila/g) === 3);
-ok('html: título y leyenda de colores', html.includes('Vales asignados y entregados por diseñador') && html.includes('Asignados') && html.includes('Entregados a tiempo') && html.includes('Entregados tarde'));
-ok('html: leyenda de letras con E y T en negrita y sin el cálculo', html.includes('<strong>E</strong> = Efectividad · <strong>T</strong> = Entregas tardías') && !html.includes('÷'));
+ok('html: título y leyenda de colores', html.includes('Vales asignados y entregados por diseñador') && html.includes('Asignados') && html.includes('Entregados a tiempo') && html.includes('Entregados atrasados'));
+ok('html: leyenda de letras con E y T en negrita y sin el cálculo', html.includes('<strong>E</strong> = % Efectividad · <strong>T</strong> = Entregados atrasados') && !html.includes('÷'));
 ok('html: cabecera E y T con title', /<span class="rep2-gd-colh" title="[^"]+">E<\/span><span class="rep2-gd-colh" title="[^"]+">T<\/span>/.test(html));
-ok('html: valores E y T con porcentaje y «—»', html.includes('>50 %</span>') && html.includes('>30 %</span>') && html.includes('>100 %</span>'));
+ok('html: valores E y T con porcentaje y «—»', html.includes('>50.00 %</span>') && html.includes('>30.00 %</span>') && html.includes('>100.00 %</span>'));
 const liSin = html.split('<li ').find(s => s.includes('data-id="0"')) || '';
-ok('html: Sin diseñador asignado = una barra, hueco en lugar de la segunda y sin E ni T', liSin.includes('rep2-gd-fila--sin') && liSin.includes('rep2-gd-linea--hueco') && !liSin.includes('rep2-gd-barra--apilada') && !/>s*[d.]+ %</.test(liSin) && !liSin.includes('>—<') && liSin.includes('<span class="rep2-gd-e"></span><span class="rep2-gd-t"></span>'));
+ok('html: Sin diseñador asignado = una barra, hueco en lugar de la segunda y sin E ni T', liSin.includes('rep2-gd-fila--sin') && liSin.includes('rep2-gd-linea--hueco') && !liSin.includes('rep2-gd-barra--apilada') && !/>\s*(<0\.01|[\d.]+) %</.test(liSin) && !liSin.includes('>—<') && liSin.includes('<span class="rep2-gd-e"></span><span class="rep2-gd-t"></span>'));
 ok('html: solo Sin asignar usa la fila de una barra', cuenta(html, /rep2-gd-fila--sin/g) === 1);
 ok('html: modos de los blancos', cuenta(html, /data-modo="todos"/g) === 6 && cuenta(html, /data-modo="entregados"/g) === 2 && cuenta(html, /data-modo="tarde"/g) === 2, `todos=${cuenta(html, /data-modo="todos"/g)} entregados=${cuenta(html, /data-modo="entregados"/g)} tarde=${cuenta(html, /data-modo="tarde"/g)}`);
 ok('html: la cifra de tarde va dentro del segmento rojo', />\s*3<\/button>/.test(html) && /rep2-gd-seg--tarde"[^>]*>1<\/button>/.test(html) && /rep2-gd-seg--tarde"[^>]*>3<\/button>/.test(html));
@@ -47,7 +47,7 @@ const htmlEnt = htmlGraficaDisenadores(lista3, T, { elegida: 2, modoElegido: 'en
 ok('html: modo entregados marca la parte a tiempo y ofrece quitarlo', cuenta(htmlEnt, /aria-pressed="true"/g) === 1 && htmlEnt.includes('Quitar el enfoque en los vales entregados de Luis'));
 const htmlTodos = htmlGraficaDisenadores(lista3, T, { elegida: 1, modoElegido: 'todos', interactiva: true });
 ok('html: modo todos marca el nombre y la barra Asignados', cuenta(htmlTodos, /aria-pressed="true"/g) === 2 && htmlTodos.includes('Quitar el enfoque en Ana y ver todos los diseñadores'));
-ok('html: etiquetas de los blancos', html.includes('Ver los contadores y el desglose de Ana') && html.includes('Ver solo los vales entregados de Ana') && html.includes('Ver solo las entregas tarde de Ana'));
+ok('html: etiquetas de los blancos', html.includes('Ver los contadores y el desglose de Ana') && html.includes('Ver solo los vales entregados de Ana') && html.includes('Ver solo los vales entregados atrasados de Ana'));
 // Ningún botón dentro de otro botón
 const anidado = (s) => { let prof = 0; for (const t of s.match(/<\/?button\b/g) || []) { if (t === '<button') { if (prof > 0) return true; prof++; } else prof--; } return false; };
 ok('html: sin botón dentro de botón', !anidado(html) && !anidado(htmlTarde2) && !anidado(htmlGraficaDisenadores(lista3, T, { elegida: 1, interactiva: true })));
@@ -67,11 +67,11 @@ const con = htmlContadores({ ...base, urgentes: { total: 3, porcentaje: 33.333 }
 const cartas = (s) => cuenta(s, /class="rep2-cont-card/g);
 ok('contadores: sin efectividad 5 tarjetas (con Urgentes)', cartas(sin) === 5 && sin.includes('>Urgentes<') && !sin.includes('rep2-cont-card--calculada') && !sin.includes('rep2-contadores--cuatro'), String(cartas(sin)));
 ok('contadores: diseñadores 6 tarjetas, sin Urgentes', cartas(con) === 6 && !con.includes('>Urgentes<') && !con.includes('data-filtro="urgente"') && con.includes('rep2-contadores--cuatro'), String(cartas(con)));
-const orden = ['>Ingresados<', '>Por vencer<', '>Efectividad<', '>Entregas a tiempo<', '>Atrasados<', '>Entregados<'].map(s => con.indexOf(s));
-ok('contadores: orden Ingresados · Por vencer · Efectividad · Entregas a tiempo, y debajo Atrasados y Entregados', orden.every((p, k) => p >= 0 && (k === 0 || p > orden[k - 1])), orden.join(','));
-ok('contadores: Efectividad y detalle', con.includes('>Efectividad<') && con.includes('>50 %<') && con.includes('5 de 10 vales entregados (3 atrasados)'));
-ok('contadores: Entregas a tiempo y detalle', con.includes('>Entregas a tiempo<') && con.includes('>60 %<') && con.includes('3 de 5 entregas'));
-ok('contadores: Urgentes de tiendas/asesores sigue en %', sin.includes('>30 %<'));
+const orden = ['>Vales únicos<', '>Pendientes en tiempo<', '>% Efectividad<', '>% Cumplimiento<', '>Pendientes atrasados<', '>Entregados<'].map(s => con.indexOf(s));
+ok('contadores: orden Vales únicos · Pendientes en tiempo · % Efectividad · % Cumplimiento, y debajo Pendientes atrasados y Entregados', orden.every((p, k) => p >= 0 && (k === 0 || p > orden[k - 1])), orden.join(','));
+ok('contadores: % Efectividad y detalle', con.includes('>% Efectividad<') && con.includes('>50.00 %<') && con.includes('5 de 10 vales entregados (3 pendientes atrasados)'));
+ok('contadores: % Cumplimiento y detalle', con.includes('>% Cumplimiento<') && con.includes('>60.00 %<') && con.includes('3 de 5 entregas'));
+ok('contadores: Urgentes de tiendas/asesores sigue en %', sin.includes('>30.00 %<'));
 const nulos = htmlContadores({ ...base, efectividad: null, aTiempo: null }, T);
 ok('contadores: null -> «—»', cuenta(nulos, />—</g) === 2);
 ok('contadores: tarjetas nuevas no son botones', !/<button[^>]*rep2-cont-card--mitad/.test(htmlContadores({ ...base, efectividad: 1, aTiempo: 1 }, T, { pulsables: true, activos: {} })));

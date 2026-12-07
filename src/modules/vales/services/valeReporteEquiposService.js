@@ -207,7 +207,7 @@ class ValeReporteEquiposService {
       const modo = filtros.disenadorModo;
       const deDisenador = soloGrupoDesglose(reporte, elegido.id);
       // La barra de entregados/tarde filtra primero; el filtro por contador se aplica después (intersección, como en pantalla).
-      const sufijo = modo === 'tarde' ? ' (solo entregas tarde)' : modo === 'entregados' ? ' (solo entregados)' : '';
+      const sufijo = modo === 'tarde' ? ' (solo entregados atrasados)' : modo === 'entregados' ? ' (solo entregados)' : '';
       Object.assign(reporte, modo ? filtrarDesglose(deDisenador, { estado: ESTADO_DE_MODO[modo] }) : deDisenador, { desgloseDe: `${elegido.nombre}${sufijo}` });
       reporte.contadores = contadoresEnfocados(reporte.contadores, elegido.id, { modo });
       reporte.enfoqueEtiqueta = etiquetaEnfoque('Diseñador', elegido.nombre, { modo });
@@ -218,7 +218,7 @@ class ValeReporteEquiposService {
       if (!elegido) throw new ErrorDeNegocio('Taller no válido para este reporte.', 400);
       const modo = filtros.tallerModo;
       const deTaller = soloGrupoDesglose(reporte, elegido.id);
-      const sufijo = modo === 'tarde' ? ' (solo entregas tarde)' : modo === 'entregados' ? ' (solo entregados)' : '';
+      const sufijo = modo === 'tarde' ? ' (solo entregados atrasados)' : modo === 'entregados' ? ' (solo entregados)' : '';
       Object.assign(reporte, modo ? filtrarDesglose(deTaller, { estado: ESTADO_DE_MODO[modo] }) : deTaller, { desgloseDe: `${elegido.nombre}${sufijo}` });
       reporte.contadores = contadoresEnfocados(reporte.contadores, elegido.id, { modo });
       reporte.enfoqueEtiqueta = etiquetaEnfoque('Taller', elegido.nombre, { modo });

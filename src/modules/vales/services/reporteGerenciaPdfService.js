@@ -153,7 +153,7 @@ function graficaConMeta(p, svc, ctx, { titulo, sub, items, meta, rotuloMeta }) {
   p.bloque(30 + 24 + Math.min(items.length, 3) * ALTO);
   p.encabezadoGrafica(titulo, sub, [{ color: TEXTO, rotulo: rotuloMeta, linea: true }]);
   const nombreW = p.nombresDe(items.map(i => i.nombre));
-  const reserva = p.ancho('100%', 7.5, true) + 8;
+  const reserva = p.ancho('100.00%', 7.5, true) + 8;
   const x0 = MARGEN + nombreW + 8; const pista = ctx.anchoContenido - nombreW - 8 - reserva;
   items.forEach((i) => {
     svc._espacio(ctx, ALTO);

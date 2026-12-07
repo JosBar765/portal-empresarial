@@ -153,16 +153,16 @@ await prueba('(a) reporte 5: apaisado, encabezado y pie del machote, tarjetas, d
   const t = reporte.totales;
   for (const rotulo of ['Asignados', 'Entregados', '% Efectividad', 'Pendientes', 'Entregados a tiempo', 'Entregados atrasados', '% Cumplimiento', 'Atraso promedio', 'Propuestas rechazadas']) tiene(info, rotulo);
   tiene(info, String(t.asignados)); tiene(info, textoPorcentaje(t.efectividad)); tiene(info, textoPorcentaje(t.cumplimiento));
-  incluye(info, `Meta ${t.meta}%`); incluye(info, `Meta ${t.metaEfectividad}%`);
+  incluye(info, `Meta ${textoPorcentaje(t.meta)}`); incluye(info, `Meta ${textoPorcentaje(t.metaEfectividad)}`);
   // Diagnóstico de tres viñetas armado con los números.
   tiene(info, 'Diagnóstico ejecutivo');
-  incluye(info, `Efectividad de entrega de ${textoPorcentaje(t.efectividad)} (${t.entregados} de ${t.asignados} asignados) frente a la meta de ${t.metaEfectividad}%; cumplimiento de ${textoPorcentaje(t.cumplimiento)} frente a la meta de ${t.meta}%.`);
+  incluye(info, `Efectividad de entrega de ${textoPorcentaje(t.efectividad)} (${t.entregados} de ${t.asignados} asignados) frente a la meta de ${textoPorcentaje(t.metaEfectividad)}; cumplimiento de ${textoPorcentaje(t.cumplimiento)} frente a la meta de ${textoPorcentaje(t.meta)}.`);
   incluye(info, `Hay ${t.pendientes} pendientes (${t.pendientesAtrasados} atrasados)`);
   incluye(info, `Propuestas rechazadas: ${t.propuestasRechazadas} de ${t.conPropuesta} (${textoPorcentaje(t.porcentajePropuestasRechazadas)}).`);
   // Las gráficas de la pantalla (estado, cumplimiento con meta y propuestas rechazadas) y no el rechazo al ingreso, oculto en pantalla.
   for (const g of ['Estado de vales por taller', '% Cumplimiento por taller', 'Rechazos por taller']) tiene(info, g.toUpperCase());
   incluye(info, 'Con propuesta vs. propuestas rechazadas');
-  incluye(info, `Línea de meta: ${t.meta}%`);
+  incluye(info, `Línea de meta: ${textoPorcentaje(t.meta)}`);
   for (const oculto of ['Recibidos vs. rechazados al ingreso', 'Rechazados al ingreso', 'ingreso']) assert.ok(!plano(info).includes(oculto), `no debe imprimir «${oculto}»`);
   assert.ok(info.rects.some(r => igual(r.fill, VERDE)) && info.rects.some(r => igual(r.fill, ROJO)), 'barras con los colores de la pantalla');
   // Tabla: cabecera, jerarquía taller -> diseñador y fila de total con las cifras de los totales.

@@ -26,12 +26,12 @@ const sumar = (filas, clave) => filas.reduce((s, f) => s + f[clave], 0);
 caso('totales: recibidos, atraso por día calendario y porcentajes', () => {
   const t = construir(VALES).totales;
   assert.deepEqual(CIFRAS.map(c => t[c]), [5, 2, 1, 2, 3, 2, 2]);
-  assert.equal(t.cumplimiento, 67);
-  assert.equal(t.porcentajeAtrasados, 33);
+  assert.equal(t.cumplimiento, 66.67);
+  assert.equal(t.porcentajeAtrasados, 33.33);
   assert.equal(t.porcentajeUrgentes, 40);
   assert.equal(t.porcentajeModificaciones, 40);
   assert.equal(t.meta, 90);
-  assert.equal(t.diferenciaMeta, -23);
+  assert.equal(t.diferenciaMeta, -23.33);
 });
 
 caso('asesores suman su tienda, tiendas suman los totales y las tres partes suman los creados', () => {
@@ -61,7 +61,7 @@ caso('sin recibidos o sin vales no hay porcentaje', () => {
   assert.equal(construir([]).totales.porcentajeUrgentes, null);
 });
 
-caso('menos de 1% conserva decimales', () => {
+caso('menos de 1% lleva dos decimales', () => {
   const muchos = Array.from({ length: 300 }, (_, i) => vale(i + 1, 1, 7, { urgente: i === 0 }));
   assert.equal(construir(muchos).totales.porcentajeUrgentes, 0.33);
 });
@@ -69,8 +69,8 @@ caso('menos de 1% conserva decimales', () => {
 caso('cumplimiento: un 89.5% no se muestra como la meta de 90', () => {
   const vales = Array.from({ length: 200 }, (_, i) => vale(i + 1, 1, 7, llego(i < 179 ? '10' : '11')));
   const r = construir(vales);
-  for (const f of [r.totales, r.tiendas[0], r.tiendas[0].asesores[0]]) assert.equal(f.cumplimiento, 89);
-  assert.equal(r.totales.porcentajeAtrasados, 11);
+  for (const f of [r.totales, r.tiendas[0], r.tiendas[0].asesores[0]]) assert.equal(f.cumplimiento, 89.5);
+  assert.equal(r.totales.porcentajeAtrasados, 10.5);
 });
 
 caso('filtros de tienda y asesor acotan filas y totales', () => {
