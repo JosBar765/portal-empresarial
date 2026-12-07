@@ -17,7 +17,7 @@ Reporte 3 del combo de Reportes (`actividad-taller`, permiso `vales.reporte_acti
 
 ## Contadores
 
-Los mismos del reporte de diseñadores: primera fila **Vales únicos · Pendientes en tiempo · % Efectividad · % Cumplimiento**; debajo Pendientes atrasados (anteriores, actuales) y Entregados (atrasados y a tiempo). Sin Urgentes. «Pendientes en tiempo» son los vales abiertos aún dentro del plazo. % Efectividad = entregados ÷ vales únicos; % Cumplimiento = entregados a tiempo ÷ entregados; hasta dos decimales.
+Los mismos del reporte de diseñadores: primera fila **Vales únicos · Pendientes en tiempo · % Efectividad · % Cumplimiento**; debajo Pendientes atrasados (anteriores, actuales) y Entregados (atrasados y a tiempo). Sin Urgentes. «Pendientes en tiempo» son los vales abiertos aún dentro del plazo. % Efectividad = entregados ÷ vales únicos; % Cumplimiento = entregados a tiempo ÷ entregados; siempre dos decimales.
 
 ## Gráfica «Vales asignados y entregados por taller»
 

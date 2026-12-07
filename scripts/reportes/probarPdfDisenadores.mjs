@@ -103,7 +103,7 @@ const prueba = async (nombre, fn) => { await fn(); checks++; console.log('OK  ',
 const tiene = (info, texto, msg) => assert.ok(info.textos.some(t => t.texto === texto), msg || `falta el texto «${texto}»`);
 const tieneParte = (info, parte) => assert.ok(info.textos.some(t => t.texto.includes(parte)), `falta un texto con «${parte}»`);
 const alturas = (info) => info.rects.filter(r => igual(r.fill, [0.95, 0.96, 0.97]) && Math.abs(r.x1 - r.x0 - (ANCHO - MARGEN * 2)) < 0.1).map(r => Math.round(r.y1 - r.y0));
-const PORCENTAJE = /^\d+(\.\d{1,2})? %$/;
+const PORCENTAJE = /^(\d+\.\d{2}|<0\.01) %$/;
 
 function afirmarGrafica(info, lista, etiqueta) {
   tiene(info, 'VALES ASIGNADOS Y ENTREGADOS POR DISEÑADOR');
@@ -148,12 +148,12 @@ await prueba('(a) 3 diseñadores: franja de tres filas, gráfica, colores, canti
   const xDe = (texto) => infoA.textos.find(t => t.texto === texto);
   const fila1 = ['Vales únicos', 'Pendientes en tiempo', '% Efectividad', '% Cumplimiento'].map(xDe);
   assert.ok(fila1.every((t, k) => t && Math.abs(t.y - fila1[0].y) < 0.5 && (k === 0 || t.x > fila1[k - 1].x)), 'primera fila: Vales únicos, Pendientes en tiempo, % Efectividad, % Cumplimiento');
-  tiene(infoA, '60 %', 'valor de % Efectividad'); tiene(infoA, '66.67 %', 'valor de % Cumplimiento (2 decimales)');
+  tiene(infoA, '60.00 %', 'valor de % Efectividad'); tiene(infoA, '66.67 %', 'valor de % Cumplimiento (2 decimales)');
   tiene(infoA, '6 de 10 vales entregados (1 pendiente atrasado)'); tiene(infoA, '4 de 6 entregas');
   afirmarGrafica(infoA, listaA, '(a)');
   assert.ok(!infoA.textos.some(t => /^Otros \(/.test(t.texto)), 'con 3 diseñadores no hay fila «Otros»');
   // Valores por diseñador en E y T.
-  for (const t of ['66.67 %', '60 %', '50 %', '33.33 %']) tiene(infoA, t);
+  for (const t of ['66.67 %', '60.00 %', '50.00 %', '33.33 %']) tiene(infoA, t);
   // Sin diseñador asignado: una sola barra (la de asignados), sin segunda barra verde y sin E ni T, con el nombre a la altura de su barra.
   const sin = infoA.textos.find(t => t.texto === 'Sin diseñador asignado');
   assert.ok(sin, 'falta el nombre de Sin diseñador asignado');
@@ -221,7 +221,7 @@ await prueba('(f) tienda y asesor: se generan, la franja sigue en dos filas y no
     const info = await inspeccionar(await generar(r));
     console.log('     ', r.tipo, 'páginas:', info.paginas.length, '· alto de franja:', alturas(info).join(','));
     assert.deepEqual(alturas(info).slice(0, 1), [72], 'la franja de tiendas/asesores mide 72 pt');
-    tiene(info, titulo); tiene(info, '50 %', 'Urgentes con el formato nuevo');
+    tiene(info, titulo); tiene(info, '50.00 %', 'Urgentes con el formato nuevo');
     assert.ok(!info.textos.some(t => t.texto === '% Efectividad' || t.texto === '% Cumplimiento'), 'sin tarjetas de diseñadores');
     assert.ok(!info.textos.some(t => /^VALES ASIGNADOS Y ENTREGADOS/.test(t.texto)), 'sin gráfica de diseñadores');
     dentroDeMargenes(info, `(f) ${r.tipo}`);
@@ -230,7 +230,7 @@ await prueba('(f) tienda y asesor: se generan, la franja sigue en dos filas y no
 
 // ---- (g) formato del servidor ---------------------------------------------------------------------------------------------------------
 await prueba('formatearPorcentaje / conSimboloPorcentaje del servidor', async () => {
-  const casos = [[50, '50', '50 %'], [33.333, '33.33', '33.33 %'], [66.6666, '66.67', '66.67 %'], [0, '0', '0 %'], [null, '—', '—'], [undefined, '—', '—'], [NaN, '—', '—']];
+  const casos = [[50, '50.00', '50.00 %'], [33.333, '33.33', '33.33 %'], [66.6666, '66.67', '66.67 %'], [0, '0.00', '0.00 %'], [0.004, '<0.01', '<0.01 %'], [null, '—', '—'], [undefined, '—', '—'], [NaN, '—', '—']];
   for (const [v, t, s] of casos) { assert.equal(C.formatearPorcentaje(v), t); assert.equal(C.conSimboloPorcentaje(v), s); }
 });
 

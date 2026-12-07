@@ -40,6 +40,16 @@ Mismas palabras que el reporte 5, en pantalla y PDF; no cambia ningún cálculo 
 
 «Asignados», «Entregados» y «Urgentes» no cambian. La franja del PDF pasa de 72 a 82 puntos: el detalle de los dos porcentajes va bajo la cifra porque al lado ya no cabía.
 
+## Porcentajes con dos decimales (reportes 1 a 6)
+
+Pedido del dueño: todo porcentaje de los reportes, en pantalla y PDF, lleva siempre dos decimales.
+
+- «50.00 %» en los reportes 1 a 4 y «50.00%» en el 5 y el 6; incluye metas, umbral ámbar, diagnóstico y diferencias contra la meta («−56.67 puntos»).
+- Entre 0 y 0.01 se rotula «<0.01»; cero es «0.00»; sin base, «—».
+- Los reportes 5 y 6 calculaban porcentajes enteros: ahora conservan dos decimales. Una meta no cumplida sigue sin mostrarse como cumplida (se redondea hacia abajo).
+- Los umbrales de color no cambian, pero se comparan con el valor de dos decimales: un 69.60 que antes se redondeaba a 70 (ámbar) ahora sale en rojo.
+- Las metas se configuran con enteros.
+
 ## Verificación
 
-`node scripts/ci/sintaxis.js` y `node scripts/reportes/probar*.mjs`. Gráfica revisada con datos inventados en una página estática (375 y 800 px) y en un PDF de muestra; falta probar en el portal.
+`node scripts/ci/sintaxis.js` y `node scripts/reportes/probar*.mjs`. Gráfica revisada con datos inventados en una página estática (375 y 800 px) y en un PDF de muestra; falta probar en el portal. Los porcentajes se revisaron con valores extremos en páginas estáticas (375 y 1280 px) y en PDF de muestra (sin textos cortados ni encimados).

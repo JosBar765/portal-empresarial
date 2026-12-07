@@ -2,6 +2,7 @@
 // Filtro del desglose del PDF por contador: espejo en servidor de `public/modules/vales/js/views/reportes2/filtroContadores.js`.
 // Funciones puras (sin repositorios ni BD). ATENCIÓN: si cambia una regla, cambia también la del frontend; `node scripts/reportes/probarFiltroDesglose.mjs` las cruza con los mismos datos
 // (corre antes y después de tocar cualquiera de las dos: falla si difieren).
+const { porcentajeONulo } = require('./valeReporteContadores');
 const ESTADOS_DESGLOSE = ['sinEntregar', 'atrasados', 'atrasadosAnteriores', 'atrasadosActuales', 'entregados', 'entregadosConAtraso', 'entregadosSinAtraso'];
 
 // Qué secciones del período y si los atrasados anteriores entran en cada estado; `vale` afina dentro de la sección.
@@ -85,8 +86,8 @@ function contadoresEnfocados(contadores, id, { modo = null, urgentes = false } =
   if (!C) return contadores;
   const resultado = { ...contadores, ...C };
   if (contadores.efectividad !== undefined && C.recibidos) {
-    resultado.efectividad = C.ingresados ? Math.round(C.recibidos.total / C.ingresados * 10000) / 100 : null;
-    resultado.aTiempo = C.recibidos.total ? Math.round(C.recibidos.sinAtraso / C.recibidos.total * 10000) / 100 : null;
+    resultado.efectividad = porcentajeONulo(C.recibidos.total, C.ingresados);
+    resultado.aTiempo = porcentajeONulo(C.recibidos.sinAtraso, C.recibidos.total);
   }
   return resultado;
 }

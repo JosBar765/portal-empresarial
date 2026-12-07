@@ -53,7 +53,7 @@ Primero el selector de tienda (aparece al elegir el reporte, antes de generar) y
 | Tarjeta | Qué cuenta |
 |---|---|
 | **Vales creados** | Vales autorizados con entrega en el período, tras filtros y alcance. No se recortan por el tope de 5000 vales de las listas. |
-| **Urgentes** | Porcentaje de los vales creados con la marca `urgente`; detalle «N de M vales» (0 % si no hay). |
+| **Urgentes** | Porcentaje de los vales creados con la marca `urgente`; detalle «N de M vales» (0.00 % si no hay). |
 | **Pendientes aún en plazo** | Vales del período abiertos y dentro del plazo. |
 | **Atrasados** | Total con dos categorías: **Anteriores** (entrega antes del período; la sección «anteriores») y **Actuales** (atrasados del período). |
 | **Recibidos** | Total con dos categorías: **Recibidos con atraso** (`diasTarde` mayor que 0, el mismo cálculo de la sección Recibidos) y **Recibidos a tiempo** (todos los demás: el mismo día, antes, o sin fecha de llegada registrada). |
@@ -208,8 +208,8 @@ contadores: {
 ## 8. Casos límite
 
 - Sin vales en el período: aparece el estado vacío con «Ver el mes completo» (salvo que haya atrasados anteriores).
-- Un solo vale en una sola tienda: la gráfica sale con una barra al 100 %.
-- Una tienda con menos del 1 % se rotula «<1 %».
+- Un solo vale en una sola tienda: la gráfica sale con una barra al 100.00 %.
+- Una tienda con menos del 0.01 % se rotula «<0.01 %»; los porcentajes llevan siempre dos decimales.
 - Si la tienda enfocada ya no existe en el resultado (`existeGrupo`), el enfoque se descarta; enfocar nunca hace una consulta que pueda fallar.
 - Un `tiendaDesglose` ajeno o mal formado responde 400, nunca 401 (el cliente trata cualquier 401 de `/api/` como sesión vencida).
 - En el celular, la descarga directa del PDF la gestiona el navegador fuera de la página; el modal sí es un modal propio y su «atrás» lo cierra sin salir del módulo (ver `correcciones_66.md`, «El gesto “atrás”»).

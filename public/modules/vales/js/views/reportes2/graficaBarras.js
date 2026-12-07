@@ -4,14 +4,10 @@
 // deshace) y el nombre sugiere ir al reporte de asesores de esa tienda. En el de asesores (apilada) la barra y el nombre enfocan todos los vales
 // del asesor y el tramo ámbar solo los urgentes (`modo` 'urgentes' / 'todos').
 import { escapeHtml } from '../../utils/formato.js';
+import { conSimboloPorcentaje } from '../../utils/formatoPorcentaje.js';
 import { htmlCabeceraPlegable, htmlCuerpoPlegable, clasePlegada, conectarPlegable } from './graficaPlegable.js';
 
 const entero = (n) => Number(n) || 0;
-const porcentaje = (n, total) => {
-  const p = total ? n / total * 100 : 0;
-  return n > 0 && p < 1 ? '<1' : String(Math.round(p));
-};
-
 // Barra apilada: tramo azul (no urgentes) y tramo ámbar (urgentes) en la misma barra, cada uno con su cantidad dentro
 // (el CSS les da un ancho mínimo para que quepa la cifra de un solo vale).
 const tramos = (t) => {
@@ -29,7 +25,7 @@ const fila = (t, maximo, total, { lider, elegida, elegidaUrgentes, interactiva, 
     ? `<button type="button" class="rep2-gt-nombre rep2-gt-nombre--boton" title="${escapeHtml(T.graficaIrAAsesores(t.nombre))}" aria-label="${escapeHtml(T.graficaIrAAsesores(t.nombre))}">${escapeHtml(t.nombre)}</button>`
     : `<span class="rep2-gt-nombre" title="${escapeHtml(t.nombre)}">${escapeHtml(t.nombre)}</span>`;
   // En la punta va el total y en la columna derecha el porcentaje.
-  const pct = `${porcentaje(t.total, total)} %`;
+  const pct = escapeHtml(conSimboloPorcentaje(total ? t.total / total * 100 : 0));
   const barra = `<span class="rep2-gt-barra${apilada ? ' rep2-gt-barra--apilada' : ''}" style="--razon:${razon.toFixed(4)}">${apilada ? tramos(t) : ''}</span><span class="rep2-gt-pct">${entero(t.total)}</span>`;
   // Apilada: el detalle «N vales · U urgentes» queda en la ayuda de la barra (y en su etiqueta para lectores de pantalla).
   const detalle = apilada ? T.graficaDetalle(entero(t.total), entero(t.urgentes)) : T.graficaTotal(entero(t.total)); // la barra simple solo dice cuántos vales son

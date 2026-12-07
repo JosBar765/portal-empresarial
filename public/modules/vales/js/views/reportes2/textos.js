@@ -220,7 +220,7 @@ export const TEXTOS_DISENADOR = textosEquipo({
   // Los cinco contadores de siempre, más % Efectividad y % Cumplimiento, y cómo se cuenta y se presiona la gráfica por diseñador.
   notasContadores: [
     ...TEXTOS_ENTREGA.notas.slice(3, 8),
-    '<strong>% Efectividad:</strong> vales entregados ÷ vales únicos de todo el alcance. <strong>% Cumplimiento:</strong> entregados a tiempo ÷ entregados. Los porcentajes llevan hasta dos decimales.',
+    '<strong>% Efectividad:</strong> vales entregados ÷ vales únicos de todo el alcance. <strong>% Cumplimiento:</strong> entregados a tiempo ÷ entregados. Los porcentajes llevan siempre dos decimales.',
     '<strong>Vales compartidos:</strong> si un vale lo trabajan dos diseñadores, aparece en la barra de cada uno y la suma de los diseñadores puede ser mayor que los totales, pero en el desglose sale una sola vez, con todos sus diseñadores en la columna. Un vale compartido se entrega, o se atrasa, para todos sus diseñadores a la vez: solo cuenta como entregado cuando todos sus Encargados lo aprobaron.',
     '<strong>E y T:</strong> E (% Efectividad) = vales entregados ÷ vales asignados del diseñador. T (Entregados atrasados) = entregados atrasados ÷ vales entregados del diseñador.',
     '<strong>Gráfica por diseñador:</strong> presiona el nombre o la barra «Asignados» para ver los contadores y el desglose de todos sus vales; presiona la parte verde de «Entregados» para ver solo lo entregado a tiempo; presiona la parte roja para ver solo los entregados atrasados. Presiona de nuevo el mismo lugar para quitar el enfoque. Si cambias el selector de talleres o de diseñadores, el enfoque se quita.'
@@ -268,7 +268,7 @@ export const TEXTOS_TALLER = {
     sub: 'Ya aprobados por el Encargado',
     notasContadores: [
       ...TEXTOS_ENTREGA.notas.slice(3, 8),
-      '<strong>% Efectividad:</strong> vales entregados ÷ vales únicos de todo el alcance. <strong>% Cumplimiento:</strong> entregados a tiempo ÷ entregados. Los porcentajes llevan hasta dos decimales.',
+      '<strong>% Efectividad:</strong> vales entregados ÷ vales únicos de todo el alcance. <strong>% Cumplimiento:</strong> entregados a tiempo ÷ entregados. Los porcentajes llevan siempre dos decimales.',
       '<strong>Vales en varios talleres:</strong> si un vale pasa por dos talleres, aparece en la barra de cada uno y la suma de las barras puede ser mayor que los totales, pero en el desglose sale una sola vez, con todos sus talleres en la columna. Un vale compartido se entrega, o se atrasa, para todos sus talleres a la vez: solo cuenta como entregado cuando todos sus Encargados lo aprobaron. Los vales que aún no llegan a ningún taller no se cuentan.',
       '<strong>E y T:</strong> E (% Efectividad) = vales entregados ÷ vales asignados del taller. T (Entregados atrasados) = entregados atrasados ÷ vales entregados del taller.',
       '<strong>Gráfica por taller:</strong> presiona la barra «Asignados» para ver los contadores y el desglose de todos los vales del taller; presiona la parte verde de «Entregados» para ver solo lo entregado a tiempo y la roja para ver solo los entregados atrasados. Presiona el nombre del taller para ir al reporte de diseñadores de ese taller. Presiona de nuevo el mismo lugar para quitar el enfoque. Si cambias el selector de talleres, el enfoque se quita.'

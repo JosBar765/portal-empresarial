@@ -48,7 +48,7 @@ Los reportes 1 a 4 **se conservan** como históricos, solo para el Administrador
 - El corte no cubre todo: fecha de entrega, tienda, asesor, urgente, taller a cargo, nombres y meta son los actuales, y un vale eliminado desaparece. Por eso el aviso de un período cerrado solo dice la fecha de los datos.
 - «Entregado» (aprobación de todos los talleres) y fin del atraso (llegada al asesor) son momentos distintos.
 - En el reporte 5 los totales suman asignaciones (un vale en dos talleres cuenta dos veces; «vales únicos» va aparte), y «Sin asignar» lleva recibidos y rechazos al ingreso nulos para no contarlos dos veces.
-- Si el redondeo alcanzaría la meta o el 100 % sin cumplirlos, el cumplimiento se redondea hacia abajo (`cumplimiento`); los demás porcentajes usan redondeo normal.
+- Si el redondeo alcanzaría la meta o el 100 % sin cumplirlos, el cumplimiento se redondea hacia abajo (`cumplimiento`); los demás porcentajes usan redondeo normal. En los reportes 1 a 6 (pantalla y PDF) todo porcentaje lleva dos decimales (`utils/formatoPorcentaje.js`, con espejo en `valeReporteContadores.js`); entre 0 y 0.01 se rotula «<0.01».
 
 ## 3. Reglas de negocio (decisiones del dueño)
 

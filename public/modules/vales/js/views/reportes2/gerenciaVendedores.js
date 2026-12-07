@@ -1,6 +1,6 @@
 // Reglas puras del reporte 6: la unidad es el vale, bajo la tienda del vale y quien lo creó. «Recibido» = llegó al asesor.
 // Un vale vencido que no llegó cuenta como con atraso; sin recibir queda solo para los que aún están en plazo.
-import { diasEntre, lunesDe, semanasDelPeriodo, nivelGrafica, porcentaje, cumplimiento } from './gerenciaReglas.js';
+import { diasEntre, lunesDe, semanasDelPeriodo, nivelGrafica, porcentaje, cumplimiento, diferencia } from './gerenciaReglas.js';
 
 const nuevaCuenta = () => ({ creados: 0, aTiempo: 0, atrasados: 0, noRecibidos: 0, urgentes: 0, modificaciones: 0 });
 
@@ -90,7 +90,7 @@ export function construirReporteVendedores({ vales, meta, tiendaSel = null, ases
   }
 
   return {
-    totales: { ...totales, meta, diferenciaMeta: totales.cumplimiento === null ? null : Math.round(totales.cumplimiento - meta) },
+    totales: { ...totales, meta, diferenciaMeta: diferencia(totales.cumplimiento, meta) },
     tiendas: lista,
     grafica: {
       nivel,

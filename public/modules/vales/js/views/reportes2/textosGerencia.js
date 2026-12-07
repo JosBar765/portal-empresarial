@@ -1,5 +1,9 @@
 // Textos de los reportes 5 y 6 (gerencia), en un solo lugar.
+import { formatearPorcentaje } from '../../utils/formatoPorcentaje.js';
+
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+// Metas y umbrales también se muestran con dos decimales (en los campos se escriben enteros).
+const pc = (n) => `${formatearPorcentaje(n)}%`;
 
 // Comunes a ambos reportes.
 export const TEXTOS_GERENCIA = {
@@ -40,7 +44,7 @@ export const TEXTOS_CONFIGURACION = {
   cancelar: 'Cancelar',
   guardar: 'Guardar',
   guardadaTitulo: 'Metas guardadas',
-  guardadaTexto: (meta, metaEfectividad) => `Cumplimiento quedó en ${meta}% y efectividad en ${metaEfectividad}%.`,
+  guardadaTexto: (meta, metaEfectividad) => `Cumplimiento quedó en ${pc(meta)} y efectividad en ${pc(metaEfectividad)}.`,
   errorCargar: 'No se pudo abrir la configuración',
   obsoleto: 'Cambiaste las metas. Presiona «Generar» para actualizar el reporte.'
 };
@@ -71,7 +75,7 @@ export const TEXTOS_CUMPLIMIENTO = {
   porcentajeDeEntregados: (pct) => `${pct} de los entregados`,
   sinEntregados: 'Sin vales entregados',
   cumplimiento: '% Cumplimiento',
-  meta: (meta, diferencia) => `Meta ${meta}%${diferencia ? ` · ${diferencia}` : ''}`,
+  meta: (meta, diferencia) => `Meta ${pc(meta)}${diferencia ? ` · ${diferencia}` : ''}`,
   promedio: 'Atraso promedio',
   promedioDetalle: 'En atrasadas',
   rechazos: 'Propuestas rechazadas',
@@ -91,8 +95,8 @@ export const TEXTOS_CUMPLIMIENTO = {
     pendientesEnTiempo: 'Pendientes en tiempo', pendientesAtrasados: 'Pendientes atrasados'
   },
   total: (n) => `Total: ${n}`,
-  cumplimientoSub: (meta) => `Entregas a tiempo sobre entregados · Meta ${meta}%`,
-  lineaMeta: (meta) => `Línea de meta: ${meta}%`,
+  cumplimientoSub: (meta) => `Entregas a tiempo sobre entregados · Meta ${pc(meta)}`,
+  lineaMeta: (meta) => `Línea de meta: ${pc(meta)}`,
   rechazosVista: 'Comparación de rechazos',
   vistas: {
     ingreso: {
@@ -110,8 +114,8 @@ export const TEXTOS_CUMPLIMIENTO = {
   // Diagnóstico ejecutivo del PDF: tres viñetas armadas con las cifras de los totales (los porcentajes ya vienen con su formato de pantalla).
   pdf: {
     sinAsignados: 'Sin vales asignados en el período: no hay efectividad ni cumplimiento que medir.',
-    efectividad: (pct, entregados, asignados, meta) => `Efectividad de entrega de ${pct} (${entregados} de ${plural(asignados, 'asignado', 'asignados')}) frente a la meta de ${meta}%`,
-    cumplimiento: (pct, meta) => `cumplimiento de ${pct} frente a la meta de ${meta}%`,
+    efectividad: (pct, entregados, asignados, meta) => `Efectividad de entrega de ${pct} (${entregados} de ${plural(asignados, 'asignado', 'asignados')}) frente a la meta de ${pc(meta)}`,
+    cumplimiento: (pct, meta) => `cumplimiento de ${pct} frente a la meta de ${pc(meta)}`,
     sinEntregados: 'aún no hay vales entregados para medir el cumplimiento',
     sinPendientesNiAtrasos: 'No hay pendientes ni entregas con atraso.',
     pendientes: (n, atrasados) => (n ? `Hay ${plural(n, 'pendiente', 'pendientes')} (${plural(atrasados, 'atrasado', 'atrasados')})` : 'No hay pendientes'),
@@ -145,8 +149,8 @@ export const TEXTOS_CUMPLIMIENTO = {
     '<strong>Atraso:</strong> en días de calendario, desde la fecha de entrega hasta que el vale llega al asesor (o hasta el corte, si todavía no llega); un vale aprobado a tiempo que llegó tarde cuenta como atrasado.',
     '<strong>Pendientes:</strong> asignados que todavía no se entregan; son <strong>atrasados</strong> si su fecha de entrega ya venció. Pesan en la efectividad, pero no en el % de cumplimiento ni en el atraso promedio.',
     '<strong>Atraso promedio:</strong> días de atraso de los vales entregados con atraso.',
-    '<strong>% Cumplimiento:</strong> entregados a tiempo sobre entregados. Verde desde la meta de cumplimiento, ámbar desde 70% y rojo por debajo.',
-    '<strong>% Efectividad</strong> (igual que <strong>Progreso %</strong> en la tabla): entregados sobre asignados. Tiene su propia meta, aparte de la de cumplimiento; verde desde su meta, ámbar desde 70% y rojo por debajo.',
+    `<strong>% Cumplimiento:</strong> entregados a tiempo sobre entregados. Verde desde la meta de cumplimiento, ámbar desde ${pc(70)} y rojo por debajo.`,
+    `<strong>% Efectividad</strong> (igual que <strong>Progreso %</strong> en la tabla): entregados sobre asignados. Tiene su propia meta, aparte de la de cumplimiento; verde desde su meta, ámbar desde ${pc(70)} y rojo por debajo.`,
     '<strong>Asignaciones y vales únicos:</strong> un vale que pasa por varios talleres cuenta una vez en cada uno.',
     '<strong>Sin asignar:</strong> vales que todavía no tienen diseñador.',
     '<strong>Propuestas rechazadas:</strong> solo los rechazos del asesor que el taller aceptó, cargados a quien hizo esa propuesta. Un vale cuenta una sola vez aunque se rechace varias veces.',
@@ -225,7 +229,7 @@ export const TEXTOS_VENDEDORES = {
     '<strong>Período:</strong> se filtra por la <strong>fecha de entrega</strong>. Si ya terminó, las cifras son las del final de su último día; si sigue en curso, las de hoy.',
     '<strong>Recibido:</strong> el vale ya llegó al asesor. <strong>Pendiente aún en plazo:</strong> todavía no le había llegado a la fecha del corte, pero su fecha de entrega no había vencido.',
     '<strong>Con atraso:</strong> llegó al asesor después de su fecha de entrega, o su fecha ya venció y todavía no le había llegado; <strong>recibido a tiempo:</strong> llegó ese día o antes.',
-    `<strong>% a tiempo:</strong> vales recibidos a tiempo sobre los vencidos o recibidos (los que siguen en plazo sin haber llegado no cuentan). Verde desde la meta de cumplimiento (${Number(meta)}%), ámbar desde 70% y rojo por debajo.`,
+    `<strong>% a tiempo:</strong> vales recibidos a tiempo sobre los vencidos o recibidos (los que siguen en plazo sin haber llegado no cuentan). Verde desde la meta de cumplimiento (${pc(meta)}), ámbar desde ${pc(70)} y rojo por debajo.`,
     '<strong>Comparación con el reporte de talleres:</strong> allí el % de cumplimiento mide solo lo ya entregado; aquí también pesan los vales vencidos que no llegaron, así que no son comparables entre sí.',
     '<strong>Urgentes</strong> y <strong>modificaciones:</strong> su porcentaje va sobre los vales creados.',
     '<strong>Tienda y asesor:</strong> cada vale cuenta en su tienda y a nombre de quien lo creó.',

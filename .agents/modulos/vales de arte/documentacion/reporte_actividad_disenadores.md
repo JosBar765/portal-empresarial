@@ -36,7 +36,7 @@ Cuatro tarjetas en la primera fila (**Vales únicos · Pendientes en tiempo · %
 | **% Efectividad** | Entregados ÷ vales únicos de todo el alcance («entregados sobre todo el taller»). Detalle «N de M vales entregados (K pendientes atrasados)». |
 | **% Cumplimiento** | (Entregados − atrasados) ÷ entregados. Detalle «N de M entregas». |
 
-- **Todos los porcentajes de los contadores admiten hasta dos decimales** (sin ceros sobrantes: «50 %», «33.33 %»; sin base, «—»). Incluye Urgentes, que antes salía entero, en los tres reportes con contadores. La gráfica de tiendas y asesores conserva sus porcentajes de reparto en enteros (no son contadores).
+- **Todos los porcentajes llevan siempre dos decimales** («50.00 %», «33.33 %»; entre 0 y 0.01, «<0.01 %»; sin base, «—»), en contadores, gráficas y PDF, también la gráfica de tiendas y asesores.
 - Las dos tarjetas nuevas **no son pulsables**; los ocho contadores pulsables de siempre filtran el desglose igual que en tiendas (ver `reporte_actividad_tienda.md`, «Filtrar por contador»).
 - Identidad contable a nivel de vales únicos: entregados + atrasados actuales + sin entregar = ingresados.
 
@@ -70,7 +70,7 @@ Cuatro tarjetas en la primera fila (**Vales únicos · Pendientes en tiempo · %
 `contadores` del JSON añade a lo habitual (`ingresados`, `urgentes{total,porcentaje}`, `sinEntregar`, `atrasados`, `recibidos`):
 
 ```text
-efectividad, aTiempo           // porcentajes con hasta 2 decimales, null sin base
+efectividad, aTiempo           // porcentajes con 2 decimales, null sin base
 porDisenador: [{ id, nombre, asignados, entregados, tarde, efectividad, tardias }]   // alimenta la gráfica y la columna E/T
 porGrupo: { "<id>": { todos, urgentes, entregados, tarde } }   // contadores por diseñador y modo de enfoque
 ```
@@ -98,7 +98,7 @@ porGrupo: { "<id>": { todos, urgentes, entregados, tarde } }   // contadores por
 | `views/reportes2/enfoque.js` | `enfocarPayload` con los modos, `ESTADO_DE_MODO`. |
 | `views/reportes2/actividadEquipos.js`, `actividadReporte.js` | Configuración del reporte y selección de la gráfica. |
 | `views/reportes2/paramsPdf.js`, `modalDesglosePdf.js` | Parámetros del PDF y modal. |
-| `utils/formatoPorcentaje.js` | Formato de porcentajes con hasta 2 decimales. |
+| `utils/formatoPorcentaje.js` | Formato de porcentajes: siempre 2 decimales. |
 
 ## 9. Decisiones y por qué
 

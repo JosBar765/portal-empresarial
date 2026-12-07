@@ -29,7 +29,7 @@ DOM ids, clases y `data-*` estables; claves internas sin renombrar; conservar fi
 - [x] T2 Términos en reportes 1 y 2 (pantalla, PDF, documentación). Ruta: escritor delegado.
 
 - [x] T4 Términos en reportes 3 y 4 (pantalla y PDF): tarjeta Ingresados → Vales únicos; Por vencer → Pendientes en tiempo; Atrasados → Pendientes atrasados; Sin atraso → Entregados a tiempo; Con atraso/tarde → Entregados atrasados; Efectividad → % Efectividad; Entregas a tiempo → % Cumplimiento; T → Entregados atrasados. Ruta: escritor delegado.
-- [ ] T5 Todos los porcentajes de los reportes 1 a 6 (pantalla y PDF) con dos decimales siempre. Ruta: escritor delegado.
+- [x] T5 Todos los porcentajes de los reportes 1 a 6 (pantalla y PDF) con dos decimales siempre. Ruta: escritor delegado.
 
 ## Verificación
 `node scripts/ci/sintaxis.js` y `node scripts/reportes/probar*.mjs`. Prueba visual: pendiente (la hace el dueño o con su servidor local).

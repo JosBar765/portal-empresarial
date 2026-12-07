@@ -89,6 +89,6 @@ La respuesta añade a la del resto de reportes de equipo: `tiendaIds`, `filtros.
 ## 8. Casos límite
 
 - Una tienda sin vales en el período: estado vacío con «Ver el mes completo» (salvo que haya atrasados anteriores).
-- Un asesor con menos del 1 % se rotula «<1 %».
+- Un asesor con menos del 0.01 % se rotula «<0.01 %»; los porcentajes llevan siempre dos decimales.
 - Quien supervisa ve el selector de tienda acotado a sus tiendas y «Todas mis tiendas».
 - Todo lo del servidor se verificó con `node --check` y datos de prueba; **falta probarlo con datos reales** (lo hace el dueño).

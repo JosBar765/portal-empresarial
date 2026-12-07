@@ -1,6 +1,6 @@
 // Reglas puras del reporte 5: la unidad es el vale en un taller. Un taller suma los vales con diseñador; los que no lo
 // tienen van a «Sin asignar»; recibidos y rechazos se quedan siempre en su taller, aun con filtro de diseñador.
-import { fechaDe, diasEntre, lunesDe, semanasDelPeriodo, nivelGrafica, porcentaje, cumplimiento } from './gerenciaReglas.js';
+import { fechaDe, diasEntre, lunesDe, semanasDelPeriodo, nivelGrafica, porcentaje, cumplimiento, diferencia } from './gerenciaReglas.js';
 
 const SIN_ASIGNAR = { id: 0, nombre: 'Sin asignar' };
 const META_EFECTIVIDAD_POR_DEFECTO = 90; // el servidor la envía; esto solo cubre una respuesta sin ella
@@ -178,8 +178,8 @@ export function construirReporteTalleres(datos) {
 
   return {
     totales: {
-      ...totales, meta, diferenciaMeta: totales.cumplimiento === null ? null : Math.round(totales.cumplimiento - meta),
-      metaEfectividad, diferenciaMetaEfectividad: totales.efectividad === null ? null : Math.round(totales.efectividad - metaEfectividad)
+      ...totales, meta, diferenciaMeta: diferencia(totales.cumplimiento, meta),
+      metaEfectividad, diferenciaMetaEfectividad: diferencia(totales.efectividad, metaEfectividad)
     },
     talleres,
     sinAsignar,

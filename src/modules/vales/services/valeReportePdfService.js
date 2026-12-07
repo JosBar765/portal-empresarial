@@ -240,7 +240,6 @@ class ValeReportePdfService {
     if (!total) return;
     const FILA = 13; const ALTO_BARRA = 8.75; const ANCHO_VALOR = 24; const TOPE_NOMBRE = 260;
     const maximo = Number(porTienda[0].total) || 0;
-    const pct = (n) => { const p = n / total * 100; return n > 0 && p < 1 ? '<1' : String(Math.round(p)); };
     // Salen todas las tiendas o asesores (sin «Otras»), como en la pantalla desplegada; si no caben en la página, las filas siguen en la siguiente.
     const filas = porTienda.map(t => ({ nombre: t.nombre, total: Number(t.total) || 0, urgentes: Number(t.urgentes) || 0, lider: !apilada && Number(t.total) === maximo }));
     this._espacio(ctx, 30 + Math.min(filas.length, 6) * FILA + (apilada ? 12 : 0));
@@ -259,7 +258,7 @@ class ValeReportePdfService {
     const anchoDe = (f) => ctx.font.widthOfTextAtSize(limpiar(f.nombre), 7.5);
     const anchoNombre = Math.min(TOPE_NOMBRE, Math.max(...filas.map(anchoDe)));
     // En la punta de cada barra va la cantidad (se reserva su ancho) y en la columna derecha el porcentaje.
-    const reservaPct = ctx.font.widthOfTextAtSize('100 %', 7.5) + 5;
+    const reservaPct = ctx.font.widthOfTextAtSize('100.00 %', 7.5) + 5;
     const x0 = MARGIN + anchoNombre + 8; const anchoPista = ctx.anchoContenido - anchoNombre - ANCHO_VALOR - 16 - reservaPct;
     // «Otras» suma varias tiendas: no lleva barra (no es comparable con una sola) y no escala a las demás.
     const maxFila = Math.max(maximo, 1);
@@ -294,7 +293,7 @@ class ValeReportePdfService {
         largo = anchoBase + hueco + anchoUrg;
       } else if (ancho > 0 && !f.otras) ctx.page.drawRectangle({ x: x0, y: yBarra, width: ancho, height: ALTO_BARRA, color: f.lider ? COLOR_SERIE_A : rgb(0.58, 0.64, 0.72) });
       // «Otras» no lleva barra: su cantidad arranca donde empezaría una.
-      const [punta, columna] = [String(f.total), `${pct(f.total)} %`]; // punta de la barra y columna derecha
+      const [punta, columna] = [String(f.total), conSimboloPorcentaje(f.total / total * 100)]; // punta de la barra y columna derecha
       this._texto(ctx, punta, x0 + (f.otras ? 0 : largo) + 4, base, { size: 7.5 });
       this._texto(ctx, columna, ctx.ancho - MARGIN - ctx.font.widthOfTextAtSize(limpiar(columna), 7.5), base, { size: 7.5 });
       ctx.y -= FILA;
