@@ -686,8 +686,7 @@ button.tkt-kpi { display: flex; flex-direction: column; align-items: flex-start;
   .tkt-fab { position: fixed; right: 16px; bottom: 16px; z-index: 80; min-height: 52px; border-radius: 999px; box-shadow: 0 6px 18px rgba(15, 23, 42, .35); }
   #panel-content:has(.tkt-fab), #panel-content:has(.tkt-detalle-cuerpo .tkt-redactar), #panel-content:has(.tkt-acciones > *) { padding-bottom: 88px; }
   .tkt-filtros--bandeja .tkt-select-filtro { display: none; }
-  .tkt-filtros--bandeja.tkt-filtros--abiertos .tkt-select-filtro { display: block; flex: 1 1 100%; max-width: none; }
-  .tkt-buscador { flex: 1 1 140px; min-width: 0; max-width: none; }
+  .tkt-filtros--bandeja  .tkt-buscador { flex: 1 1 140px; min-width: 0; max-width: none; }
   .tkt-campo input:not([type="radio"]):not([type="checkbox"]), .tkt-campo select, .tkt-campo textarea, .tkt-redactar-texto, .tkt-buscador, .tkt-select-filtro { font-size: 16px; min-height: 44px; }
   .tkt-acciones { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; background: var(--color-surface); border-top: 1px solid var(--color-border); padding: 10px 16px max(10px, env(safe-area-inset-bottom)); flex-wrap: nowrap; justify-content: flex-start; }
   .tkt-acciones:empty { display: none; }
@@ -730,4 +729,16 @@ button.tkt-kpi { display: flex; flex-direction: column; align-items: flex-start;
 @media (max-width: 640px) {
   #panel-content > .tkt-form .tkt-barra-fija { position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; margin: 0; background: var(--color-surface); border-top: 1px solid var(--color-border); padding: 10px 16px max(10px, env(safe-area-inset-bottom)); }
   #panel-content:has(> .tkt-form) { padding-bottom: 80px; }
+}
+
+/* Firma de conformidad y orden de soporte */
+.tkt-firma { position: relative; border: 1px dashed var(--color-border); border-radius: 8px; background: var(--color-surface); }
+.tkt-firma-lienzo { display: block; width: 100%; height: 150px; touch-action: none; cursor: crosshair; }
+.tkt-firma-guia { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--color-text-secondary); font-size: var(--text-sm); pointer-events: none; }
+.tkt-firma--usada .tkt-firma-guia { display: none; }
+.tkt-ver-orden { width: 100%; justify-content: center; }
+@media (max-width: 640px) {
+  .tkt-firma-lienzo { height: 220px; }
+  .tkt-hoja--firma .modal-footer { flex-wrap: wrap; }
+  .tkt-hoja--firma .modal-footer .btn:last-child { flex-basis: 100%; }
 }

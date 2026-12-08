@@ -338,6 +338,66 @@ async function verificar() {
   const [generales] = await db.query("SELECT SUM(usuario_id = ?) AS propio, SUM(usuario_id = ?) AS ajeno FROM notificaciones WHERE tipo = 'ticket_aviso_general'", [O, R], 'tp:generales');
   prueba('El aviso general llega a la campana de esa sede y no de otra', Number(generales.propio) === 1 && Number(generales.ajeno) === 0, JSON.stringify(generales));
 
+  console.log('\nFirma, orden en PDF y avisos de plazo');
+  const watcher = require('../../src/modules/tickets/cierreWatcher');
+  const TRAZO = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const orden = async (usuario, permisos, id) => {
+    const res = await fetch(`${base}/${id}/orden`, { headers: { 'x-usuario': String(usuario), 'x-permisos': permisos.join(',') } });
+    return { status: res.status, tipo: res.headers.get('content-type'), cuerpo: Buffer.from(await res.arrayBuffer()) };
+  };
+  const resuelto = async () => {
+    const id = (await rep('POST', '', reporte())).datos.ticket.id;
+    await t1('POST', `/${id}/tomar`);
+    await t1('POST', `/${id}/resolver`, { modalidad: 'presencial', solucion: 'Cable nuevo — probado ✔', idempotencyKey: `res-${marca}-${id}` }, []);
+    return id;
+  };
+  const F = (await rep('POST', '', reporte())).datos.ticket.id;
+  let o = await orden(R, P_REPORTA, F);
+  prueba('Sin técnico todavía no hay orden', o.status === 404, o.status);
+  await t1('POST', `/${F}/tomar`);
+  o = await orden(T1, P_TECNICO, F);
+  prueba('IT imprime la orden en blanco', o.status === 200 && o.tipo === 'application/pdf' && o.cuerpo.subarray(0, 4).toString() === '%PDF', o.status);
+  o = await orden(O, P_REPORTA, F);
+  prueba('Otra persona no ve la orden', o.status === 404, o.status);
+  await t1('POST', `/${F}/resolver`, { modalidad: 'presencial', solucion: 'Cable nuevo — probado ✔', idempotencyKey: `res-${marca}-${F}` }, []);
+  const firma = (extra = {}) => ({ nombre: 'Ana López', idempotencyKey: `firma-${marca}-${F}`, ...extra });
+  r = await rep('POST', `/${F}/firma`, firma(), [TRAZO]);
+  prueba('Quien reportó no firma por la pantalla del técnico', r.status === 409, como_json(r));
+  r = await t1('POST', `/${F}/firma`, firma({ nombre: '' }), [TRAZO]);
+  prueba('La firma pide el nombre', r.status === 400, como_json(r));
+  r = await t1('POST', `/${F}/firma`, firma(), []);
+  prueba('…y el dibujo', r.status === 400, como_json(r));
+  r = await t1('POST', `/${F}/firma`, firma(), [TRAZO]);
+  prueba('Firmar en pantalla cierra el ticket', r.status === 200 && r.datos.ticket.estado === 'cerrado' && r.datos.ticket.firma_nombre === 'Ana López' && r.datos.ticket.firmado_en, como_json(r));
+  r = await t1('POST', `/${F}/firma`, firma(), [TRAZO]);
+  prueba('Repetir la firma no la duplica', r.status === 200 && r.datos.eventos.filter(e => e.texto.includes('firmó de conformidad')).length === 1, como_json(r));
+  o = await orden(R, P_REPORTA, F);
+  prueba('Quien reportó descarga la orden firmada', o.status === 200 && o.cuerpo.length > 1500, o.status);
+  r = await rep('POST', `/${F}/reabrir`, { texto: 'Volvió a fallar' });
+  prueba('Al reabrir, la firma anterior ya no cuenta', r.datos.ticket.firmado_en === null && r.datos.ticket.firma_url === null, como_json(r));
+
+  const P = await resuelto();
+  r = await t1('POST', `/${P}/firma`, { medio: 'papel', nombre: 'Ana López', idempotencyKey: `papel-${marca}` }, [TRAZO]);
+  prueba('La hoja firmada en papel cierra el ticket y queda adjunta', r.status === 200 && r.datos.ticket.estado === 'cerrado' && !r.datos.ticket.firma_url && r.datos.archivos.some(a => a.etapa === 'orden_firmada'), como_json(r));
+
+  const contar = async (tipo, id, usuario) => (await db.query(
+    'SELECT COUNT(*) AS n FROM notificaciones WHERE tipo = ? AND referencia_id = ? AND usuario_id = ?', [tipo, id, usuario], 'tp:plazos'))[0].n;
+  const V = (await rep('POST', '', reporte())).datos.ticket.id;
+  await db.query("UPDATE tickets SET vence_tomar = '2020-01-01 08:00:00' WHERE id = ?", [V], 'tp:vencer_tomar');
+  await watcher.avisarPlazos();
+  await watcher.avisarPlazos();
+  prueba('Sin tomar a tiempo: avisa una sola vez a quien coordina', (await contar('ticket_sin_tomar', V, J0)) === 1, await contar('ticket_sin_tomar', V, J0));
+  await t1('POST', `/${V}/tomar`);
+  await db.query("UPDATE tickets SET vence_resolver = '2020-01-01 08:00:00' WHERE id = ?", [V], 'tp:vencer');
+  await watcher.avisarPlazos();
+  await watcher.avisarPlazos();
+  prueba('Vencido: avisa al técnico y a quien coordina, una vez', (await contar('ticket_vencido', V, T1)) === 1 && (await contar('ticket_vencido', V, J0)) === 1);
+  await db.query("UPDATE tickets SET vence_resolver = '2020-01-02 08:00:00' WHERE id = ?", [V], 'tp:vencer_otra');
+  await watcher.avisarPlazos();
+  prueba('Si el plazo cambia, vuelve a avisar', (await contar('ticket_vencido', V, T1)) === 2);
+  r = await t1('GET', '/personas?q=Reporta');
+  prueba('La búsqueda de personas dice su sede', r.status === 200 && r.datos.some(p => p.sede), como_json(r));
+
   console.log('\nCorrelativos');
   const codigos = (await db.query('SELECT correlativo FROM tickets WHERE creado_por IN (?) ORDER BY id', [ids], 'tp:codigos')).map(c => c.correlativo);
   prueba('Sin códigos repetidos', new Set(codigos).size === codigos.length, codigos.join(', '));

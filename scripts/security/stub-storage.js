@@ -37,5 +37,7 @@ for (const destino of [supabaseStorage, supabaseStorage.incidencias, supabaseSto
     return { path: objeto, url: `http://127.0.0.1:${PUERTO}/${objeto}`, size: buffer.length };
   };
   destino.eliminar = async (url) => { almacen.delete(new URL(url).pathname); return true; };
+  // Solo Tickets lee sus archivos desde el servidor (la firma de la orden).
+  if (destino === supabaseStorage.tickets) destino.descargar = async url => almacen.get(new URL(url).pathname).buffer;
 }
 console.log(`[stub-storage] Storage de pruebas en memoria, sirviendo en http://127.0.0.1:${PUERTO}`);

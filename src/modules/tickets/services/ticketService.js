@@ -10,6 +10,8 @@ const alcance = require('./alcanceService');
 const archivos = require('./archivoService');
 const avisos = require('./avisosService');
 const parametros = require('../parametros');
+const ordenPdf = require('./ordenPdfService');
+const supabaseStorage = require('../../../core/files/supabaseStorage');
 const reglas = require('../reglas');
 const { PERMISO, ESTADO, ABIERTOS, EN_MANOS_DE_IT, IMPACTOS, PRIORIDADES, CANALES, NOMBRE_ESTADO } = require('../constantes');
 
@@ -18,7 +20,7 @@ const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const noExiste = () => new ErrorDeNegocio('Ese ticket no existe o no puedes verlo.', 404);
 
 // Lo que no ve quien solo sigue el ticket de otra persona.
-const PRIVADOS = ['telefono', 'anydesk', 'ubicacion', 'descripcion', 'firma_url', 'firma_nombre'];
+const PRIVADOS = ['telefono', 'anydesk', 'ubicacion', 'descripcion', 'firma_url', 'firma_nombre', 'firma_url', 'firma_nombre'];
 const reservar = (t) => ({ ...t, ...Object.fromEntries(PRIVADOS.map(c => [c, null])) });
 
 const texto = (valor, max) => String(valor ?? '').trim().slice(0, max);
@@ -194,6 +196,21 @@ class TicketService {
     return { ticket, relacion, config };
   }
 
+  // La orden en PDF: la ve IT y quien reportó.
+  async orden(usuario, id) {
+    const { ticket, relacion } = await this.cargar(usuario, id);
+    if (!reglas.permite('orden', relacion, ticket.estado)) throw noExiste();
+    const [causa, visitas] = await Promise.all([ticket.causa_id ? catalogo.textoDe(ticket.causa_id) : null, tickets.visitas(id)]);
+    const visita = visitas.filter(v => ['programada', 'hecha'].includes(v.situacion)).map(v => v.programada_para).sort().pop() || null;
+    let firma = null;
+    if (ticket.firma_url) {
+      try { firma = await supabaseStorage.tickets.descargar(ticket.firma_url); } catch (error) {
+        throw new ErrorDeNegocio('No se pudo leer la firma guardada. Intenta de nuevo en unos minutos.', 503);
+      }
+    }
+    return { nombre: `${ticket.correlativo}.pdf`, pdf: await ordenPdf.generar({ ticket, causa, visita, firma }) };
+  }
+
   async detalle(usuario, id) {
     const { ticket, relacion, config } = await this.cargar(usuario, id);
     const interno = relacion.equipo || relacion.coordina;
@@ -224,9 +241,8 @@ class TicketService {
     };
   }
 
-  async _conSemaforo(filas, config) {
+  async _conSemaforo(filas, config, ahora = reglas.ahora()) {
     const [cfg, prioridades] = await Promise.all([calendarioService.cargar(), catalogo.prioridades()]);
-    const ahora = reglas.ahora();
     return filas.map((t) => {
       const p = prioridades.find(x => x.codigo === t.prioridad);
       const total = p ? (t.estado === ESTADO.NUEVO ? p.minutos_tomar : p.minutos_resolver) : 0;

@@ -36,6 +36,16 @@ module.exports = {
   disponibilidad: accion(200, req => ticketService.disponibilidad(req.user, comoObjeto(req.query))),
   listar: accion(200, req => ticketService.listar(req.user, comoObjeto(req.query))),
   detalle: accion(200, req => ticketService.detalle(req.user, idObligatorio(req.params.id))),
+  firmar: accion(200, req => flujoService.firmar(req.user, idObligatorio(req.params.id), comoObjeto(req.body), req.files, claveDe(req))),
+  orden: async (req, res) => {
+    try {
+      const { nombre, pdf } = await ticketService.orden(req.user, idObligatorio(req.params.id));
+      res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${nombre}"`, 'Cache-Control': 'private, no-store' });
+      res.send(pdf);
+    } catch (error) {
+      responderError(res, error);
+    }
+  },
   crear: accion(201, req => ticketService.crear(req.user, comoObjeto(req.body), req.files, claveDe(req))),
 
   tomar: sobre('tomar'),

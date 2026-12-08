@@ -25,6 +25,9 @@ const ACCIONES = Object.freeze({
   devolver: { desde: CON_TECNICO_ACTIVO, puede: r => r.responsable },
   prioridad: { desde: [E.NUEVO, ...EN_MANOS_DE_IT], puede: r => r.equipo },
   confirmar: { desde: [E.RESUELTO], puede: r => r.solicitante },
+  // La firma de conformidad (en pantalla o en la hoja impresa) cierra el ticket.
+  firmar: { desde: [E.RESUELTO], puede: r => r.responsable || r.coordina },
+  orden: { desde: [...CON_TECNICO_ACTIVO, E.EN_ESPERA, E.RESUELTO, E.CERRADO], puede: r => r.equipo || r.coordina || r.solicitante },
   sigue_fallando: { desde: [E.RESUELTO], puede: r => r.solicitante },
   reabrir: { desde: [E.CERRADO], puede: r => r.solicitante && r.reabrible },
   comentar: { desde: [...ABIERTOS, E.RESUELTO, E.CERRADO], puede: r => r.ve && !r.soloSigue }

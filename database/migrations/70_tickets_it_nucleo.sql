@@ -148,6 +148,10 @@ CREATE TABLE IF NOT EXISTS `tickets` (
   `firma_url`          VARCHAR(500) DEFAULT NULL,
   `firma_nombre`       VARCHAR(150) DEFAULT NULL,
   `firmado_en`         DATETIME DEFAULT NULL,
+  -- Para qué plazo ya se avisó: si el plazo cambia (prioridad, reanudar), se vuelve a avisar.
+  `aviso_tomar`        DATETIME DEFAULT NULL,
+  `aviso_por_vencer`   DATETIME DEFAULT NULL,
+  `aviso_vencido`      DATETIME DEFAULT NULL,
   `duplicado_de`       INT DEFAULT NULL,
   `relacionado_con`    INT DEFAULT NULL,
   `reaperturas`        INT NOT NULL DEFAULT 0,

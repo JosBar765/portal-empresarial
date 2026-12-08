@@ -45,6 +45,7 @@ router.delete('/ausencias/:id', c.quitarAusencia);
 router.get('/', c.listar);
 router.post('/', limiteSubidas, archivos, c.crear);
 router.get('/:id', c.detalle);
+router.get('/:id/orden', c.orden);
 
 router.post('/:id/tomar', c.tomar);
 router.post('/:id/asignar', c.asignar);
@@ -57,6 +58,7 @@ router.post('/:id/reanudar', c.reanudar);
 router.post('/:id/responder', c.responder);
 router.post('/:id/resolver', limiteSubidas, archivos, c.resolver);
 router.post('/:id/confirmar', c.confirmar);
+router.post('/:id/firma', limiteSubidas, archivos, c.firmar);
 router.post('/:id/sigue-fallando', c.sigueFallando);
 router.post('/:id/reabrir', c.reabrir);
 router.post('/:id/anular', c.anular);

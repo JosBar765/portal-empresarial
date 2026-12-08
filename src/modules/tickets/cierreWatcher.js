@@ -1,15 +1,17 @@
 // src/modules/tickets/cierreWatcher.js
-// Cierra los tickets resueltos que nadie confirmó dentro del plazo. Revisa al arrancar y cada 15 minutos.
-// Los avisos «por vencer» y «vencido» a IT llegan en la fase 4.
+// Cierra los tickets resueltos que nadie confirmó y avisa a IT de los plazos: sin tomar, por vencer y vencido.
+// Revisa al arrancar y cada 5 minutos (el plazo para tomar un urgente es de 30).
 const db = require('../../config/database');
 const calendarioService = require('../../core/calendario/calendarioService');
 const tickets = require('./repositories/ticketRepository');
+const catalogo = require('./repositories/catalogoRepository');
+const ticketService = require('./services/ticketService');
 const avisos = require('./services/avisosService');
 const parametros = require('./parametros');
 const reglas = require('./reglas');
 const { ESTADO } = require('./constantes');
 
-const INTERVALO_MS = 15 * 60 * 1000;
+const INTERVALO_MS = 5 * 60 * 1000;
 
 // Devuelve cuántos cerró. `ahora` se puede fijar para probarlo.
 async function cerrarVencidos(ahora = reglas.ahora()) {
@@ -32,10 +34,39 @@ async function cerrarVencidos(ahora = reglas.ahora()) {
   return cerrados;
 }
 
+// Devuelve cuántos avisos salieron. Cada plazo se avisa una sola vez.
+async function avisarPlazos(ahora = reglas.ahora()) {
+  const [config, filas, equipo] = await Promise.all([
+    parametros.valores(), tickets.listar({ estados: [ESTADO.NUEVO, ESTADO.EN_ATENCION, ESTADO.VISITA] }), catalogo.equipo()
+  ]);
+  const coordinan = equipo.filter(e => e.coordina).map(e => e.id);
+  let enviados = 0;
+  for (const t of await ticketService._conSemaforo(filas, config, ahora)) {
+    const s = t.semaforo;
+    if (!s || !s.vence) continue;
+    const sinTomar = t.estado === ESTADO.NUEVO;
+    let aviso = null;
+    if (sinTomar && s.situacion === 'vencido') {
+      const destinatarios = t.prioridad === 'urgente' ? [...(await avisos.equipoParaNuevo('urgente')), ...coordinan] : coordinan;
+      aviso = { columna: 'aviso_tomar', tipo: 'ticket_sin_tomar', nivel: 'alerta', destinatarios, mensaje: `${t.correlativo} sigue sin tomar: «${t.asunto}».` };
+    } else if (!sinTomar && s.situacion === 'por_vencer') {
+      aviso = { columna: 'aviso_por_vencer', tipo: 'ticket_por_vencer', destinatarios: [t.tecnico_id], mensaje: `${t.correlativo} está por vencer: «${t.asunto}».` };
+    } else if (!sinTomar && s.situacion === 'vencido') {
+      aviso = { columna: 'aviso_vencido', tipo: 'ticket_vencido', nivel: 'alerta', destinatarios: [t.tecnico_id, ...coordinan], mensaje: `${t.correlativo} venció: «${t.asunto}».` };
+    }
+    if (!aviso || !(await tickets.marcarAviso(t.id, aviso.columna, s.vence))) continue;
+    const { columna, ...envio } = aviso;
+    await avisos.cambio({ ticketId: t.id, involucrados: [t.tecnico_id], ...envio });
+    enviados += 1;
+  }
+  return enviados;
+}
+
 async function revisar() {
   try {
     const n = await cerrarVencidos();
     if (n) console.log(`[CierreTickets] Cerrados por falta de respuesta: ${n}.`);
+    await avisarPlazos();
   } catch (error) {
     console.error('[CierreTickets] No se pudo revisar:', error.message);
   }
@@ -46,4 +77,4 @@ function iniciar() {
   setInterval(revisar, INTERVALO_MS);
 }
 
-module.exports = { iniciar, cerrarVencidos };
+module.exports = { iniciar, cerrarVencidos, avisarPlazos };

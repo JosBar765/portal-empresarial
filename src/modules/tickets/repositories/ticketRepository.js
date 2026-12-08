@@ -4,7 +4,7 @@ const db = require('../../../config/database');
 const CAMPOS_ACTUALIZABLES = new Set([
   'estado', 'tecnico_id', 'prioridad', 'varios_afectados', 'vence_tomar', 'vence_resolver', 'minutos_restantes', 'espera_motivo_id',
   'espera_revisar', 'modalidad', 'causa_id', 'solucion', 'repuestos', 'calificacion', 'duplicado_de', 'reaperturas', 'telefono', 'anydesk',
-  'ubicacion', 'tomado_en', 'resuelto_en', 'cerrado_en'
+  'ubicacion', 'tomado_en', 'resuelto_en', 'cerrado_en', 'firma_url', 'firma_nombre', 'firmado_en'
 ]);
 
 const FROM_TICKET = `FROM tickets t
@@ -206,6 +206,15 @@ class TicketRepository {
 
   pasarVisita(tx, ticketId, tecnicoId) {
     return tx.query("UPDATE ticket_visitas SET tecnico_id = ? WHERE ticket_id = ? AND situacion = 'programada'", [tecnicoId, ticketId], 'tickets:visita_pasar');
+  }
+
+  // Marca que ya se avisó de ese plazo; devuelve si fue la primera vez. `columna` sale de una lista fija.
+  async marcarAviso(id, columna, vence) {
+    if (!['aviso_tomar', 'aviso_por_vencer', 'aviso_vencido'].includes(columna)) throw new Error('Columna de aviso desconocida.');
+    const hecho = await db.query(
+      `UPDATE tickets SET ${columna} = ?, actualizado_en = actualizado_en WHERE id = ? AND (${columna} IS NULL OR ${columna} <> ?)`,
+      [vence, id, vence], 'tickets:marcar_aviso');
+    return hecho.affectedRows > 0;
   }
 
   resueltos() {

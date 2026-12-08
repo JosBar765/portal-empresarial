@@ -9,6 +9,7 @@ import { menu } from '../components/menu.js';
 import { miniaturaAbrible } from '../components/visorFotos.js';
 import { reducirImagen } from '../utils/imagen.js';
 import * as hojas from './acciones.js';
+import { firmarEnPantalla, subirHoja, abrirOrden, compartirOrden, enlaceOrden } from './firma.js';
 import { boton, mostrarError } from './estados.js';
 
 const SITUACION = { programada: 'programada', hecha: 'hecha', no_hecha: 'no se hizo', cancelada: 'cancelada' };
@@ -45,6 +46,13 @@ export async function mostrarDetalle(cont, id) {
         else mas.push({ texto: 'Reasignar', alElegir: () => hojas.asignar(t, datos.equipo, listo) });
       }
       si('devolver', mas, { texto: 'Devolver a la bandeja', alElegir: () => hojas.devolver(t, listo) });
+      if (puede.has('orden') && !['resuelto', 'cerrado'].includes(t.estado)) {
+        const celular = window.matchMedia('(max-width: 640px)').matches;
+        mas.push({ texto: celular ? 'Compartir orden' : 'Imprimir orden', alElegir: () => (celular ? compartirOrden(t) : abrirOrden(t)) });
+      }
+      si('firmar', mas, { texto: 'Subir hoja firmada', alElegir: () => subirHoja(t, listo) });
+      si('firmar', principales, boton('Firmar en pantalla', () => firmarEnPantalla(t, listo)));
+      si('firmar', principales, boton('Imprimir orden', () => abrirOrden(t), false));
       si('anular', mas, { texto: 'Anular', peligro: true, alElegir: () => hojas.anular(t, listo) });
       si('tomar', principales, boton('Tomar', () => hojas.tomar(t, listo)));
       si('espera', principales, boton('Poner en espera', () => hojas.espera(t, listo), false));
@@ -84,10 +92,11 @@ export async function mostrarDetalle(cont, id) {
         ...(puede.has('responder') ? [boton('Responder', () => hojas.responder(t, listo))] : [])));
     }
     if (t.estado === 'resuelto') {
-      lista.push(aviso('exito', 'checkmark-circle-outline', `Resuelto: ${t.solucion || ''}${t.confirmar_antes ? ` Se cierra solo el ${diaMes(t.confirmar_antes)} si no hay respuesta.` : ''}`));
+      const falta = puede.has('firmar') ? ' Falta la confirmación o la firma.' : '';
+      lista.push(aviso('exito', 'checkmark-circle-outline', `Resuelto: ${t.solucion || ''}${falta}${t.confirmar_antes ? ` Se cierra solo el ${diaMes(t.confirmar_antes)} si no ${mio ? 'respondes' : 'hay respuesta'}.` : ''}`));
     }
     if (t.estado === 'cerrado') {
-      lista.push(aviso('info', 'lock-closed-outline', `Cerrado el ${diaMes(t.cerrado_en)}.${t.reabrir_hasta ? ` Puedes reabrirlo hasta el ${diaMes(t.reabrir_hasta)}.` : ''}`));
+      lista.push(aviso('info', 'lock-closed-outline', `Cerrado el ${diaMes(t.cerrado_en)}.${mio && t.reabrir_hasta ? ` Puedes reabrirlo hasta el ${diaMes(t.reabrir_hasta)}.` : ''}`));
     }
     if (t.estado === 'anulado') {
       const motivo = [...datos.eventos].reverse().find(e => ['anulacion', 'duplicado', 'rechazo'].includes(e.tipo));
@@ -186,11 +195,12 @@ export async function mostrarDetalle(cont, id) {
       bloque('Visitas', datos.visitas.length
         ? datos.visitas.map(v => h('p', { class: `tkt-visita tkt-visita--${v.situacion}`, text: `${fechaVisita(v.programada_para)} · ${SITUACION[v.situacion]}${v.motivo ? ` (${v.motivo})` : ''}` }))
         : h('p', { class: 'tkt-tenue', text: 'Sin visitas' })),
+      ['resuelto', 'cerrado'].includes(t.estado) && puede.has('orden') ? enlaceOrden(t) : null,
       datos.anteriores.length ? bloque('Anteriores de esta persona', datos.anteriores.map(a => h('p', {}, h('a', { href: `#/ticket/${a.id}`, text: `${a.correlativo} · ${a.asunto}` })))) : null
     ];
   }
 
-  function lateralPersona(t) {
+  function lateralPersona(t, puede) {
     const mio = t.solicitante_id === state.user.id;
     return [
       bloque('Quién te atiende',
@@ -198,7 +208,8 @@ export async function mostrarDetalle(cont, id) {
         t.vence_resolver && !['resuelto', 'cerrado', 'anulado'].includes(t.estado) ? h('p', { class: 'tkt-tenue', text: `Plazo: ${cuando(t.vence_resolver)}` }) : null),
       mio ? bloque('Tus datos de contacto',
         h('p', { text: `Teléfono ${t.telefono || '—'} · ${t.anydesk ? `AnyDesk ${t.anydesk}` : 'Sin AnyDesk'}` }),
-        !['cerrado', 'anulado'].includes(t.estado) ? boton('Corregir datos', () => hojas.contacto(t, true, listo), false) : null) : null
+        !['cerrado', 'anulado'].includes(t.estado) ? boton('Corregir datos', () => hojas.contacto(t, true, listo), false) : null) : null,
+      ['resuelto', 'cerrado'].includes(t.estado) && puede.has('orden') ? enlaceOrden(t) : null
     ];
   }
 
@@ -207,7 +218,7 @@ export async function mostrarDetalle(cont, id) {
     const puede = new Set(datos.acciones);
     const esIT = state.catalogo.persona.equipo || state.catalogo.persona.coordina;
     const lugar = [t.sede, [t.area, t.ubicacion].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
-    const lateral = esIT ? lateralIT(t, puede) : lateralPersona(t);
+    const lateral = esIT ? lateralIT(t, puede) : lateralPersona(t, puede);
     montarSinSaltar(cont,
       h('div', { class: 'tkt-detalle-cabeza' },
         h('div', {}, h('h1', { class: 'tkt-detalle-titulo', text: `${t.correlativo} · ${t.asunto}` }),

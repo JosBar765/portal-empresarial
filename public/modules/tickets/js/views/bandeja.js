@@ -9,6 +9,8 @@ import { listado, doble, pestanas, abrirTicket } from './lista.js';
 import { vacio, boton } from './estados.js';
 import { tomar } from './acciones.js';
 import { aNombreDeAlguien, avisoGeneral } from './mesa.js';
+import { abrirHoja } from '../components/modal.js';
+import { select } from '../components/campos.js';
 
 // Los filtros se conservan al entrar a un ticket y volver.
 const filtros = { pestana: 'sin_tomar', q: '', sedeId: '', categoriaId: '', prioridad: '', estado: '', tecnicoId: '', soloVencidos: false };
@@ -18,6 +20,9 @@ const VACIO = {
   abiertos: ['No hay tickets abiertos'],
   cerrados: ['No hay tickets cerrados']
 };
+
+const CLAVES = ['sedeId', 'categoriaId', 'prioridad', 'estado', 'tecnicoId'];
+const PESTANA = { sin_tomar: 'Sin tomar', mios: 'Míos', abiertos: 'Abiertos', cerrados: 'Cerrados' };
 
 const asunto = (t) => (t.afectados ? `${t.asunto} · ${t.afectados + 1} afectados` : t.asunto);
 
@@ -47,13 +52,35 @@ export async function mostrarBandeja(cont) {
     selector('estado', 'Estado', [['', 'Estado: según la pestaña'], ['nuevo', 'Nuevo'], ['en_atencion', 'En atención'], ['visita_programada', 'Visita programada'], ['en_espera', 'En espera'], ['resuelto', 'Resuelto'], ['cerrado', 'Cerrado'], ['anulado', 'Anulado']]),
     selector('tecnicoId', 'Técnico', [['', 'Técnico: todos'], ['sin', 'Sin técnico'], ...equipo.map(e => [String(e.id), e.nombre])])
   ];
-  const botonFiltros = h('button', { type: 'button', class: 'btn btn--ghost tkt-solo-celular', 'aria-expanded': 'false' });
+  const botonFiltros = h('button', { type: 'button', class: 'btn btn--ghost tkt-solo-celular', 'aria-haspopup': 'dialog' });
   const barra = h('div', { class: 'tkt-filtros tkt-filtros--bandeja' }, buscador, botonFiltros, selectores);
   const contarFiltros = () => {
-    const n = ['sedeId', 'categoriaId', 'prioridad', 'estado', 'tecnicoId'].filter(k => filtros[k]).length;
+    const n = CLAVES.filter(k => filtros[k]).length;
     montar(botonFiltros, icono('options-outline'), `Filtros (${n})`);
   };
-  botonFiltros.addEventListener('click', () => botonFiltros.setAttribute('aria-expanded', String(barra.classList.toggle('tkt-filtros--abiertos'))));
+  // En celular los filtros se eligen en una hoja y se aplican juntos.
+  botonFiltros.addEventListener('click', () => {
+    const campos = selectores.map((control) => {
+      const clave = control.dataset.filtro;
+      const [todos, ...resto] = Array.from(control.options, o => ({ valor: o.value, texto: o.text }));
+      const vacio = clave === 'estado' ? PESTANA[filtros.pestana] : (clave === 'tecnicoId' ? 'Todos' : 'Todas');
+      return [clave, select(control.getAttribute('aria-label'), resto, { vacio: todos.valor === '' ? vacio : null, valor: filtros[clave] })];
+    });
+    const aplicar = (valores) => {
+      Object.assign(filtros, { soloVencidos: false }, valores);
+      selectores.forEach(s => { s.value = filtros[s.dataset.filtro]; });
+      contarFiltros();
+      cargar();
+    };
+    abrirHoja({
+      titulo: 'Filtros', cancelar: null,
+      contenido: h('div', { class: 'tkt-formulario-hoja' }, campos.map(([, campo]) => campo.el)),
+      acciones: [
+        { texto: 'Limpiar', tipo: 'secundario', alHacerClic: async () => { aplicar(Object.fromEntries(CLAVES.map(k => [k, '']))); } },
+        { texto: 'Aplicar', alHacerClic: async () => { aplicar(Object.fromEntries(campos.map(([k, campo]) => [k, campo.valor()]))); } }
+      ]
+    });
+  });
 
   function irA(cambios) {
     Object.assign(filtros, { estado: '', soloVencidos: false }, cambios);

@@ -60,14 +60,19 @@ export function crearFormulario({ aNombre = false, anterior = null, alSumarse } 
   const sugerencias = h('div', { class: 'tkt-sugerencias', hidden: true });
   const canal = aNombre ? select('¿Cómo avisó?', [{ valor: 'llamada', texto: 'Llamada' }, { valor: 'mensaje', texto: 'Mensaje' }, { valor: 'en_persona', texto: 'En persona' }], { vacio: null, valor: 'llamada' }) : null;
   if (aNombre) {
-    const elegir = (p) => { persona = p; buscar.poner(p.nombre); sugerencias.hidden = true; };
+    const elegir = (p) => {
+      persona = p;
+      buscar.poner(p.nombre);
+      sugerencias.hidden = true;
+      if (p.sede_id && !sede.valor()) { sede.poner(p.sede_id); sede.control.dispatchEvent(new Event('change', { bubbles: true })); }
+    };
     buscar.control.addEventListener('input', sinRebote(async () => {
       persona = null;
       const q = buscar.valor();
       if (q.length < 2) { sugerencias.hidden = true; return; }
       const lista = await api.personas(q).catch(() => []);
       sugerencias.replaceChildren(
-        ...lista.map(p => h('button', { type: 'button', class: 'tkt-sugerencia', text: `${p.nombre} · ${p.rol}`, onclick: () => elegir(p) })),
+        ...lista.map(p => h('button', { type: 'button', class: 'tkt-sugerencia', text: [p.nombre, p.rol, p.sede].filter(Boolean).join(' · '), onclick: () => elegir(p) })),
         h('button', { type: 'button', class: 'tkt-sugerencia', text: `Otra persona: «${q}»`, onclick: () => elegir({ id: null, nombre: q }) }));
       sugerencias.hidden = false;
     }, 300));

@@ -76,8 +76,18 @@ class CatalogoRepository {
   personas(texto) {
     const patron = `%${texto.replace(/[\\%_]/g, '\\$&')}%`;
     return db.query(
-      `SELECT u.id, u.nombre, r.nombre AS rol FROM usuarios u JOIN roles r ON r.id = u.rol_id
-       WHERE u.activo = 1 AND u.nombre LIKE ? ORDER BY u.nombre LIMIT 10`, [patron], 'tickets_catalogo:personas');
+      `SELECT p.id, p.nombre, p.rol, s.id AS sede_id, s.nombre AS sede FROM (
+         SELECT u.id, u.nombre, r.nombre AS rol, COALESCE(
+           (SELECT f.sede_id FROM ticket_perfiles f WHERE f.usuario_id = u.id),
+           (SELECT st.sede_id FROM asesores a JOIN ticket_sede_tiendas st ON st.tienda_id = a.tienda_id WHERE a.usuario_id = u.id LIMIT 1),
+           (SELECT st.sede_id FROM supervisor_tiendas v JOIN ticket_sede_tiendas st ON st.tienda_id = v.tienda_id WHERE v.usuario_id = u.id LIMIT 1)) AS propia
+         FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE u.activo = 1 AND u.nombre LIKE ? ORDER BY u.nombre LIMIT 10
+       ) p LEFT JOIN ticket_sedes s ON s.id = p.propia ORDER BY p.nombre`, [patron], 'tickets_catalogo:personas');
+  }
+
+  async textoDe(listaId) {
+    const filas = await db.query('SELECT texto FROM ticket_listas WHERE id = ?', [listaId], 'tickets_catalogo:texto');
+    return filas[0] ? filas[0].texto : null;
   }
 
   async usuarioActivo(id) {

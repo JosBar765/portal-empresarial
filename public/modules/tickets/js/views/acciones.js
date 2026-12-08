@@ -9,6 +9,7 @@ import { linea, area, select, opciones, nota } from '../components/campos.js';
 import { selectorFotos } from '../components/fotos.js';
 import { PRIORIDAD } from '../components/chips.js';
 import { calendarioVisita } from './visita.js';
+import { firmarEnPantalla } from './firma.js';
 
 const lista = (nombre) => (state.catalogo.listas[nombre] || []).map(l => ({ valor: l.id, texto: l.texto }));
 
@@ -106,24 +107,38 @@ export function espera(t, listo) {
   hoja({ titulo: 'Poner en espera', subtitulo: 'El reloj se detiene hasta reanudar.', boton: 'Poner en espera', contenido: [motivo.el, mensaje.el, revisar.el], campos: [[motivo, 'Elige qué se espera.'], [mensaje, 'Escribe un mensaje para quien reportó.']], enviar: () => api.accion(t.id, 'espera', { motivoId: motivo.valor(), mensaje: mensaje.valor(), revisar: revisar.valor() }), listo });
 }
 
-export function duplicado(t, listo) {
-  const principal = linea('Ticket principal', { obligatorio: true, max: 14, placeholder: 'IT-2026-0001', ayuda: 'Escribe su código.' });
-  hoja({ titulo: 'Marcar como duplicado', subtitulo: 'Quien reportó seguirá el ticket principal.', boton: 'Marcar duplicado', contenido: [principal.el], campos: [[principal, 'Escribe el código del ticket principal.']], enviar: () => api.accion(t.id, 'duplicado', { correlativo: principal.valor() }), listo });
+export async function duplicado(t, listo) {
+  let abiertos;
+  try { abiertos = await api.listar({ vista: 'bandeja', pestana: 'abiertos' }); } catch (error) { window.toast?.error('No se pudo cargar la lista', error.message); return; }
+  const otros = abiertos.filter(o => o.id !== t.id);
+  const principal = select('Ticket principal', otros.map(o => ({ valor: o.correlativo, texto: `${o.correlativo} · ${o.asunto}`, grupo: o.sede_id === t.sede_id ? `En ${t.sede}` : 'Otras sedes' }))
+    .sort((a, b) => (a.grupo === 'Otras sedes') - (b.grupo === 'Otras sedes')), { obligatorio: true, vacio: otros.length ? 'Elige el ticket' : 'No hay otro ticket abierto' });
+  hoja({ titulo: 'Marcar como duplicado', subtitulo: 'Quien reportó seguirá el ticket principal.', boton: 'Marcar duplicado', contenido: [principal.el], campos: [[principal, 'Elige el ticket principal.']], enviar: () => api.accion(t.id, 'duplicado', { correlativo: principal.valor() }), listo });
 }
 
 export function resolver(t, listo) {
   const clave = api.claveDeOperacion();
   const modalidad = opciones('¿Cómo se atendió?', [{ valor: 'remoto', texto: 'Remoto (AnyDesk)' }, { valor: 'presencial', texto: 'Presencial' }, { valor: 'telefono', texto: 'Por teléfono' }], { valor: t.atencion === 'remota' ? 'remoto' : 'presencial', obligatorio: true });
   const solucion = area('¿Qué se hizo?', { obligatorio: true, max: 4000 });
-  const causa = select('Causa', lista('causa'), { vacio: 'Sin indicar' });
+  const causa = select('Causa', lista('causa'), { vacio: 'Sin indicar', ayuda: 'Sirve para el reporte de IT.' });
   const repuestos = linea('Repuestos o materiales', { max: 255, placeholder: 'Opcional' });
   const fotos = selectorFotos({ max: 3, etiqueta: 'Foto de cómo quedó (opcional)' });
-  hoja({
-    titulo: 'Resolver ticket', boton: 'Resolver', contenido: [modalidad.el, solucion.el, causa.el, repuestos.el, fotos.el],
+  // Solo en una atención presencial hay alguien enfrente para firmar.
+  const rotulo = () => (modalidad.valor() === 'presencial' ? 'Resolver y firmar' : 'Resolver');
+  const inicial = rotulo();
+  const abierta = hoja({
+    titulo: 'Resolver ticket', boton: inicial, contenido: [modalidad.el, solucion.el, causa.el, repuestos.el, fotos.el],
     campos: [[modalidad, 'Indica cómo se atendió.'], [solucion, 'Escribe qué se hizo.']],
     enviar: () => api.accion(t.id, 'resolver', api.conArchivos({ modalidad: modalidad.valor(), solucion: solucion.valor(), causaId: causa.valor(), repuestos: repuestos.valor(), idempotencyKey: clave }, fotos.archivos())),
-    listo
+    listo: (respuesta) => {
+      listo(respuesta);
+      // La firma se abre cuando la hoja anterior ya se cerró; sin firma, se confirma que se avisó.
+      if (modalidad.valor() === 'presencial') setTimeout(() => firmarEnPantalla(respuesta.ticket, listo), 0);
+      else window.toast?.success('Ticket resuelto', `Se avisó a ${t.solicitante_nombre}.`);
+    }
   });
+  const enviar = abierta.el.querySelector(`[data-accion="${inicial}"]`);
+  modalidad.el.addEventListener('change', () => { enviar.textContent = enviar.dataset.original = rotulo(); });
 }
 
 export function contacto(t, propio, listo) {

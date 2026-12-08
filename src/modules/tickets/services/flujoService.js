@@ -211,6 +211,38 @@ class FlujoService {
     }
   }
 
+  // En pantalla llega el dibujo de la firma; en papel, la foto o el PDF de la hoja firmada.
+  async firmar(usuario, id, datos, files, { idempotencyKey } = {}) {
+    if (!CLAVE.test(String(idempotencyKey || ''))) throw new ErrorDeNegocio(SIN_CLAVE, 400);
+    const llave = `tkt-firmar:${usuario.id}:${id}:${idempotencyKey}`;
+    const { ticket: actual, relacion } = await ticketService.cargar(usuario, id);
+    if (await tickets.resultadoDe(llave)) return ticketService.detalle(usuario, id);
+    if (!reglas.permite('firmar', relacion, actual.estado)) throw new ErrorDeNegocio(NO_PUEDES, 409);
+    const enPapel = datos.medio === 'papel';
+    const nombre = obligatorio(datos.nombre, 150, 'Escribe el nombre de quien firma.');
+    const lista = archivos.validar(files, { max: 1, conPdf: enPapel });
+    if (!lista.length) throw new ErrorDeNegocio(enPapel ? 'Agrega la foto de la hoja firmada.' : 'Falta la firma.', 400);
+    if (!enPapel && lista[0].mimetype !== 'image/png') throw new ErrorDeNegocio('La firma no llegó bien. Vuelve a firmar.', 400);
+    const subidos = await archivos.subir(lista);
+    try {
+      return await this._aplicar(usuario, id, 'firmar', async ({ ticket, ahora }) => ({
+        campos: { estado: ESTADO.CERRADO, cerrado_en: ahora, firmado_en: ahora, firma_nombre: nombre, firma_url: enPapel ? null : subidos[0].url },
+        antes: async (tx) => {
+          const evento = await tickets.insertarEvento(tx, {
+            ticketId: ticket.id, usuarioId: usuario.id, tipo: 'cierre',
+            texto: enPapel ? `Subió la orden firmada en papel por ${nombre}.` : `${nombre} firmó de conformidad en pantalla.`
+          });
+          if (enPapel) await tickets.insertarArchivos(tx, ticket.id, evento, 'orden_firmada', subidos, usuario.id);
+          await tickets.registrarOperacion(tx, llave, 'tickets.firmar', { ticketId: ticket.id });
+        },
+        aviso: { tipo: 'ticket_cerrado', destinatarios: [ticket.solicitante_id, ticket.tecnico_id], mensaje: `${ticket.correlativo} quedó cerrado con la firma de ${nombre}.` }
+      }));
+    } catch (error) {
+      await archivos.descartar(subidos);
+      throw error;
+    }
+  }
+
   confirmar(usuario, id, datos) {
     return this._aplicar(usuario, id, 'confirmar', async ({ ticket, ahora }) => {
       const calificacion = CALIFICACIONES.includes(datos.calificacion) ? datos.calificacion : null;
@@ -241,7 +273,7 @@ class FlujoService {
       return {
         campos: {
           estado: sigue ? ESTADO.EN_ATENCION : ESTADO.NUEVO, tecnico_id: sigue ? ticket.tecnico_id : null,
-          resuelto_en: null, cerrado_en: null, calificacion: null, reaperturas: ticket.reaperturas + 1, ...this._reanudarCampos(ctx)
+          resuelto_en: null, cerrado_en: null, calificacion: null, firma_url: null, firma_nombre: null, firmado_en: null, reaperturas: ticket.reaperturas + 1, ...this._reanudarCampos(ctx)
         },
         eventos: [{ tipo: 'reapertura', texto: `${prefijo}: ${motivo}` }],
         aviso: {
