@@ -76,6 +76,13 @@ class RolRepository {
     const params = permisoIds.flatMap(id => [rolId, id]);
     return db.query(`INSERT INTO rol_permisos (rol_id, permiso_id) VALUES ${placeholders}`, params, 'rol_permiso:insertar_todos');
   }
+
+  async otorgarPorCodigo(rolId, codigos) {
+    return db.query(
+      'INSERT IGNORE INTO rol_permisos (rol_id, permiso_id) SELECT ?, id FROM permisos WHERE codigo IN (?)',
+      [rolId, codigos], 'rol_permiso:otorgar_por_codigo'
+    );
+  }
 }
 
 module.exports = new RolRepository();

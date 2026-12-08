@@ -12,6 +12,7 @@ const socketManager = require('../../../core/websocket/socketManager');
 const { ErrorDeNegocio } = require('../../../core/utils/erroresHttp');
 const { aEntero, validarTelefono } = require('../../../core/utils/validar');
 const sesionRepository = require('../../../core/auth/sesionRepository');
+const { PERMISOS_DE_TODOS } = require('../../../core/permissions/permisosDeTodos');
 const pushService = require('../../../core/notifications/pushService');
 const valeFiltroAvisosService = require('../../vales/services/valeFiltroAvisosService');
 const calendarioService = require('../../../core/calendario/calendarioService');
@@ -208,6 +209,7 @@ class AdminService {
     if (Array.isArray(permisoIds) && permisoIds.length) {
       await rolRepository.establecerPermisos(id, permisoIds);
     }
+    await rolRepository.otorgarPorCodigo(id, PERMISOS_DE_TODOS);
     return id;
   }
 
