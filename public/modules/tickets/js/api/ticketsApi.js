@@ -59,3 +59,25 @@ export const disponibilidad = (mes) => pedir(`${BASE}/disponibilidad${consulta({
 export const avisos = () => pedir(`${BASE}/avisos`);
 export const publicarAviso = (cuerpo) => pedir(`${BASE}/avisos`, enJson('POST', cuerpo));
 export const quitarAviso = (id) => pedir(`${BASE}/avisos/${id}`, { method: 'DELETE' });
+
+export const reporte = (params) => pedir(`${BASE}/reporte${consulta(params)}`);
+// `formato` es pdf o csv. Se pide con fetch para poder mostrar el error en vez de bajar un archivo roto.
+export async function descargarReporte(formato, params) {
+  const res = await fetch(`${BASE}/reporte.${formato}${consulta(params)}`);
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || 'No se pudo generar el archivo.');
+  const nombre = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '');
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombre ? nombre[1] : `reporte-it.${formato}`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+export const config = () => pedir(`${BASE}/config`);
+export const guardarConfig = (parte, cuerpo) => pedir(`${BASE}/config/${parte}`, enJson('POST', cuerpo));
+export const quitarConfig = (parte, id) => pedir(`${BASE}/config/${parte}/${id}`, { method: 'DELETE' });
+export const registrarAusencia = (cuerpo) => pedir(`${BASE}/ausencias`, enJson('POST', cuerpo));
+export const quitarAusencia = (id) => pedir(`${BASE}/ausencias/${id}`, { method: 'DELETE' });

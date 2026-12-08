@@ -12,7 +12,7 @@ Diseño aprobado (Figma): `https://www.figma.com/design/cOTTAzNF8ukH7TKtpdjiMt`,
 | 2 | Servidor: reportar, ciclo de atención, aviso general y ausencias | Hecha |
 | 3 | Pantallas: reportar, mis tickets, ficha, bandeja, agenda y compras; módulo visible en el portal | Hecha |
 | 4 | Firma, orden en PDF y avisos de plazo (por vencer, vencido, urgente sin tomar) | Hecha |
-| 5 | Reporte IT y configuración | Pendiente |
+| 5 | Reporte IT (pantalla, PDF y CSV para Excel) y configuración | Hecha |
 | 6 | Pruebas por rol, seguridad, celular | Pendiente |
 
 ## Reglas de negocio
@@ -32,6 +32,10 @@ Diseño aprobado (Figma): `https://www.figma.com/design/cOTTAzNF8ukH7TKtpdjiMt`,
 - **Avisos de plazo:** se revisan cada 5 minutos y salen una vez por plazo. Sin tomar a tiempo: a coordinación (si es urgente, también al equipo presente). Por vencer: al técnico. Vencido: al técnico y a coordinación.
 - **Aviso general:** se ve en «Mis tickets» y llega a la campana de todos, o de quienes pertenecen a la sede elegida.
 - **Impresoras:** se siguen reportando en Incidencias.
+- **Reporte IT:** tickets reportados en el periodo, sin anulados. Los tiempos van en horas hábiles, sin la espera ni el tiempo resuelto antes de reabrir; las compras no entran en los promedios. Lo ven IT, coordinación y quien tiene `tickets.reportes`. PDF A4 vertical; «Exportar Excel» entrega un CSV (el portal no tiene librería de Excel y su política de contenido no admite una externa).
+- **Configuración:** quien tiene `tickets.configurar` o coordina. Nada se borra: personas, categorías, sedes, áreas y listas se apagan, y los tickets conservan lo que usaron. Siempre queda al menos quien coordine, una categoría, una sede y un motivo de espera y de visita no hecha.
+- **Permisos:** la configuración solo los muestra; se cambian en Administración → Roles.
+- **Avisos que se pueden apagar:** ticket nuevo, sin tomar, plazos, ticket tomado, visita, respuestas y resuelto. El resumen diario (8:00, días hábiles) nace apagado.
 - **Correlativo:** `IT-2026-0001`, uno por año, lo asigna el servidor (`ticket_correlativos`).
 
 Todo lo anterior es un valor inicial: sedes, áreas, categorías, plazos, listas y equipo se editan en la configuración del módulo.
@@ -48,7 +52,7 @@ Todo lo anterior es un valor inicial: sedes, áreas, categorías, plazos, listas
 
 - Datos: `database/migrations/` (script `tickets_it_nucleo`).
 - Servidor: `src/modules/tickets/`. Las reglas (quién puede qué, prioridad, plazos) están en `reglas.js`, sin base de datos.
-- Pantallas: `public/modules/tickets/` (rutas `#/mis`, `#/reportar`, `#/ticket/:id`, `#/bandeja`, `#/agenda`, `#/compras`). El menú de cada persona sale de `persona` en `/formulario`. El armazón, las hojas, el visor de fotos y la base de estilos son copia de Incidencias, porque `/modules/<id>` solo se sirve a quien tiene permiso de ese módulo.
+- Pantallas: `public/modules/tickets/` (rutas `#/mis`, `#/reportar`, `#/ticket/:id`, `#/bandeja`, `#/agenda`, `#/compras`, `#/reporte`, `#/config`). El menú de cada persona sale de `persona` en `/formulario`. El armazón, las hojas, el visor de fotos y la base de estilos son copia de Incidencias, porque `/modules/<id>` solo se sirve a quien tiene permiso de ese módulo.
 
 ## API (`/api/tickets`, exige `tickets.ver`)
 
@@ -57,6 +61,9 @@ Todo lo anterior es un valor inicial: sedes, áreas, categorías, plazos, listas
 - Acciones: `POST /:id/` + `tomar`, `asignar`, `devolver`, `visita`, `visita-no-hecha`, `otra-fecha`, `espera`, `reanudar`, `responder`, `resolver`, `confirmar`, `firma` (`medio=pantalla|papel`, `nombre`, un archivo en `fotos`), `sigue-fallando`, `reabrir`, `anular`, `duplicado`, `prioridad`, `aprobar`, `rechazar`, `contacto`, `a-mi-tambien`, `comentarios`. `resolver`, `firma` y `comentarios` exigen `idempotencyKey`.
 - El detalle devuelve `acciones`: las pantallas muestran solo esos botones.
 - Aviso general: `GET|POST /avisos`, `DELETE /avisos/:id`. Ausencias: `GET|POST /ausencias`, `DELETE /ausencias/:id`.
+
+- Reporte: `GET /reporte`, `/reporte.pdf`, `/reporte.csv` (`desde`, `hasta`, `sedeId` o `remotas`, `categoriaId`, `tecnicoId`).
+- Configuración: `GET /config`; `POST /config/` + `equipo`, `categorias`, `prioridades`, `sedes`, `listas`, `reglas`; `DELETE /config/equipo/:id`, `/config/listas/:id`.
 
 ## Comprobación
 

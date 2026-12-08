@@ -9,7 +9,15 @@ const PARAMETROS = [
   { clave: 'dias_reapertura', defecto: 7, min: 0, max: 60, etiqueta: 'Permitir reabrir durante (días)' },
   { clave: 'porcentaje_por_vencer', defecto: 25, min: 5, max: 90, etiqueta: 'Avisar «por vencer» cuando falte (%)' },
   { clave: 'fotos_por_envio', defecto: 3, min: 1, max: 10, etiqueta: 'Archivos por envío' },
-  { clave: 'reportes_por_usuario', defecto: 20, min: 1, max: 200, etiqueta: 'Reportes por persona en 24 horas' }
+  { clave: 'reportes_por_usuario', defecto: 20, min: 1, max: 200, etiqueta: 'Reportes por persona en 24 horas' },
+  // Avisos de la campana: 1 = se envía.
+  { clave: 'aviso_nuevos', defecto: 1, min: 0, max: 1, etiqueta: 'Ticket nuevo' },
+  { clave: 'aviso_sin_tomar', defecto: 1, min: 0, max: 1, etiqueta: 'Sin tomar a tiempo' },
+  { clave: 'aviso_plazos', defecto: 1, min: 0, max: 1, etiqueta: 'Plazo por vencer y vencido' },
+  { clave: 'aviso_resumen', defecto: 0, min: 0, max: 1, etiqueta: 'Resumen diario' },
+  { clave: 'aviso_tomado', defecto: 1, min: 0, max: 1, etiqueta: 'Alguien tomó su ticket' },
+  { clave: 'aviso_visita', defecto: 1, min: 0, max: 1, etiqueta: 'Visita programada o cambiada' },
+  { clave: 'aviso_respuestas', defecto: 1, min: 0, max: 1, etiqueta: 'Respuesta de IT y ticket resuelto' }
 ];
 
 function convertir(def, valor) {

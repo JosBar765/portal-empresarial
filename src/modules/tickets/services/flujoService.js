@@ -11,6 +11,7 @@ const alcance = require('./alcanceService');
 const archivos = require('./archivoService');
 const avisos = require('./avisosService');
 const reglas = require('../reglas');
+const parametros = require('../parametros');
 const { PERMISO, ESTADO, PRIORIDADES, MODALIDADES, CALIFICACIONES } = require('../constantes');
 
 const { obligatorio, anydeskValido, noExiste, CLAVE } = ticketService;
@@ -173,7 +174,7 @@ class FlujoService {
   responder(usuario, id, datos) {
     return this._aplicar(usuario, id, 'responder', async (ctx) => ({
       campos: { estado: ESTADO.EN_ATENCION, espera_motivo_id: null, espera_revisar: null, ...this._reanudarCampos(ctx) },
-      eventos: [{ tipo: 'comentario', texto: obligatorio(datos.texto, 1000, 'Escribe tu respuesta.') }],
+      eventos: [{ tipo: 'comentario', texto: obligatorio(datos.texto, 1000, 'Escribe tu respuesta.') }, { tipo: 'reanudacion', texto: 'Se reanudó con la respuesta.' }],
       aviso: { tipo: 'ticket_respuesta', destinatarios: [ctx.ticket.tecnico_id], mensaje: `${usuario.nombre} respondió en ${ctx.ticket.correlativo}.` }
     }));
   }
@@ -378,7 +379,8 @@ class FlujoService {
       throw error;
     }
     // Una nota interna solo avisa al técnico; el resto, también a quien reportó.
-    const destinatarios = interno ? [ticket.tecnico_id] : [ticket.tecnico_id, ticket.solicitante_id];
+    const avisarSolicitante = usuario.id === ticket.solicitante_id || (await parametros.valores()).aviso_respuestas;
+    const destinatarios = interno ? [ticket.tecnico_id] : [ticket.tecnico_id, avisarSolicitante ? ticket.solicitante_id : null];
     await avisos.cambio({
       ticketId: id, actorId: usuario.id, tipo: 'ticket_comentario', destinatarios, involucrados: [usuario.id],
       mensaje: `${usuario.nombre} escribió en ${ticket.correlativo}.`

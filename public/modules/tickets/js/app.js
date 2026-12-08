@@ -1,5 +1,5 @@
 // public/modules/tickets/js/app.js
-// Orquestador de Tickets IT: sesión, avisos en vivo, menú y rutas (#/mis, #/reportar, #/ticket/:id, #/bandeja, #/agenda, #/compras).
+// Orquestador de Tickets IT: sesión, avisos en vivo, menú y rutas (#/mis, #/reportar, #/ticket/:id, #/bandeja, #/agenda, #/compras, #/reporte, #/config).
 import { state } from './state.js';
 import { $, montar } from './utils/dom.js';
 import { iniciales } from './utils/formato.js';
@@ -11,6 +11,8 @@ import { mostrarDetalle } from './views/detalle.js';
 import { mostrarBandeja } from './views/bandeja.js';
 import { mostrarAgenda } from './views/agenda.js';
 import { mostrarCompras } from './views/compras.js';
+import { mostrarReporte } from './views/reporte.js';
+import { mostrarConfig } from './views/config.js';
 import { cargando, mostrarError, sinAcceso } from './views/estados.js';
 
 const esIT = () => state.catalogo.persona.equipo || state.catalogo.persona.coordina;
@@ -43,6 +45,8 @@ async function abrir() {
     else if (nombre === 'bandeja') vista = esIT() ? await mostrarBandeja(cont) : sinAcceso(cont);
     else if (nombre === 'agenda') vista = esIT() ? await mostrarAgenda(cont) : sinAcceso(cont);
     else if (nombre === 'compras') vista = persona.aprueba ? await mostrarCompras(cont) : sinAcceso(cont);
+    else if (nombre === 'reporte') vista = persona.reportes || persona.coordina ? await mostrarReporte(cont) : sinAcceso(cont);
+    else if (nombre === 'config') vista = persona.configura ? await mostrarConfig(cont) : sinAcceso(cont);
     else { window.location.hash = `#/${inicio()}`; return; }
     state.vista = vista || {};
   } catch (error) {

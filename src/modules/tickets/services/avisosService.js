@@ -3,6 +3,13 @@
 const notificacionService = require('../../../core/notifications/notificacionService');
 const socketManager = require('../../../core/websocket/socketManager');
 const catalogoRepository = require('../repositories/catalogoRepository');
+const parametros = require('../parametros');
+
+// Avisos que se pueden apagar en la configuración.
+const INTERRUPTOR = {
+  ticket_nuevo: 'aviso_nuevos', ticket_sin_tomar: 'aviso_sin_tomar', ticket_por_vencer: 'aviso_plazos', ticket_vencido: 'aviso_plazos',
+  ticket_tomado: 'aviso_tomado', ticket_visita: 'aviso_visita', ticket_resuelto: 'aviso_respuestas'
+};
 
 const unicos = (ids, sin) => [...new Set(ids.filter(id => id && id !== sin))];
 
@@ -10,7 +17,8 @@ class AvisosService {
   // `destinatarios` reciben aviso; `involucrados` (y ellos) solo refrescan su pantalla.
   async cambio({ ticketId, actorId = null, tipo, mensaje, destinatarios = [], involucrados = [], nivel = 'info' }) {
     try {
-      const avisar = unicos(destinatarios, actorId);
+      const apagado = INTERRUPTOR[tipo] && !(await parametros.valores())[INTERRUPTOR[tipo]];
+      const avisar = apagado ? [] : unicos(destinatarios, actorId);
       if (avisar.length) {
         await notificacionService.registrar(avisar, { modulo: 'tickets', tipo, referenciaTipo: 'ticket', referenciaId: ticketId, nivel, mensaje });
       }
@@ -28,6 +36,14 @@ class AvisosService {
       await notificacionService.registrar(avisar, { modulo: 'tickets', tipo: 'ticket_aviso_general', referenciaTipo: 'aviso', referenciaId: avisoId, nivel: falla ? 'alerta' : 'info', mensaje });
     } catch (error) {
       console.error('[Tickets] No se pudo enviar el aviso general:', error.message);
+    }
+  }
+
+  async resumen(destinatarios, mensaje) {
+    try {
+      await notificacionService.registrar(destinatarios, { modulo: 'tickets', tipo: 'ticket_resumen', referenciaTipo: 'resumen', referenciaId: 0, nivel: 'info', mensaje });
+    } catch (error) {
+      console.error('[Tickets] No se pudo enviar el resumen diario:', error.message);
     }
   }
 

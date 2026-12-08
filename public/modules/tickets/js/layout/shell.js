@@ -64,6 +64,8 @@ export function ajustarMenu(persona) {
   mostrar('bandeja', it);
   mostrar('agenda', it);
   mostrar('compras', persona.aprueba);
+  mostrar('reporte', persona.reportes || persona.coordina);
+  mostrar('config', persona.configura);
 }
 
 export function marcarActivo(ruta) {

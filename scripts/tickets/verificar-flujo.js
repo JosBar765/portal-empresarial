@@ -398,6 +398,93 @@ async function verificar() {
   r = await t1('GET', '/personas?q=Reporta');
   prueba('La búsqueda de personas dice su sede', r.status === 200 && r.datos.some(p => p.sede), como_json(r));
 
+  console.log('\nReporte IT');
+  const bajarF5 = async (usuario, permisos, ruta) => {
+    const res = await fetch(`${base}${ruta}`, { headers: { 'x-usuario': String(usuario), 'x-permisos': permisos.join(',') } });
+    return { status: res.status, tipo: res.headers.get('content-type'), cuerpo: Buffer.from(await res.arrayBuffer()) };
+  };
+  r = await rep('GET', '/reporte');
+  prueba('Quien solo reporta no ve el reporte', r.status === 403, como_json(r));
+  r = await t1('GET', '/reporte');
+  prueba('IT ve las cifras del mes', r.status === 200 && r.datos.cifras.recibidos > 0 && r.datos.cifras.resueltos <= r.datos.cifras.recibidos && !r.datos.filas, como_json(r));
+  prueba('…con sede, categoría y técnico', r.datos.porSede.length > 0 && r.datos.porCategoria.length > 0 && r.datos.tecnicos.length > 0, como_json(r));
+  prueba('Las categorías se juntan en cinco como máximo', r.datos.porCategoria.length <= 5);
+  r = await t1('GET', '/reporte?desde=2020-01-01&hasta=2020-01-31');
+  prueba('Un periodo sin tickets sale en cero', r.status === 200 && r.datos.cifras.recibidos === 0 && r.datos.cifras.a_tiempo === null, como_json(r));
+  r = await t1('GET', '/reporte?desde=2026-02-01&hasta=2026-01-01');
+  prueba('Un rango al revés se rechaza', r.status === 400, como_json(r));
+  let a = await bajarF5(T1, P_TECNICO, '/reporte.pdf?lista=1');
+  prueba('El reporte baja en PDF', a.status === 200 && a.tipo === 'application/pdf' && a.cuerpo.subarray(0, 4).toString() === '%PDF', a.status);
+  a = await bajarF5(T1, P_TECNICO, '/reporte.csv');
+  prueba('…y en CSV para Excel', a.status === 200 && a.cuerpo.toString('utf8').includes('"Ticket","Reportado"'), a.status);
+  a = await bajarF5(R, P_REPORTA, '/reporte.csv');
+  prueba('Quien solo reporta no lo descarga', a.status === 403, a.status);
+  const { celda } = require('../../src/modules/tickets/services/reporteArchivoService');
+  prueba('Un asunto que parece fórmula se guarda como texto', celda('=1+1') === `"'=1+1"` && celda('Normal') === '"Normal"');
+
+  console.log('\nConfiguración');
+  r = await t1('GET', '/config');
+  prueba('Un técnico que no coordina no configura', r.status === 403, como_json(r));
+  r = await coord('GET', '/config');
+  prueba('Coordinación ve toda la configuración', r.status === 200 && r.datos.equipo.length >= 2 && r.datos.categorias.length > 5 && r.datos.sedes.length > 2 && r.datos.permisos.filas.length === 7, como_json(r));
+  const equipoInicialF5 = r.datos.equipo;
+  // La base puede traer otra persona que coordina: aquí debe quedar una sola.
+  await db.query('UPDATE ticket_tecnicos SET coordina = 0 WHERE usuario_id <> ?', [J0], 'tp:un_coordinador');
+  r = await coord('POST', '/config/equipo', { usuarioId: J0, coordina: false, avisarNuevos: true });
+  prueba('No se puede quedar sin quien coordine', r.status === 409, como_json(r));
+  r = await coord('DELETE', `/config/equipo/${J0}`);
+  prueba('…ni quitando a esa persona', r.status === 409, como_json(r));
+  r = await coord('POST', '/config/equipo', { usuarioId: O, coordina: false, avisarNuevos: false });
+  prueba('Agrega a alguien al equipo', r.status === 200 && r.datos.equipo.length === equipoInicialF5.length + 1 && r.datos.equipo.some(e => e.id === O && e.puede_atender !== undefined), como_json(r));
+  r = await coord('DELETE', `/config/equipo/${O}`);
+  prueba('…y lo quita', r.status === 200 && !r.datos.equipo.some(e => e.id === O), como_json(r));
+
+  r = await coord('POST', '/config/categorias', { nombre: `Prueba ${marca}`, tipo: 'solicitud', plazoCantidad: 2, plazoUnidad: 'dias' });
+  const nuevaF5 = r.datos.categorias?.find(c => c.nombre === `Prueba ${marca}`);
+  prueba('Crea una categoría de solicitud con plazo', r.status === 200 && nuevaF5 && nuevaF5.prioridad === 'baja' && nuevaF5.plazo_cantidad === 2, como_json(r));
+  r = await coord('POST', '/config/categorias', { nombre: `Prueba ${marca}`, tipo: 'falla' });
+  prueba('No repite el nombre', r.status === 409, como_json(r));
+  r = await coord('POST', '/config/categorias', { id: nuevaF5.id, nombre: nuevaF5.nombre, tipo: 'falla', activo: false });
+  const apagadaF5 = r.datos.categorias?.find(c => c.id === nuevaF5.id);
+  prueba('Al editar se oculta, y el tipo no cambia', r.status === 200 && !apagadaF5.activo && apagadaF5.tipo === 'solicitud', como_json(r));
+
+  const plazosAntes = (await coord('GET', '/config')).datos.prioridades;
+  const enHoras = plazosAntes.map(p => ({ codigo: p.codigo, tomar: p.minutos_tomar / 60, resolver: p.minutos_resolver / 60 }));
+  r = await coord('POST', '/config/prioridades', { prioridades: enHoras.map(p => (p.codigo === 'alta' ? { ...p, resolver: 0.1 } : p)) });
+  prueba('Resolver no puede ser menor que tomar', r.status === 400, como_json(r));
+  r = await coord('POST', '/config/prioridades', { prioridades: enHoras });
+  prueba('Guarda los plazos en minutos', r.status === 200 && r.datos.prioridades.every((p, i) => p.minutos_resolver === plazosAntes[i].minutos_resolver), como_json(r));
+
+  r = await coord('POST', '/config/sedes', { nombre: `Bodega ${marca}`, atencion: 'presencial', areas: ['Recepción', 'recepción', 'Patio'] });
+  const bodegaF5 = r.datos.sedes?.find(s => s.nombre === `Bodega ${marca}`);
+  prueba('Crea una sede con sus áreas, sin repetirlas', r.status === 200 && bodegaF5 && bodegaF5.areas.length === 2, como_json(r));
+  r = await coord('POST', '/config/sedes', { id: bodegaF5.id, nombre: bodegaF5.nombre, atencion: 'remota', areas: ['Patio'], activo: false });
+  const cambiadaF5 = r.datos.sedes?.find(s => s.id === bodegaF5.id);
+  prueba('Edita la sede: quita un área y la apaga', r.status === 200 && cambiadaF5.areas.join() === 'Patio' && !cambiadaF5.activo && cambiadaF5.atencion === 'remota', como_json(r));
+
+  r = await coord('POST', '/config/listas', { lista: 'causa', texto: `Causa ${marca}` });
+  const causaF5 = r.datos.listas?.causa.find(x => x.texto === `Causa ${marca}`);
+  prueba('Agrega a una lista', r.status === 200 && Boolean(causaF5), como_json(r));
+  r = await coord('DELETE', `/config/listas/${causaF5.id}`);
+  prueba('…y lo quita', r.status === 200 && !r.datos.listas.causa.some(x => x.id === causaF5.id), como_json(r));
+
+  r = await coord('POST', '/config/reglas', { dias_reapertura: 999 });
+  prueba('Una regla fuera de rango se rechaza', r.status === 400, como_json(r));
+  r = await coord('POST', '/config/reglas', { aviso_tomado: 0 });
+  prueba('Guarda un aviso apagado', r.status === 200 && r.datos.parametros.aviso_tomado === 0, como_json(r));
+  const ZF5 = (await rep('POST', '', reporte())).datos.ticket.id;
+  await t1('POST', `/${ZF5}/tomar`);
+  const avisosF5 = (await db.query("SELECT COUNT(*) AS n FROM notificaciones WHERE tipo = 'ticket_tomado' AND referencia_id = ?", [ZF5], 'tp:apagado'))[0].n;
+  prueba('…y ya no se envía', avisosF5 === 0, avisosF5);
+  await coord('POST', '/config/reglas', { aviso_tomado: 1, aviso_resumen: 1 });
+  await db.query("DELETE FROM parametros_sistema WHERE clave = 'tickets.resumen_enviado'", [], 'tp:resumen');
+  const watchF5 = require('../../src/modules/tickets/cierreWatcher');
+  const primeroF5 = await watchF5.resumenDiario('2026-12-09 08:05:00');
+  const segundoF5 = await watchF5.resumenDiario('2026-12-09 09:00:00');
+  const tempranoF5 = await watchF5.resumenDiario('2026-12-10 07:00:00');
+  prueba('El resumen diario sale una vez, desde las 8', primeroF5 === true && segundoF5 === false && tempranoF5 === false, [primeroF5, segundoF5, tempranoF5].join());
+  await coord('POST', '/config/reglas', { aviso_resumen: 0 });
+
   console.log('\nCorrelativos');
   const codigos = (await db.query('SELECT correlativo FROM tickets WHERE creado_por IN (?) ORDER BY id', [ids], 'tp:codigos')).map(c => c.correlativo);
   prueba('Sin códigos repetidos', new Set(codigos).size === codigos.length, codigos.join(', '));

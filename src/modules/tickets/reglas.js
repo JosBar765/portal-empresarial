@@ -124,5 +124,5 @@ const dentroDeReapertura = (momento, cerradoEn, dias) => Boolean(cerradoEn) && a
 
 module.exports = {
   ACCIONES, permite, accionesPosibles, prioridadDeFalla, ahora, aMs, plazos, sumarMinutos, minutosAlDetener, reanudarPlazo,
-  semaforo, errorDeVisita, horarioDe, venceConfirmacion, finDeReapertura, dentroDeReapertura, finDelDiaHabil
+  semaforo, errorDeVisita, horarioDe, venceConfirmacion, finDeReapertura, dentroDeReapertura, finDelDiaHabil, minutosEntre, esDiaLaboral
 };

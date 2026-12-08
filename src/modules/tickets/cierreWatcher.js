@@ -5,6 +5,7 @@ const db = require('../../config/database');
 const calendarioService = require('../../core/calendario/calendarioService');
 const tickets = require('./repositories/ticketRepository');
 const catalogo = require('./repositories/catalogoRepository');
+const configRepository = require('./repositories/configRepository');
 const ticketService = require('./services/ticketService');
 const avisos = require('./services/avisosService');
 const parametros = require('./parametros');
@@ -62,11 +63,30 @@ async function avisarPlazos(ahora = reglas.ahora()) {
   return enviados;
 }
 
+// Un solo resumen por día hábil, a partir de las 8:00.
+async function resumenDiario(ahora = reglas.ahora()) {
+  const [config, cfg] = await Promise.all([parametros.valores(), calendarioService.cargar()]);
+  const hoy = ahora.slice(0, 10);
+  if (!config.aviso_resumen || ahora.slice(11, 13) < '08' || !reglas.esDiaLaboral(cfg, hoy)) return false;
+  const [anterior] = await catalogo.parametros(`${parametros.PREFIJO}resumen_enviado`);
+  if (anterior && anterior.valor === hoy) return false;
+  await configRepository.guardarParametro(`${parametros.PREFIJO}resumen_enviado`, hoy);
+  const [equipo, filas] = await Promise.all([catalogo.equipo(), tickets.listar({ estados: [ESTADO.NUEVO, ESTADO.EN_ATENCION, ESTADO.VISITA], limite: 1000 })]);
+  const lista = await ticketService._conSemaforo(filas, config, ahora);
+  const sinTomar = lista.filter(t => t.estado === ESTADO.NUEVO).length;
+  const vencidos = lista.filter(t => t.semaforo && t.semaforo.situacion === 'vencido').length;
+  for (const t of equipo.filter(e => !e.ausente)) {
+    await avisos.resumen([t.id], `Resumen de hoy: ${sinTomar} sin tomar, ${vencidos} vencidos y ${t.visitas_hoy} visitas tuyas.`);
+  }
+  return true;
+}
+
 async function revisar() {
   try {
     const n = await cerrarVencidos();
     if (n) console.log(`[CierreTickets] Cerrados por falta de respuesta: ${n}.`);
     await avisarPlazos();
+    await resumenDiario();
   } catch (error) {
     console.error('[CierreTickets] No se pudo revisar:', error.message);
   }
@@ -77,4 +97,4 @@ function iniciar() {
   setInterval(revisar, INTERVALO_MS);
 }
 
-module.exports = { iniciar, cerrarVencidos, avisarPlazos };
+module.exports = { iniciar, cerrarVencidos, avisarPlazos, resumenDiario };
