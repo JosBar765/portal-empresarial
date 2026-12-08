@@ -17,8 +17,9 @@ const fechaValida = (v) => FECHA.test(String(v)) && !Number.isNaN(Date.parse(v))
 class EquipoService {
   async _it(usuario) {
     const persona = await alcance.persona(usuario);
-    if (!persona.equipo && !persona.coordina) throw new ErrorDeNegocio('Eso lo hace el equipo IT.', 403);
-    return persona;
+    if (!persona.equipo && !persona.coordina && !persona.configura) throw new ErrorDeNegocio('Eso lo hace el equipo IT.', 403);
+    // Quien configura el módulo maneja las ausencias como quien coordina.
+    return { ...persona, coordina: persona.coordina || persona.configura };
   }
 
   avisos() {

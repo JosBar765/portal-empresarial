@@ -4,6 +4,9 @@
 import { h, icono, $ } from '../utils/dom.js';
 
 let contador = 0;
+const abiertas = new Set();
+
+export const cerrarHojas = () => [...abiertas].forEach(cerrarla => cerrarla());
 
 // acciones: [{ texto, tipo: 'primario' | 'peligro' | 'secundario', alHacerClic: async (hoja) => {...} }]
 // `alHacerClic` puede lanzar un error: se muestra dentro de la hoja con el detalle por campo (error.campos).
@@ -28,11 +31,15 @@ export function abrirHoja({ titulo, subtitulo, contenido, acciones = [], cancela
   const enfocables = () => Array.from(caja.querySelectorAll('button:not([disabled]), input:not([disabled]):not([type="file"]), select:not([disabled]), textarea:not([disabled]), a[href]')).filter(el => el.offsetParent !== null || el === document.activeElement);
   const cerrar = () => {
     if (ocupada) return;
+    abiertas.delete(forzar);
     document.removeEventListener('keydown', alTeclear, true);
     overlay.remove();
     document.body.classList.remove('tkt-sin-scroll');
     if (anterior && anterior.focus) anterior.focus();
   };
+  // El envío en curso sigue su camino; solo se quita la hoja.
+  const forzar = () => { ocupada = false; cerrar(); };
+  abiertas.add(forzar);
   function alTeclear(e) {
     if (!overlay.isConnected || document.querySelector('.tkt-visor')) return;
     if (e.key === 'Escape') { e.stopPropagation(); cerrar(); return; }

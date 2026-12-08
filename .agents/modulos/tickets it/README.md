@@ -13,7 +13,7 @@ Diseño aprobado (Figma): `https://www.figma.com/design/cOTTAzNF8ukH7TKtpdjiMt`,
 | 3 | Pantallas: reportar, mis tickets, ficha, bandeja, agenda y compras; módulo visible en el portal | Hecha |
 | 4 | Firma, orden en PDF y avisos de plazo (por vencer, vencido, urgente sin tomar) | Hecha |
 | 5 | Reporte IT (pantalla, PDF y CSV para Excel) y configuración | Hecha |
-| 6 | Pruebas por rol, seguridad, celular | Pendiente |
+| 6 | Pruebas por rol, seguridad, celular | Hecha en local (falta una revisión de código por otra persona) |
 
 ## Reglas de negocio
 
@@ -42,9 +42,9 @@ Todo lo anterior es un valor inicial: sedes, áreas, categorías, plazos, listas
 
 ## Antes de publicar
 
-- Cargar los feriados de Guatemala (si no, los plazos corren en días de asueto).
+- Cargar los feriados de Guatemala en Administración → Horarios (si no, los plazos corren en días de asueto). El calendario es de todo el portal: afecta también a los demás módulos.
 - Crear el bucket de Storage de Tickets y su variable de entorno en cada ambiente antes de desplegar.
-- Apagar la categoría «Redes y cómputo» de Incidencias (sin borrar historial), en un script del lanzamiento.
+- Al publicar, correr una vez `scripts/tickets/lanzamiento.sql`: apaga la categoría «Redes y cómputo» de Incidencias sin borrar historial.
 - Sesión única del portal: con la computadora abierta, el técnico no puede entrar desde el celular. Pendiente de decisión del dueño.
 - Confirmar las áreas sembradas y que las tiendas `MTC` y `MTS` corresponden al Edificio MT.
 
@@ -72,3 +72,7 @@ Sobre una base desechable con las migraciones aplicadas:
 ```
 node --require ./scripts/security/stub-storage.js scripts/tickets/verificar-flujo.js
 ```
+
+Además del flujo, recorre todas las rutas del módulo sin `tickets.ver`, sobre un ticket ajeno y como quien solo reporta: una ruta nueva sin control hace fallar la comprobación.
+
+Comprobado en el navegador (fase 6): las rutas piden sesión; las pantallas de IT niegan el acceso; el texto con código se muestra como texto; se rechazan archivos falsos, SVG o de más de 5 MB; sin red el reporte se conserva y «Reintentar» no lo duplica; nada se desborda a 390 px.

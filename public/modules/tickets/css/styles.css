@@ -783,3 +783,6 @@ button.tkt-kpi { display: flex; flex-direction: column; align-items: flex-start;
   .tkt-matriz-caja.tkt-tabla-contenedor { display: block; }
   .tkt-matriz th, .tkt-matriz td { padding: 6px; white-space: normal; }
 }
+
+/* El dedo necesita más alto que el texto del enlace. */
+@media (max-width: 640px) { .tkt-form-lateral .tkt-enlace { min-height: 44px; } }

@@ -84,8 +84,9 @@ class TicketRepository {
     if (f.solicitanteId) { donde.push('t.solicitante_id = ?'); params.push(f.solicitanteId); }
     if (f.exceptoId) { donde.push('t.id <> ?'); params.push(f.exceptoId); }
     if (f.q) {
-      donde.push('(t.correlativo LIKE ? OR t.asunto LIKE ? OR t.solicitante_nombre LIKE ? OR t.anydesk LIKE ?)');
-      params.push(como(f.q), como(f.q), como(f.q), como(f.q));
+      const anydesk = f.mios ? '(t.anydesk LIKE ? AND (t.solicitante_id = ? OR t.creado_por = ?))' : 't.anydesk LIKE ?';
+      donde.push(`(t.correlativo LIKE ? OR t.asunto LIKE ? OR t.solicitante_nombre LIKE ? OR ${anydesk})`);
+      params.push(como(f.q), como(f.q), como(f.q), como(f.q), ...(f.mios ? [f.mios, f.mios] : []));
     }
     // Primero lo que vence antes; lo que no tiene plazo, por llegada.
     return db.query(

@@ -14,6 +14,7 @@ import { mostrarCompras } from './views/compras.js';
 import { mostrarReporte } from './views/reporte.js';
 import { mostrarConfig } from './views/config.js';
 import { cargando, mostrarError, sinAcceso } from './views/estados.js';
+import { cerrarHojas } from './components/modal.js';
 
 const esIT = () => state.catalogo.persona.equipo || state.catalogo.persona.coordina;
 const inicio = () => (esIT() ? 'bandeja' : 'mis');
@@ -120,7 +121,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   ajustarMenu(state.catalogo.persona);
   ordenarMenu(state.catalogo.persona);
   iniciarSocket();
-  window.addEventListener('hashchange', abrir);
+  window.addEventListener('hashchange', () => { cerrarHojas(); abrir(); });
   await abrir();
   window.centroNotificaciones?.abrirPendiente();
 });

@@ -95,13 +95,18 @@ class ConfigService {
     return { columnas: columnas.map(c => c[0]), filas: acciones.map(([accion, puede]) => ({ accion, valores: columnas.map(c => puede(c[1])) })) };
   }
 
+  _unicaQueCoordina(equipo, usuarioId) {
+    const efectivas = equipo.filter(e => e.coordina && e.puede_atender);
+    return efectivas.length === 1 && efectivas[0].id === usuarioId;
+  }
+
   async guardarTecnico(usuario, datos) {
     await this._configura(usuario);
     const usuarioId = idObligatorio(datos.usuarioId);
     if (!(await catalogo.usuarioActivo(usuarioId))) throw new ErrorDeNegocio('Esa persona ya no tiene una cuenta activa.', 400);
     const equipo = await config.equipo();
     const coordina = si(datos.coordina);
-    if (!coordina && !equipo.some(e => e.coordina && e.id !== usuarioId)) throw new ErrorDeNegocio('Debe quedar al menos una persona que coordine.', 409);
+    if (!coordina && this._unicaQueCoordina(equipo, usuarioId)) throw new ErrorDeNegocio('Debe quedar al menos una persona que coordine.', 409);
     await config.guardarTecnico(usuarioId, { coordina, avisarNuevos: si(datos.avisarNuevos) });
     return this.todo(usuario);
   }
@@ -111,7 +116,7 @@ class ConfigService {
     const equipo = await config.equipo();
     const persona = equipo.find(e => e.id === idObligatorio(id));
     if (!persona) throw new ErrorDeNegocio('Esa persona ya no está en el equipo.', 404);
-    if (persona.coordina && equipo.filter(e => e.coordina).length === 1) throw new ErrorDeNegocio('Debe quedar al menos una persona que coordine.', 409);
+    if (this._unicaQueCoordina(equipo, persona.id)) throw new ErrorDeNegocio('Debe quedar al menos una persona que coordine.', 409);
     if (persona.abiertos) throw new ErrorDeNegocio(`Primero reasigna sus ${persona.abiertos} tickets abiertos.`, 409);
     await config.quitarTecnico(persona.id);
     return this.todo(usuario);

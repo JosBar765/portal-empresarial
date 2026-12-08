@@ -20,7 +20,7 @@ const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const noExiste = () => new ErrorDeNegocio('Ese ticket no existe o no puedes verlo.', 404);
 
 // Lo que no ve quien solo sigue el ticket de otra persona.
-const PRIVADOS = ['telefono', 'anydesk', 'ubicacion', 'descripcion', 'firma_url', 'firma_nombre', 'firma_url', 'firma_nombre'];
+const PRIVADOS = ['telefono', 'anydesk', 'ubicacion', 'descripcion', 'firma_url', 'firma_nombre'];
 const reservar = (t) => ({ ...t, ...Object.fromEntries(PRIVADOS.map(c => [c, null])) });
 
 const texto = (valor, max) => String(valor ?? '').trim().slice(0, max);
@@ -59,7 +59,7 @@ class TicketService {
 
   async personas(usuario, { q }) {
     const persona = await alcance.persona(usuario);
-    if (!persona.equipo) throw new ErrorDeNegocio('Solo el equipo IT puede crear tickets a nombre de otra persona.', 403);
+    if (!persona.equipo && !persona.configura) throw new ErrorDeNegocio('Solo el equipo IT puede crear tickets a nombre de otra persona.', 403);
     const busqueda = texto(q, 60);
     return busqueda.length < 2 ? [] : catalogo.personas(busqueda);
   }
@@ -232,7 +232,9 @@ class TicketService {
         ...(sigue ? reservar(vista) : vista), confirmar_antes: confirmarAntes, reabrir_hasta: reabrirHasta,
         principal: enlaces[0], anterior: enlaces[1]
       },
-      eventos: sigue ? eventos.filter(e => !['comentario', 'otra_fecha', 'reapertura'].includes(e.tipo)) : eventos,
+      eventos: sigue
+        ? eventos.filter(e => !['comentario', 'otra_fecha', 'reapertura'].includes(e.tipo)).map(e => (e.tipo === 'cierre' ? { ...e, texto: 'El ticket se cerró.' } : e))
+        : eventos,
       archivos: sigue ? [] : lista,
       visitas,
       anteriores: anteriores.map(t => ({ id: t.id, correlativo: t.correlativo, asunto: t.asunto, estado: t.estado })),

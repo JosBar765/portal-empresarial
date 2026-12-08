@@ -485,6 +485,65 @@ async function verificar() {
   prueba('El resumen diario sale una vez, desde las 8', primeroF5 === true && segundoF5 === false && tempranoF5 === false, [primeroF5, segundoF5, tempranoF5].join());
   await coord('POST', '/config/reglas', { aviso_resumen: 0 });
 
+  console.log('\nSeguridad: todas las rutas');
+  const todas = require('../../src/modules/tickets/routes').stack.filter(x => x.route)
+    .map(x => ({ metodo: Object.keys(x.route.methods)[0].toUpperCase(), ruta: x.route.path }));
+  // Abiertas a cualquiera con `tickets.ver`: cada una entrega solo lo propio o catálogos.
+  const ABIERTAS = ['GET /formulario', 'GET /similares', 'GET /resumen', 'GET /plazo', 'GET /avisos', 'GET /', 'POST /'];
+  const propio = (await rep('POST', '', reporte({ categoriaId: compra, impacto: undefined, asunto: 'Compra privada' }))).datos.ticket.id;
+  const nadie = como(O, []);
+  const fallan = { sinVer: [], ajeno: [], gestion: [] };
+  for (const { metodo, ruta } of todas) {
+    const url = ruta.replace(':id', String(propio));
+    const cuerpo = metodo === 'POST' ? { idempotencyKey: `sec-${marca}-${++n}` } : undefined;
+    let res = await nadie(metodo, url, cuerpo);
+    if (res.status !== 403) fallan.sinVer.push(`${metodo} ${ruta} ${res.status}`);
+    if (ABIERTAS.includes(`${metodo} ${ruta}`)) continue;
+    res = await otro(metodo, url, cuerpo);
+    const deUnTicket = ruta.startsWith('/:id');
+    if (res.status !== (deUnTicket ? 404 : 403)) (deUnTicket ? fallan.ajeno : fallan.gestion).push(`${metodo} ${ruta} ${res.status}`);
+  }
+  prueba(`Sin «tickets.ver», las ${todas.length} rutas se niegan`, todas.length > 45 && !fallan.sinVer.length, fallan.sinVer.join('; '));
+  prueba('Un ticket ajeno responde «no existe» en todas sus rutas', !fallan.ajeno.length, fallan.ajeno.join('; '));
+  prueba('Lo de IT, reporte y configuración se niega a quien solo reporta', !fallan.gestion.length, fallan.gestion.join('; '));
+  r = await rep('GET', `/${propio}`);
+  prueba('…y el ticket quedó como estaba', r.status === 200 && r.datos.ticket.estado === 'por_aprobar', como_json(r));
+  for (const [quien, actor] of [['quien solo reporta', otro], ['rol técnico fuera del equipo', sinEquipo], ['gerencia', jefe]]) {
+    r = await actor('GET', '/?vista=bandeja');
+    prueba(`La bandeja se niega a ${quien}`, r.status === 403, como_json(r));
+  }
+  r = await t1('GET', '/?vista=compras');
+  prueba('Un técnico no ve las compras por aprobar', r.status === 403, como_json(r));
+  r = await jefe('POST', '/config/reglas', { dias_reapertura: 1 });
+  prueba('Gerencia ve el reporte pero no configura', r.status === 403 && (await jefe('GET', '/reporte')).status === 200, como_json(r));
+
+  console.log('\nSeguridad: privacidad y configuración');
+  const falla = (await rep('POST', '', reporte({ anydesk: '987 654 321', asunto: 'Caída compartida' }))).datos.ticket.id;
+  await otro('POST', `/${falla}/a-mi-tambien`);
+  r = await otro('GET', '/?q=987%20654');
+  prueba('Quien solo sigue no encuentra el ticket buscando el AnyDesk ajeno', r.status === 200 && !r.datos.some(x => x.id === falla), como_json(r));
+  r = await rep('GET', '/?q=987%20654');
+  prueba('…quien reportó sí', r.datos.some(x => x.id === falla), como_json(r));
+  await t1('POST', `/${falla}/tomar`);
+  await t1('POST', `/${falla}/resolver`, { modalidad: 'remota', solucion: 'Listo', idempotencyKey: `sec-${marca}-${++n}` });
+  await rep('POST', `/${falla}/confirmar`, { comentario: 'Mi clave es secreta' });
+  r = await otro('GET', `/${falla}`);
+  prueba('Quien solo sigue no lee el comentario de cierre ni los datos de contacto', r.status === 200 && !JSON.stringify(r.datos).includes('secreta') && !r.datos.ticket.telefono && !r.datos.ticket.anydesk, como_json(r));
+  const configurador = como(J, [...P_REPORTA, 'tickets.configurar']);
+  r = await configurador('GET', '/personas?q=Otra');
+  prueba('Quien configura sin ser del equipo puede buscar personas', r.status === 200 && r.datos.length > 0, como_json(r));
+  const manana = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  r = await configurador('POST', '/ausencias', { usuarioId: T2, desde: manana, hasta: manana });
+  prueba('…y registrar una ausencia', r.status === 201, como_json(r));
+  // Una persona marcada como coordinación cuyo rol no puede atender no cuenta.
+  const [sinAtender] = await db.query("SELECT r.id FROM roles r WHERE NOT EXISTS (SELECT 1 FROM rol_permisos rp JOIN permisos p ON p.id = rp.permiso_id WHERE rp.rol_id = r.id AND p.codigo = 'tickets.atender') LIMIT 1", [], 'tp:rol_sin');
+  await db.query('UPDATE usuarios SET rol_id = ? WHERE id = ?', [sinAtender.id, O], 'tp:rol_o');
+  await db.query('INSERT INTO ticket_tecnicos (usuario_id, coordina, avisar_nuevos, activo) VALUES (?, 1, 0, 1) ON DUPLICATE KEY UPDATE coordina = 1, activo = 1', [O], 'tp:falso_coordinador');
+  r = await coord('POST', '/config/equipo', { usuarioId: J0, coordina: false, avisarNuevos: true });
+  prueba('No deja como único coordinador a quien no puede atender', r.status === 409, como_json(r));
+  r = await coord('DELETE', `/config/equipo/${O}`);
+  prueba('…y a esa persona sí se puede quitar', r.status === 200, como_json(r));
+
   console.log('\nCorrelativos');
   const codigos = (await db.query('SELECT correlativo FROM tickets WHERE creado_por IN (?) ORDER BY id', [ids], 'tp:codigos')).map(c => c.correlativo);
   prueba('Sin códigos repetidos', new Set(codigos).size === codigos.length, codigos.join(', '));
