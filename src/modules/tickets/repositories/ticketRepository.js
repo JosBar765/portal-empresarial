@@ -200,6 +200,14 @@ class TicketRepository {
     return tx.query('INSERT INTO ticket_visitas (ticket_id, tecnico_id, programada_para) VALUES (?, ?, ?)', [ticketId, tecnicoId, programadaPara], 'tickets:visita_nueva');
   }
 
+  // Al resolver o pausar: la visita pendiente cuenta como hecha solo si se atendió en persona y ya llegó su día.
+  concluirVisita(tx, ticketId, ahora, presencial = true) {
+    return tx.query(
+      "UPDATE ticket_visitas SET situacion = IF(? = 1 AND DATE(programada_para) <= DATE(?), 'hecha', 'cancelada') WHERE ticket_id = ? AND situacion = 'programada'",
+      [presencial ? 1 : 0, ahora, ticketId], 'tickets:visita_concluir'
+    );
+  }
+
   // Cierra la visita que estuviera pendiente (hecha, no hecha o cancelada).
   terminarVisita(tx, ticketId, situacion, motivoId = null) {
     return tx.query("UPDATE ticket_visitas SET situacion = ?, motivo_id = ? WHERE ticket_id = ? AND situacion = 'programada'", [situacion, motivoId, ticketId], 'tickets:visita_terminar');

@@ -5,7 +5,7 @@ import { h } from '../utils/dom.js';
 import { cuando } from '../utils/formato.js';
 import * as api from '../api/ticketsApi.js';
 import { abrirHoja } from '../components/modal.js';
-import { linea, area, select, opciones, nota } from '../components/campos.js';
+import { linea, area, select, opciones, nota, validar } from '../components/campos.js';
 import { selectorFotos } from '../components/fotos.js';
 import { PRIORIDAD } from '../components/chips.js';
 import { calendarioVisita } from './visita.js';
@@ -21,13 +21,8 @@ function hoja({ titulo, subtitulo, contenido, boton, peligro, cancelar = 'Cancel
     acciones: [{
       texto: boton, tipo: peligro ? 'peligro' : 'primario',
       alHacerClic: async () => {
-        let mal = false;
-        for (const [campo, mensaje] of campos) {
-          const falta = !campo.valor();
-          campo.error(falta ? mensaje : '');
-          mal = mal || falta;
-        }
-        if (mal) return false;
+        // Marca lo que falta y deja el cursor en el primer campo vacío.
+        if (!validar(campos)) return false;
         const respuesta = await enviar();
         if (respuesta === false) return false;
         listo(respuesta);

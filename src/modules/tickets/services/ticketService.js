@@ -239,7 +239,8 @@ class TicketService {
       visitas,
       anteriores: anteriores.map(t => ({ id: t.id, correlativo: t.correlativo, asunto: t.asunto, estado: t.estado })),
       equipo,
-      acciones: reglas.accionesPosibles(relacion, ticket.estado)
+      // En una sede remota no hay visitas que programar.
+      acciones: reglas.accionesPosibles(relacion, ticket.estado).filter(a => !(a === 'programar_visita' && ticket.atencion === 'remota'))
     };
   }
 

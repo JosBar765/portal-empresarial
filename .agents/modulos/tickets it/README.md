@@ -21,7 +21,7 @@ Diseño aprobado (Figma): `https://www.figma.com/design/cOTTAzNF8ukH7TKtpdjiMt`,
 - **Equipo IT:** atender exige `tickets.atender` **y** estar en `ticket_tecnicos`. Quien tiene `coordina` también asigna, reasigna, anula y configura.
 - **Anular:** quien reportó, solo mientras nadie lo trabaja; después, coordinación. Duplicado se marca sobre un ticket sin tomar.
 - **«A mí también»:** solo en fallas abiertas del último día. Quien se suma ve el avance, no el teléfono, la descripción, las fotos ni la conversación de quien reportó.
-- **Visitas:** solo en sedes presenciales y en horario laboral.
+- **Visitas:** solo en sedes presenciales y en horario laboral. Si el ticket se resuelve o se pausa antes del día de la visita, o se resuelve por remoto o teléfono, la visita queda cancelada y no cuenta como hecha.
 - **Compras de equipo:** las aprueba quien tiene `tickets.aprobar` (Gerente) antes de que IT las trabaje.
 - **Estados:** por aprobar, nuevo, en atención, visita programada, en espera, resuelto, cerrado, anulado. Reabrir devuelve el ticket a «en atención».
 - **Prioridad de una falla:** no puedo trabajar = alta (urgente si afecta a varias personas); a medias = media; puede esperar = baja.

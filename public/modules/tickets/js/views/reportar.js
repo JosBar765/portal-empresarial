@@ -36,6 +36,10 @@ export async function mostrarReportar(cont, params) {
     aviso.scrollIntoView({ block: 'nearest' });
   });
 
+  // El aviso de arriba se va cuando ya no queda ningún campo marcado.
+  const revisarAviso = () => { if (!form.el.querySelector('.tkt-campo--error') && aviso.textContent === 'Revisa los campos marcados.') aviso.hidden = true; };
+  form.el.addEventListener('input', revisarAviso);
+  form.el.addEventListener('change', revisarAviso);
   form.el.querySelector('.tkt-form-lateral').append(h('div', { class: 'tkt-barra-fija' }, enviar));
   montar(cont,
     h('div', { class: 'tkt-pagina-titulo' }, h('div', {}, h('h1', { text: 'Reportar' }), h('p', { text: 'Soporte IT recibe el aviso al enviar.' })), form.aviso),

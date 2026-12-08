@@ -211,8 +211,10 @@ async function verificar() {
   const tec = ajeno;
 
   console.log('\nResolver, confirmar y reabrir');
+  await tec('POST', `/${A}/visita`, { fecha: lunes, hora: '11:00' });
   r = await tec('POST', `/${A}/resolver`, { idempotencyKey: `res-${marca}-${++n}`, modalidad: 'presencial', solucion: 'Se cambió la fuente.', causaId: causa, repuestos: 'Fuente 500 W' }, [PNG]);
   prueba('Resuelve con foto y queda por confirmar', r.status === 200 && r.datos.ticket.estado === 'resuelto' && r.datos.ticket.confirmar_antes && r.datos.archivos.some(f => f.etapa === 'solucion'), como_json(r));
+  prueba('Resuelto antes de la visita, esta queda cancelada y no cuenta como hecha', r.datos.visitas.every(v => !['programada', 'hecha'].includes(v.situacion)), como_json(r));
   r = await rep('POST', `/${A}/sigue-fallando`, { texto: 'Se volvió a apagar' });
   prueba('«Sigue fallando» lo devuelve a su técnico', r.status === 200 && r.datos.ticket.estado === 'en_atencion' && r.datos.ticket.tecnico_id === ID_AJENO && r.datos.ticket.reaperturas === 1, como_json(r));
   await tec('POST', `/${A}/resolver`, { idempotencyKey: `res-${marca}-${++n}`, modalidad: 'presencial', solucion: 'Se cambió el cable.' }, []);
@@ -302,6 +304,8 @@ async function verificar() {
   await t1('POST', `/${REM}/tomar`);
   r = await t1('POST', `/${REM}/visita`, { fecha: lunes, hora: '09:00' });
   prueba('En sede remota no se programan visitas', r.status === 400, como_json(r));
+  r = await t1('GET', `/${REM}`);
+  prueba('…y la ficha no ofrece programarla', r.status === 200 && !r.datos.acciones.includes('programar_visita'), como_json(r));
   r = await rep('POST', '/avisos', { mensaje: 'x', tipo: 'falla', hasta: lunes });
   prueba('Solo IT publica avisos generales', r.status === 403, como_json(r));
   await db.query('INSERT INTO ticket_perfiles (usuario_id, sede_id) VALUES (?, ?)', [O, edificio], 'tp:perfil_o');

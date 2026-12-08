@@ -156,7 +156,7 @@ class FlujoService {
           estado: ESTADO.EN_ESPERA, espera_motivo_id: motivo.id, espera_revisar: fecha(datos.revisar),
           minutos_restantes: reglas.minutosAlDetener(cfg, ahora, ticket.vence_resolver)
         },
-        antes: tx => tickets.terminarVisita(tx, ticket.id, 'hecha'),
+        antes: tx => tickets.concluirVisita(tx, ticket.id, ahora),
         eventos: [{ tipo: 'espera', texto: `En espera (${motivo.texto}): ${mensaje}` }],
         aviso: { tipo: 'ticket_espera', destinatarios: await this._seguidores(ticket), mensaje: `${ticket.correlativo} quedó en espera: ${mensaje}` }
       };
@@ -199,7 +199,7 @@ class FlujoService {
           resuelto_en: ahora, minutos_restantes: reglas.minutosAlDetener(cfg, ahora, ticket.vence_resolver)
         },
         antes: async (tx) => {
-          await tickets.terminarVisita(tx, ticket.id, 'hecha');
+          await tickets.concluirVisita(tx, ticket.id, ahora, datos.modalidad === 'presencial');
           const evento = await tickets.insertarEvento(tx, { ticketId: ticket.id, usuarioId: usuario.id, tipo: 'solucion', texto: `Resolvió: ${solucion}` });
           await tickets.insertarArchivos(tx, ticket.id, evento, 'solucion', subidos, usuario.id);
           await tickets.registrarOperacion(tx, llave, 'tickets.resolver', { ticketId: ticket.id });

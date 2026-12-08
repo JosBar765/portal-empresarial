@@ -9,7 +9,7 @@ function envolver(etiqueta, control, { obligatorio = false, ayuda } = {}) {
   const rotulo = h('label', { for: id, text: `${etiqueta}${obligatorio ? ' *' : ''}` });
   const mensaje = h('p', { class: 'tkt-campo-error', id: `${id}-error`, hidden: true });
   const el = h('div', { class: 'tkt-campo' }, rotulo, control, ayuda ? h('p', { class: 'tkt-tenue', text: ayuda }) : null, mensaje);
-  return {
+  const campo = {
     el,
     control,
     valor: () => control.value.trim(),
@@ -23,6 +23,11 @@ function envolver(etiqueta, control, { obligatorio = false, ayuda } = {}) {
       if (texto) control.setAttribute('aria-describedby', mensaje.id); else control.removeAttribute('aria-describedby');
     }
   };
+  // Al corregir el campo, su mensaje se quita sin esperar a otro envío.
+  const corregido = () => { if (el.classList.contains('tkt-campo--error') && campo.valor()) campo.error(''); };
+  control.addEventListener('input', corregido);
+  control.addEventListener('change', corregido);
+  return campo;
 }
 
 export function linea(etiqueta, { tipo = 'text', max, placeholder = '', valor = '', modo, ...resto } = {}) {
@@ -68,10 +73,12 @@ export function opciones(etiqueta, lista, { valor = '', obligatorio = false, col
       h('span', { class: 'tkt-opcion-cuerpo' }, h('strong', { text: o.texto }), o.detalle ? h('small', { text: o.detalle }) : null)))),
     mensaje);
   if (alCambiar) el.addEventListener('change', alCambiar);
+  const error = (texto) => { el.classList.toggle('tkt-campo--error', Boolean(texto)); mensaje.hidden = !texto; mensaje.textContent = texto || ''; };
+  el.addEventListener('change', () => error(''));
   return {
     el,
     valor: () => (entradas.find(e => e.checked) || {}).value || '',
-    error: (texto) => { el.classList.toggle('tkt-campo--error', Boolean(texto)); mensaje.hidden = !texto; mensaje.textContent = texto || ''; }
+    error
   };
 }
 
