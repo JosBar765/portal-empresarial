@@ -143,4 +143,7 @@ storage.incidencias = new SupabaseStorage(config.supabase.bucketIncidencias);
 // Imágenes y logo que se ven en las televisiones.
 storage.pantallas = new SupabaseStorage(config.supabase.bucketPantallas);
 
+// Adjuntos de Tickets IT.
+storage.tickets = new SupabaseStorage(config.supabase.bucketTickets);
+
 module.exports = storage;

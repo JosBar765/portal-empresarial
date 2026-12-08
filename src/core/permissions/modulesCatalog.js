@@ -75,6 +75,16 @@ const MODULOS = [
     path: '/modules/pantallas',
     permission: 'pantallas.ver',
     color: '#2F6B8A'
+  },
+  {
+    id: 'tickets',
+    nombre: 'Tickets IT',
+    descripcion: 'Pide ayuda al equipo de informática y sigue la atención de tu caso.',
+    icono: 'headset-outline',
+    path: '/modules/tickets',
+    permission: 'tickets.ver',
+    color: '#5B4B9A',
+    oculto: true // sin pantallas todavía: se muestra al terminar la fase 3
   }
 ];
 

@@ -30,7 +30,7 @@ const supabaseStorage = require(path.join(RAIZ, 'src', 'core', 'files', 'supabas
 const { extensionParaTipo } = require(path.join(RAIZ, 'src', 'core', 'files', 'fileSignature'));
 
 // El bucket de siempre y el de Incidencias comparten este almacén en memoria.
-for (const destino of [supabaseStorage, supabaseStorage.incidencias]) {
+for (const destino of [supabaseStorage, supabaseStorage.incidencias, supabaseStorage.tickets]) {
   destino.subir = async (buffer, nombreOriginal, mimeType) => {
     const objeto = crypto.randomBytes(16).toString('hex') + (extensionParaTipo(mimeType) || '');
     almacen.set(`/${objeto}`, { buffer, tipo: mimeType });

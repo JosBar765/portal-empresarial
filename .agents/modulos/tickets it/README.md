@@ -9,9 +9,9 @@ Diseño aprobado (Figma): `https://www.figma.com/design/cOTTAzNF8ukH7TKtpdjiMt`,
 | Fase | Contenido | Estado |
 |---|---|---|
 | 1 | Base de datos, permisos, sedes y catálogos | Hecha |
-| 2 | Servidor: reportar y ciclo de atención | Pendiente |
-| 3 | Pantallas (y alta en `modulesCatalog.js`) | Pendiente |
-| 4 | Firma, orden en PDF y plazos | Pendiente |
+| 2 | Servidor: reportar, ciclo de atención, aviso general y ausencias | Hecha |
+| 3 | Pantallas (y quitar `oculto` en `modulesCatalog.js`) | Pendiente |
+| 4 | Firma, orden en PDF y avisos de plazo (por vencer, vencido, urgente sin tomar) | Pendiente |
 | 5 | Reporte IT y configuración | Pendiente |
 | 6 | Pruebas por rol, seguridad, celular | Pendiente |
 
@@ -19,6 +19,9 @@ Diseño aprobado (Figma): `https://www.figma.com/design/cOTTAzNF8ukH7TKtpdjiMt`,
 
 - **Quién:** todo el personal reporta (`tickets.ver`, `tickets.reportar`; cualquier rol nuevo nace con ambos, `core/permissions/permisosDeTodos.js`).
 - **Equipo IT:** atender exige `tickets.atender` **y** estar en `ticket_tecnicos`. Quien tiene `coordina` también asigna, reasigna, anula y configura.
+- **Anular:** quien reportó, solo mientras nadie lo trabaja; después, coordinación. Duplicado se marca sobre un ticket sin tomar.
+- **«A mí también»:** solo en fallas abiertas del último día. Quien se suma ve el avance, no el teléfono, la descripción, las fotos ni la conversación de quien reportó.
+- **Visitas:** solo en sedes presenciales y en horario laboral.
 - **Compras de equipo:** las aprueba quien tiene `tickets.aprobar` (Gerente) antes de que IT las trabaje.
 - **Estados:** por aprobar, nuevo, en atención, visita programada, en espera, resuelto, cerrado, anulado. Reabrir devuelve el ticket a «en atención».
 - **Prioridad de una falla:** no puedo trabajar = alta (urgente si afecta a varias personas); a medias = media; puede esperar = baja.
@@ -40,4 +43,21 @@ Todo lo anterior es un valor inicial: sedes, áreas, categorías, plazos, listas
 ## Dónde vive
 
 - Datos: `database/migrations/` (script `tickets_it_nucleo`).
-- Código (desde la fase 2): `src/modules/tickets/`, `public/modules/tickets/`.
+- Servidor: `src/modules/tickets/`. Las reglas (quién puede qué, prioridad, plazos) están en `reglas.js`, sin base de datos.
+- Pantallas (fase 3): `public/modules/tickets/`.
+
+## API (`/api/tickets`, exige `tickets.ver`)
+
+- Consultas: `GET /` (`vista=mios|bandeja|compras`), `/:id`, `/formulario`, `/resumen`, `/similares`, `/agenda`, `/personas`.
+- Reportar: `POST /` (con `idempotencyKey` y hasta 3 fotos en `fotos`).
+- Acciones: `POST /:id/` + `tomar`, `asignar`, `devolver`, `visita`, `visita-no-hecha`, `otra-fecha`, `espera`, `reanudar`, `responder`, `resolver`, `confirmar`, `sigue-fallando`, `reabrir`, `anular`, `duplicado`, `prioridad`, `aprobar`, `rechazar`, `contacto`, `a-mi-tambien`, `comentarios`. `resolver` y `comentarios` exigen `idempotencyKey`.
+- El detalle devuelve `acciones`: las pantallas muestran solo esos botones.
+- Aviso general: `GET|POST /avisos`, `DELETE /avisos/:id`. Ausencias: `GET|POST /ausencias`, `DELETE /ausencias/:id`.
+
+## Comprobación
+
+Sobre una base desechable con las migraciones aplicadas:
+
+```
+node --require ./scripts/security/stub-storage.js scripts/tickets/verificar-flujo.js
+```

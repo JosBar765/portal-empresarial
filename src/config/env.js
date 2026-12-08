@@ -153,7 +153,8 @@ const config = {
     bucketViaticos: leer('SUPABASE_STORAGE_BUCKET_VIATICOS').trim(),
     bucketViaticosRecibos: leer('SUPABASE_STORAGE_BUCKET_VIATICOS_RECIBOS').trim(),
     bucketIncidencias: leer('SUPABASE_STORAGE_BUCKET_INCIDENCIAS').trim(),
-    bucketPantallas: leer('SUPABASE_STORAGE_BUCKET_PANTALLAS').trim()
+    bucketPantallas: leer('SUPABASE_STORAGE_BUCKET_PANTALLAS').trim(),
+    bucketTickets: leer('SUPABASE_STORAGE_BUCKET_TICKETS').trim()
   }
 };
 

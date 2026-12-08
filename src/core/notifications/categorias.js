@@ -51,6 +51,18 @@ const CATALOGO = Object.freeze({
     cat('comentarios', 'Comentarios', 'Comentarios nuevos en una incidencia.',
       ['incidencias.reportar', 'incidencias.resolver', 'incidencias.verificar'], ['incidencia_comentario'])
   ],
+  tickets: [
+    cat('bandeja', 'Bandeja', 'Tickets nuevos, devueltos o asignados y los que están por vencer.',
+      ['tickets.atender', 'tickets.coordinar'], ['ticket_nuevo', 'ticket_devuelto', 'ticket_asignado', 'ticket_otra_fecha', 'ticket_respuesta']),
+    cat('atencion', 'Atención de mi ticket', 'Tu ticket fue tomado, tiene visita, quedó en espera o se resolvió.',
+      ['tickets.reportar'], ['ticket_tomado', 'ticket_visita', 'ticket_espera', 'ticket_reanudado', 'ticket_resuelto', 'ticket_anulado']),
+    cat('cierre', 'Cierre y reapertura', 'Un ticket se confirmó, se cerró solo o sigue fallando.',
+      ['tickets.reportar', 'tickets.atender'], ['ticket_cerrado', 'ticket_reabierto']),
+    cat('compras', 'Compras de equipo', 'Compras por aprobar, aprobadas o rechazadas.',
+      ['tickets.reportar', 'tickets.aprobar'], ['ticket_por_aprobar', 'ticket_aprobado', 'ticket_rechazado']),
+    cat('comentarios', 'Comentarios', 'Mensajes nuevos en un ticket.',
+      ['tickets.reportar', 'tickets.atender', 'tickets.aprobar'], ['ticket_comentario'])
+  ],
   proyectos: [
     cat('reparto', 'Reparto', 'Empresas que te asignan o te quitan y cambios en tu meta de ventas.',
       ['proyectos.gestionar'], ['reparto_recibido', 'meta_ajustada', 'reasignada_recibe', 'reasignada_pierde']),
