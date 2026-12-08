@@ -37,7 +37,9 @@ class EquipoService {
     if (!fechaValida(dia) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora) || reglas.aMs(hasta) <= reglas.aMs(reglas.ahora())) {
       throw new ErrorDeNegocio('Indica hasta cuándo se muestra el aviso.', 400);
     }
-    await equipo.crearAviso({ mensaje, tipo: datos.tipo === 'falla' ? 'falla' : 'informativo', sedeId, hasta, usuarioId: usuario.id });
+    const falla = datos.tipo === 'falla';
+    const creado = await equipo.crearAviso({ mensaje, tipo: falla ? 'falla' : 'informativo', sedeId, hasta, usuarioId: usuario.id });
+    await avisos.general({ avisoId: creado.insertId, actorId: usuario.id, destinatarios: await equipo.destinatarios(sedeId), mensaje: `Aviso de IT: ${mensaje}`, falla });
     return equipo.avisosVigentes();
   }
 

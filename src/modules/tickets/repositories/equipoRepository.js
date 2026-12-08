@@ -3,6 +3,19 @@
 const db = require('../../../config/database');
 
 class EquipoRepository {
+  // A quién le toca un aviso: todo el que usa el módulo o, si es de una sede, quien reporta desde ella o tiene su tienda ahí.
+  async destinatarios(sedeId) {
+    const filas = await db.query(
+      `SELECT DISTINCT u.id FROM usuarios u
+       JOIN rol_permisos rp ON rp.rol_id = u.rol_id JOIN permisos p ON p.id = rp.permiso_id AND p.codigo = 'tickets.ver'
+       WHERE u.activo = 1 AND (? IS NULL
+         OR EXISTS (SELECT 1 FROM ticket_perfiles f WHERE f.usuario_id = u.id AND f.sede_id = ?)
+         OR EXISTS (SELECT 1 FROM asesores a JOIN ticket_sede_tiendas st ON st.tienda_id = a.tienda_id WHERE a.usuario_id = u.id AND st.sede_id = ?)
+         OR EXISTS (SELECT 1 FROM supervisor_tiendas s JOIN ticket_sede_tiendas st ON st.tienda_id = s.tienda_id WHERE s.usuario_id = u.id AND st.sede_id = ?))`,
+      [sedeId, sedeId, sedeId, sedeId], 'tickets_equipo:destinatarios');
+    return filas.map(f => f.id);
+  }
+
   avisosVigentes() {
     return db.query(
       `SELECT a.id, a.mensaje, a.tipo, a.sede_id, s.nombre AS sede, a.visible_hasta, a.creado_en, u.nombre AS autor

@@ -84,7 +84,6 @@ const MODULOS = [
     path: '/modules/tickets',
     permission: 'tickets.ver',
     color: '#5B4B9A',
-    oculto: true // sin pantallas todavía: se muestra al terminar la fase 3
   }
 ];
 

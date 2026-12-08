@@ -54,6 +54,11 @@ class TicketRepository {
     return filas[0] || null;
   }
 
+  async referencia(id) {
+    const filas = await db.query('SELECT id, correlativo FROM tickets WHERE id = ?', [id], 'tickets:referencia');
+    return filas[0] || null;
+  }
+
   async porCorrelativo(correlativo) {
     const filas = await db.query('SELECT id, correlativo, estado FROM tickets WHERE correlativo = ?', [correlativo], 'tickets:por_correlativo');
     return filas[0] || null;
@@ -68,6 +73,8 @@ class TicketRepository {
       params.push(f.mios, f.mios, f.mios);
     }
     if (f.soloCompras) donde.push('c.requiere_aprobacion = 1');
+    if (f.soloRechazadas) donde.push("EXISTS (SELECT 1 FROM ticket_eventos e WHERE e.ticket_id = t.id AND e.tipo = 'rechazo')");
+    if (f.remotas) donde.push("t.sede_id IN (SELECT id FROM ticket_sedes WHERE atencion = 'remota')");
     if (f.estados) { donde.push('t.estado IN (?)'); params.push(f.estados); }
     if (f.sedeId) { donde.push('t.sede_id = ?'); params.push(f.sedeId); }
     if (f.categoriaId) { donde.push('t.categoria_id = ?'); params.push(f.categoriaId); }

@@ -10,7 +10,7 @@ Diseño aprobado (Figma): `https://www.figma.com/design/cOTTAzNF8ukH7TKtpdjiMt`,
 |---|---|---|
 | 1 | Base de datos, permisos, sedes y catálogos | Hecha |
 | 2 | Servidor: reportar, ciclo de atención, aviso general y ausencias | Hecha |
-| 3 | Pantallas (y quitar `oculto` en `modulesCatalog.js`) | Pendiente |
+| 3 | Pantallas: reportar, mis tickets, ficha, bandeja, agenda y compras; módulo visible en el portal | Hecha |
 | 4 | Firma, orden en PDF y avisos de plazo (por vencer, vencido, urgente sin tomar) | Pendiente |
 | 5 | Reporte IT y configuración | Pendiente |
 | 6 | Pruebas por rol, seguridad, celular | Pendiente |
@@ -26,7 +26,8 @@ Diseño aprobado (Figma): `https://www.figma.com/design/cOTTAzNF8ukH7TKtpdjiMt`,
 - **Estados:** por aprobar, nuevo, en atención, visita programada, en espera, resuelto, cerrado, anulado. Reabrir devuelve el ticket a «en atención».
 - **Prioridad de una falla:** no puedo trabajar = alta (urgente si afecta a varias personas); a medias = media; puede esperar = baja.
 - **Plazos:** en horas hábiles del calendario del portal (tomar / resolver): urgente 30 min / 2 h, alta 1 h / 4 h, media 4 h / 8 h, baja 8 h / 16 h. Las solicitudes tienen 3 días hábiles; las compras, sin plazo. El reloj se detiene en espera y en resuelto.
-- **Cierre:** quien reportó confirma o firma; sin respuesta se cierra solo a los 3 días hábiles. Puede reabrir durante 7 días.
+- **Cierre:** quien reportó confirma o firma; sin respuesta se cierra solo a los 3 días hábiles. Puede reabrir durante 7 días; después reporta de nuevo y el ticket queda enlazado con el anterior (`relacionadoCon`).
+- **Aviso general:** se ve en «Mis tickets» y llega a la campana de todos, o de quienes pertenecen a la sede elegida.
 - **Impresoras:** se siguen reportando en Incidencias.
 - **Correlativo:** `IT-2026-0001`, uno por año, lo asigna el servidor (`ticket_correlativos`).
 
@@ -44,11 +45,11 @@ Todo lo anterior es un valor inicial: sedes, áreas, categorías, plazos, listas
 
 - Datos: `database/migrations/` (script `tickets_it_nucleo`).
 - Servidor: `src/modules/tickets/`. Las reglas (quién puede qué, prioridad, plazos) están en `reglas.js`, sin base de datos.
-- Pantallas (fase 3): `public/modules/tickets/`.
+- Pantallas: `public/modules/tickets/` (rutas `#/mis`, `#/reportar`, `#/ticket/:id`, `#/bandeja`, `#/agenda`, `#/compras`). El menú de cada persona sale de `persona` en `/formulario`. El armazón, las hojas, el visor de fotos y la base de estilos son copia de Incidencias, porque `/modules/<id>` solo se sirve a quien tiene permiso de ese módulo.
 
 ## API (`/api/tickets`, exige `tickets.ver`)
 
-- Consultas: `GET /` (`vista=mios|bandeja|compras`), `/:id`, `/formulario`, `/resumen`, `/similares`, `/agenda`, `/personas`.
+- Consultas: `GET /` (`vista=mios|bandeja|compras`), `/:id`, `/formulario`, `/resumen`, `/similares`, `/agenda`, `/personas`, `/plazo` (prioridad y plazo antes de enviar), `/disponibilidad` (días y horario de un mes).
 - Reportar: `POST /` (con `idempotencyKey` y hasta 3 fotos en `fotos`).
 - Acciones: `POST /:id/` + `tomar`, `asignar`, `devolver`, `visita`, `visita-no-hecha`, `otra-fecha`, `espera`, `reanudar`, `responder`, `resolver`, `confirmar`, `sigue-fallando`, `reabrir`, `anular`, `duplicado`, `prioridad`, `aprobar`, `rechazar`, `contacto`, `a-mi-tambien`, `comentarios`. `resolver` y `comentarios` exigen `idempotencyKey`.
 - El detalle devuelve `acciones`: las pantallas muestran solo esos botones.

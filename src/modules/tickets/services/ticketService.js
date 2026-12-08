@@ -91,6 +91,8 @@ class TicketService {
     const ahora = reglas.ahora();
     const { venceTomar, venceResolver } = reglas.plazos(cfg, ahora, categoria, prioridad);
     const tomar = valores.tomar && !porAprobar;
+    const anterior = idOpcional(datos.relacionadoCon, 'Ticket anterior');
+    if (anterior) await this.cargar(usuario, anterior);
 
     const subidos = await archivos.subir(files);
     let id;
@@ -105,7 +107,7 @@ class TicketService {
           solicitante_id: valores.solicitanteId, solicitante_nombre: valores.solicitanteNombre, creado_por: usuario.id,
           canal: valores.canal, telefono: valores.telefono, anydesk: valores.anydesk, necesita_para: valores.necesitaPara,
           tecnico_id: tomar ? usuario.id : null, tomado_en: tomar ? ahora : null,
-          vence_tomar: venceTomar, vence_resolver: venceResolver
+          vence_tomar: venceTomar, vence_resolver: venceResolver, relacionado_con: anterior
         });
         const aNombre = valores.solicitanteId !== usuario.id;
         const apertura = await tickets.insertarEvento(tx, {
@@ -206,8 +208,13 @@ class TicketService {
     const confirmarAntes = ticket.estado === ESTADO.RESUELTO
       ? reglas.venceConfirmacion(await calendarioService.cargar(), ticket.resuelto_en, config.dias_cierre_automatico) : null;
     const sigue = relacion.soloSigue;
+    const enlaces = await Promise.all([vista.duplicado_de, vista.relacionado_con].map(x => (x ? tickets.referencia(x) : null)));
+    const reabrirHasta = ticket.estado === ESTADO.CERRADO && relacion.reabrible ? reglas.finDeReapertura(ticket.cerrado_en, config.dias_reapertura) : null;
     return {
-      ticket: { ...(sigue ? reservar(vista) : vista), confirmar_antes: confirmarAntes },
+      ticket: {
+        ...(sigue ? reservar(vista) : vista), confirmar_antes: confirmarAntes, reabrir_hasta: reabrirHasta,
+        principal: enlaces[0], anterior: enlaces[1]
+      },
       eventos: sigue ? eventos.filter(e => !['comentario', 'otra_fecha', 'reapertura'].includes(e.tipo)) : eventos,
       archivos: sigue ? [] : lista,
       visitas,
@@ -243,7 +250,8 @@ class TicketService {
       else if (pestana === 'mios') { filtros.estados = EN_MANOS_DE_IT; filtros.tecnicoId = usuario.id; }
       else if (pestana === 'cerrados') filtros.estados = [ESTADO.RESUELTO, ESTADO.CERRADO, ESTADO.ANULADO];
       else filtros.estados = [ESTADO.NUEVO, ...EN_MANOS_DE_IT];
-      filtros.sedeId = aEntero(query.sedeId);
+      if (query.sedeId === 'remotas') filtros.remotas = true;
+      else filtros.sedeId = aEntero(query.sedeId);
       filtros.categoriaId = aEntero(query.categoriaId);
       filtros.prioridad = PRIORIDADES.includes(query.prioridad) ? query.prioridad : null;
       if (query.tecnicoId === 'sin') filtros.sinTecnico = true;
@@ -253,6 +261,7 @@ class TicketService {
     } else if (vista === 'compras') {
       if (!persona.aprueba) throw new ErrorDeNegocio('No tienes permiso para aprobar compras.', 403);
       filtros.soloCompras = true;
+      filtros.soloRechazadas = estado === 'rechazadas';
       if (estado === 'aprobadas') filtros.estados = [ESTADO.NUEVO, ...EN_MANOS_DE_IT, ESTADO.RESUELTO, ESTADO.CERRADO];
       else filtros.estados = estado === 'rechazadas' ? [ESTADO.ANULADO] : [ESTADO.POR_APROBAR];
     } else {
@@ -281,6 +290,36 @@ class TicketService {
       if (persona.aprueba) respuesta.compras = { pendientes: c.por_aprobar };
     }
     return respuesta;
+  }
+
+  // Lo que el formulario anuncia antes de enviar: prioridad y para cuándo.
+  async plazo(query) {
+    const categoria = await catalogo.categoria(idObligatorio(query.categoriaId, 'Categoría'));
+    if (!categoria) throw new ErrorDeNegocio('Esa categoría ya no está disponible.', 400);
+    if (categoria.requiere_aprobacion) return { requiereAprobacion: true };
+    const falla = categoria.tipo === 'falla';
+    if (falla && !IMPACTOS.includes(query.impacto)) return {};
+    const codigo = falla ? reglas.prioridadDeFalla(query.impacto, query.varios === '1') : categoria.prioridad;
+    const prioridad = (await catalogo.prioridades()).find(p => p.codigo === codigo) || null;
+    const { venceTomar, venceResolver } = reglas.plazos(await calendarioService.cargar(), reglas.ahora(), categoria, prioridad);
+    return { prioridad: codigo, minutosTomar: prioridad ? prioridad.minutos_tomar : null, venceTomar, venceResolver };
+  }
+
+  // Los días de un mes para elegir la visita: cuáles son laborales y en qué horario.
+  async disponibilidad(usuario, { mes }) {
+    const persona = await alcance.persona(usuario);
+    if (!persona.equipo && !persona.coordina) throw new ErrorDeNegocio('La agenda es del equipo IT.', 403);
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(mes))) throw new ErrorDeNegocio('Indica el mes.', 400);
+    const cfg = await calendarioService.cargar();
+    const [anio, numero] = mes.split('-').map(Number);
+    const total = new Date(Date.UTC(anio, numero, 0)).getUTCDate();
+    return {
+      ahora: reglas.ahora(),
+      dias: Array.from({ length: total }, (_, i) => {
+        const fecha = `${mes}-${String(i + 1).padStart(2, '0')}`;
+        return { fecha, ...reglas.horarioDe(cfg, fecha) };
+      })
+    };
   }
 
   async agenda(usuario, query) {

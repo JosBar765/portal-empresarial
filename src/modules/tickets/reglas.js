@@ -106,12 +106,20 @@ function errorDeVisita(cfg, momento, fechaHora) {
   return minuto >= horario.ini && minuto < horario.fin ? null : 'Esa hora está fuera del horario laboral.';
 }
 
+// Horario de un día para el calendario de visitas: { laboral, ini, fin } en minutos desde la medianoche.
+function horarioDe(cfg, iso) {
+  const h = cfg.horarios[((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7) + 1];
+  return esDiaLaboral(cfg, iso) ? { laboral: true, ini: h.ini, fin: h.fin } : { laboral: false };
+}
+
 // Se cierra solo al terminar el n-ésimo día laboral posterior a la resolución.
 const venceConfirmacion = (cfg, resueltoEn, dias) => finDelDiaHabil(cfg, resueltoEn, dias);
+
+const finDeReapertura = (cerradoEn, dias) => texto(aMs(cerradoEn) + dias * MS_DIA);
 
 const dentroDeReapertura = (momento, cerradoEn, dias) => Boolean(cerradoEn) && aMs(momento) - aMs(cerradoEn) <= dias * MS_DIA;
 
 module.exports = {
   ACCIONES, permite, accionesPosibles, prioridadDeFalla, ahora, aMs, plazos, sumarMinutos, minutosAlDetener, reanudarPlazo,
-  semaforo, errorDeVisita, venceConfirmacion, dentroDeReapertura, finDelDiaHabil
+  semaforo, errorDeVisita, horarioDe, venceConfirmacion, finDeReapertura, dentroDeReapertura, finDelDiaHabil
 };

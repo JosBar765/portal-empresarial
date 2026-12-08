@@ -34,6 +34,8 @@ router.get('/personas', c.personas);
 router.get('/similares', c.similares);
 router.get('/resumen', c.resumen);
 router.get('/agenda', c.agenda);
+router.get('/plazo', c.plazo);
+router.get('/disponibilidad', c.disponibilidad);
 router.get('/avisos', c.avisosGenerales);
 router.post('/avisos', c.publicarAviso);
 router.delete('/avisos/:id', c.quitarAviso);

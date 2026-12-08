@@ -304,6 +304,7 @@ async function verificar() {
   prueba('En sede remota no se programan visitas', r.status === 400, como_json(r));
   r = await rep('POST', '/avisos', { mensaje: 'x', tipo: 'falla', hasta: lunes });
   prueba('Solo IT publica avisos generales', r.status === 403, como_json(r));
+  await db.query('INSERT INTO ticket_perfiles (usuario_id, sede_id) VALUES (?, ?)', [O, edificio], 'tp:perfil_o');
   r = await t1('POST', '/avisos', { mensaje: 'Sin internet en Edificio MT: ya estamos en ello.', tipo: 'falla', sedeId: edificio, hasta: `${lunes} 12:00` });
   const aviso = r.datos && r.datos.find(a => a.mensaje.startsWith('Sin internet en Edificio MT'));
   prueba('IT publica un aviso y todos lo ven', r.status === 201 && aviso && (await rep('GET', '/avisos')).datos.some(a => a.id === aviso.id), como_json(r));
@@ -321,6 +322,22 @@ async function verificar() {
   r = await coord('DELETE', `/ausencias/${mia.id}`);
   prueba('La ausencia se puede quitar', r.status === 200 && !r.datos.some(a => a.id === mia.id), como_json(r));
 
+  console.log('\nLo que piden las pantallas');
+  r = await rep('GET', `/plazo?categoriaId=${computadora}&impacto=no_puedo_trabajar&varios=1`);
+  prueba('Anuncia prioridad y plazo antes de enviar', r.status === 200 && r.datos.prioridad === 'urgente' && r.datos.venceResolver, como_json(r));
+  r = await rep('GET', `/plazo?categoriaId=${compra}`);
+  prueba('…y que una compra va a aprobación', r.datos.requiereAprobacion === true, como_json(r));
+  r = await t1('GET', `/disponibilidad?mes=${lunes.slice(0, 7)}`);
+  prueba('El calendario marca los días no laborales', r.status === 200 && r.datos.dias.some(d => !d.laboral) && r.datos.dias.find(d => d.fecha === lunes).ini === 480, como_json(r));
+  r = await rep('GET', `/disponibilidad?mes=${lunes.slice(0, 7)}`);
+  prueba('Solo IT consulta la disponibilidad', r.status === 403, como_json(r));
+  r = await rep('POST', '', reporte({ relacionadoCon: A, asunto: 'Volvió a pasar' }));
+  prueba('Un reporte nuevo queda enlazado con el anterior', r.status === 201 && r.datos.ticket.anterior && r.datos.ticket.anterior.id === A, como_json(r));
+  r = await otro('POST', '', reporte({ relacionadoCon: A }));
+  prueba('No se enlaza con un ticket ajeno', r.status === 404, como_json(r));
+  const [generales] = await db.query("SELECT SUM(usuario_id = ?) AS propio, SUM(usuario_id = ?) AS ajeno FROM notificaciones WHERE tipo = 'ticket_aviso_general'", [O, R], 'tp:generales');
+  prueba('El aviso general llega a la campana de esa sede y no de otra', Number(generales.propio) === 1 && Number(generales.ajeno) === 0, JSON.stringify(generales));
+
   console.log('\nCorrelativos');
   const codigos = (await db.query('SELECT correlativo FROM tickets WHERE creado_por IN (?) ORDER BY id', [ids], 'tp:codigos')).map(c => c.correlativo);
   prueba('Sin códigos repetidos', new Set(codigos).size === codigos.length, codigos.join(', '));
@@ -332,7 +349,7 @@ async function verificar() {
 async function limpiar(ids, marca) {
   const mios = (await db.query('SELECT id FROM tickets WHERE creado_por IN (?)', [ids], 'tp:mios')).map(t => t.id);
   if (mios.length) {
-    await db.query('UPDATE tickets SET duplicado_de = NULL WHERE id IN (?)', [mios], 'tp:limpia_dup');
+    await db.query('UPDATE tickets SET duplicado_de = NULL, relacionado_con = NULL WHERE id IN (?)', [mios], 'tp:limpia_dup');
     for (const tabla of ['ticket_archivos', 'ticket_visitas', 'ticket_afectados', 'ticket_eventos']) {
       await db.query(`DELETE FROM ${tabla} WHERE ticket_id IN (?)`, [mios], 'tp:limpia');
     }

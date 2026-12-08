@@ -149,6 +149,7 @@ CREATE TABLE IF NOT EXISTS `tickets` (
   `firma_nombre`       VARCHAR(150) DEFAULT NULL,
   `firmado_en`         DATETIME DEFAULT NULL,
   `duplicado_de`       INT DEFAULT NULL,
+  `relacionado_con`    INT DEFAULT NULL,
   `reaperturas`        INT NOT NULL DEFAULT 0,
   `creado_en`          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `actualizado_en`     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -168,7 +169,8 @@ CREATE TABLE IF NOT EXISTS `tickets` (
   FOREIGN KEY (`tecnico_id`)       REFERENCES `usuarios` (`id`)          ON DELETE SET NULL ON UPDATE CASCADE,
   FOREIGN KEY (`espera_motivo_id`) REFERENCES `ticket_listas` (`id`)     ON DELETE SET NULL ON UPDATE CASCADE,
   FOREIGN KEY (`causa_id`)         REFERENCES `ticket_listas` (`id`)     ON DELETE SET NULL ON UPDATE CASCADE,
-  FOREIGN KEY (`duplicado_de`)     REFERENCES `tickets` (`id`)           ON DELETE SET NULL ON UPDATE CASCADE
+  FOREIGN KEY (`duplicado_de`)     REFERENCES `tickets` (`id`)           ON DELETE SET NULL ON UPDATE CASCADE,
+  FOREIGN KEY (`relacionado_con`)  REFERENCES `tickets` (`id`)           ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- `tipo` lo valida el servicio; `usuario_id` NULL = el sistema; `interno` = solo lo ve el equipo IT.

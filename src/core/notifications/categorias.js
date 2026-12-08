@@ -55,7 +55,7 @@ const CATALOGO = Object.freeze({
     cat('bandeja', 'Bandeja', 'Tickets nuevos, devueltos o asignados y los que están por vencer.',
       ['tickets.atender', 'tickets.coordinar'], ['ticket_nuevo', 'ticket_devuelto', 'ticket_asignado', 'ticket_otra_fecha', 'ticket_respuesta']),
     cat('atencion', 'Atención de mi ticket', 'Tu ticket fue tomado, tiene visita, quedó en espera o se resolvió.',
-      ['tickets.reportar'], ['ticket_tomado', 'ticket_visita', 'ticket_espera', 'ticket_reanudado', 'ticket_resuelto', 'ticket_anulado']),
+      ['tickets.reportar'], ['ticket_tomado', 'ticket_visita', 'ticket_espera', 'ticket_reanudado', 'ticket_resuelto', 'ticket_anulado', 'ticket_aviso_general']),
     cat('cierre', 'Cierre y reapertura', 'Un ticket se confirmó, se cerró solo o sigue fallando.',
       ['tickets.reportar', 'tickets.atender'], ['ticket_cerrado', 'ticket_reabierto']),
     cat('compras', 'Compras de equipo', 'Compras por aprobar, aprobadas o rechazadas.',

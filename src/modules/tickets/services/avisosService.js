@@ -21,6 +21,16 @@ class AvisosService {
     }
   }
 
+  async general({ avisoId, actorId, destinatarios, mensaje, falla }) {
+    try {
+      const avisar = unicos(destinatarios, actorId);
+      if (!avisar.length) return;
+      await notificacionService.registrar(avisar, { modulo: 'tickets', tipo: 'ticket_aviso_general', referenciaTipo: 'aviso', referenciaId: avisoId, nivel: falla ? 'alerta' : 'info', mensaje });
+    } catch (error) {
+      console.error('[Tickets] No se pudo enviar el aviso general:', error.message);
+    }
+  }
+
   // A quiénes de IT les toca saber de un ticket sin dueño: a los presentes que quieren avisos; si es urgente, a todos los presentes.
   async equipoParaNuevo(prioridad) {
     const equipo = await catalogoRepository.equipo();
