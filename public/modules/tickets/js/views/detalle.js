@@ -73,7 +73,15 @@ export async function mostrarDetalle(cont, id) {
     if (t.estado === 'cerrado' && !puede.has('reabrir') && t.solicitante_id === state.user.id) {
       principales.push(h('a', { class: 'btn btn--ghost', href: `#/reportar?de=${t.id}`, text: 'Reportar de nuevo' }));
     }
-    return h('div', { class: 'tkt-acciones' }, mas.length ? menu('Más', mas) : null, principales);
+    let visibles = principales;
+    if (window.matchMedia('(max-width: 640px)').matches && principales.length > 1) {
+      const principal = [...principales].reverse().find(b => b.classList.contains('btn--primary')) || principales[principales.length - 1];
+      const otros = principales.filter(b => b !== principal);
+      const segunda = otros.pop();
+      mas.unshift(...otros.map(b => ({ texto: b.textContent, alElegir: () => b.click() })));
+      visibles = [segunda, principal]; // la principal, siempre a la derecha
+    }
+    return h('div', { class: 'tkt-acciones' }, mas.length ? menu('Más', mas) : null, visibles);
   }
 
   function banners(t, puede) {

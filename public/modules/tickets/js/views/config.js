@@ -284,7 +284,7 @@ export async function mostrarConfig(cont) {
     });
     const f = datos.feriados;
     return [
-      barra('Aplican desde que se guardan.', guardar),
+      h('div', { class: 'tkt-conf-barra tkt-conf-barra--guardar' }, h('span', { class: 'tkt-tenue', text: 'Aplican desde que se guardan.' }), guardar),
       h('div', { class: 'tkt-conf-dos' },
         h('section', { class: 'tkt-card' }, h('h2', { text: 'Cierre y reapertura' }), numeros.map(n => n[1].el)),
         h('section', { class: 'tkt-card' }, h('h2', { text: 'Avisos' }),

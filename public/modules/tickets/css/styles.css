@@ -786,3 +786,72 @@ button.tkt-kpi { display: flex; flex-direction: column; align-items: flex-start;
 
 /* El dedo necesita más alto que el texto del enlace. */
 @media (max-width: 640px) { .tkt-form-lateral .tkt-enlace { min-height: 44px; } }
+
+/* ---------- Ajustes de lectura y tacto ---------- */
+.tkt-kpi-nota { white-space: normal; line-height: 1.25; }
+.tkt-nota { margin-top: 12px; }
+.tkt-tarjeta > .tkt-chip { align-self: flex-start; }
+.tkt-bloque p > a[href^="#/ticket/"] { display: block; padding: 4px 0; line-height: 1.35; text-decoration: none; }
+.tkt-bloque p > a[href^="#/ticket/"]:hover { text-decoration: underline; }
+
+@media (min-width: 641px) {
+  /* Los contadores que filtran usan la misma tira que los del reporte: número y nombre en una línea. */
+  button.tkt-kpi { display: grid; align-items: center; column-gap: 12px; row-gap: 0; }
+  .tkt-kpi:not(:has(.tkt-kpi-nota)) .tkt-kpi-titulo { grid-row: 1 / span 2; align-self: center; }
+  .tkt-form-lateral .tkt-enlace { min-height: 32px; }
+}
+
+@media (max-width: 640px) {
+  /* En el teléfono la letra sube un punto y todo lo que se toca mide 44 px o más. */
+  :root { --text-xs: .8125rem; --text-sm: .875rem; --text-base: .9375rem; --text-md: .9375rem; --text-lg: 1.125rem; }
+  #panel-content .btn, #modals-root .btn, .tkt-casilla, .tkt-menu-item, .tkt-enlace, .tkt-sugerencia { min-height: 44px; }
+  .tkt-cal-dia, .tkt-cal-hora { min-height: 44px; }
+  .tkt-acciones > .btn.btn--primary { flex: 1 1 auto; }
+  .tkt-acciones > .btn, .tkt-acciones > .tkt-menu > .btn { padding-left: 12px; padding-right: 12px; }
+  .tkt-bloque p > a[href^="#/ticket/"] { display: flex; align-items: center; min-height: 44px; }
+  .tkt-bloque p:has(> a[href^="#/ticket/"]) { margin: 0; border-top: 1px solid var(--color-border); }
+  .tkt-barras li { grid-template-columns: minmax(0, 52%) minmax(0, 1fr) auto; }
+  .tkt-barras li > span:first-child { white-space: normal; line-height: 1.25; }
+  /* Agenda: «Semana / Lista» en su fila y los dos filtros a partes iguales. */
+  .tkt-filtros:not(.tkt-filtros--bandeja) { gap: 8px; }
+  .tkt-filtros:not(.tkt-filtros--bandeja) > :has(.tkt-tab) { flex-basis: 100%; }
+  .tkt-filtros:not(.tkt-filtros--bandeja) > .tkt-select-filtro { flex: 1 1 140px; min-width: 0; max-width: none; }
+  .tkt-filtros:not(.tkt-filtros--bandeja) > .tkt-buscador { max-width: none; }
+  /* Si la pantalla vacía ya ofrece «Reportar», no se repite abajo. */
+  #panel-content:has(.tkt-vacio .btn) .tkt-fab { display: none; }
+}
+
+@media (max-width: 640px) {
+  .tkt-menu-lista { max-height: min(420px, 60vh); }
+  /* «Guardar cambios» queda siempre a mano, abajo. */
+  .tkt-conf-barra--guardar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; margin: 0; padding: 10px 16px max(10px, env(safe-area-inset-bottom)); background: var(--color-surface); border-top: 1px solid var(--color-border); }
+  .tkt-conf-barra--guardar span { display: none; }
+  .tkt-conf-barra--guardar .btn { width: 100%; justify-content: center; }
+  #panel-content:has(.tkt-conf-barra--guardar) { padding-bottom: 80px; }
+  /* Las cuatro columnas de permisos caben sin deslizar. */
+  .tkt-matriz { font-size: var(--text-xs); }
+  .tkt-matriz th, .tkt-matriz td { padding: 6px 3px; }
+  .tkt-matriz td:first-child, .tkt-matriz th:first-child { padding-left: 8px; }
+}
+
+/* Los nombres largos del reporte se leen completos. */
+.tkt-barras li > span:first-child { white-space: normal; line-height: 1.25; overflow-wrap: anywhere; }
+/* Si la tabla se desliza (tableta, laptop pequeña), la columna del botón queda fija a la derecha. */
+.tkt-tabla td.tkt-celda-accion { position: sticky; right: 0; background: var(--color-surface); }
+.tkt-fila:hover td.tkt-celda-accion { background: var(--color-surface-muted); }
+.tkt-fila--critica td.tkt-celda-accion { background: #FEF7F7; }
+@media (min-width: 641px) and (max-width: 1100px) { .tkt-tabla th, .tkt-tabla td { padding-left: 8px; padding-right: 8px; } }
+@media (max-width: 640px) { .tkt-tabs:not(.tkt-tabs--detalle):not(.tkt-tabs--sub) .tkt-tab { min-height: 44px; } }
+@media (min-width: 641px) and (max-width: 1100px) {
+  .tkt-kpis { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; }
+  .tkt-kpi { padding: 8px 12px; }
+}
+@media (min-width: 641px) and (max-width: 1100px) {
+  /* El texto baja de línea para que entren prioridad, plazo y estado. */
+  .tkt-lista .tkt-tabla td { white-space: normal; overflow-wrap: break-word; }
+  .tkt-lista .tkt-tabla th { white-space: normal; }
+  .tkt-lista .tkt-tabla td:first-child, .tkt-lista .tkt-tabla td:first-child * { white-space: nowrap; }
+  .tkt-lista .tkt-tabla .tkt-celda-accion { white-space: nowrap; }
+}
+/* En el celular más angosto el texto del botón baja a dos líneas antes que salirse de la barra. */
+@media (max-width: 640px) { .tkt-acciones > .btn { flex-shrink: 1; min-width: 0; white-space: normal; line-height: 1.2; text-align: center; } }

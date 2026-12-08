@@ -42,7 +42,7 @@ export async function mostrarBandeja(cont) {
     control.addEventListener('change', () => { filtros[clave] = control.value; contarFiltros(); cargar(); });
     return control;
   };
-  const buscador = h('input', { class: 'tkt-buscador', type: 'search', placeholder: 'Código, asunto, persona o AnyDesk', 'aria-label': 'Buscar' });
+  const buscador = h('input', { class: 'tkt-buscador', type: 'search', placeholder: window.matchMedia('(max-width: 640px)').matches ? 'Buscar ticket' : 'Código, asunto, persona o AnyDesk', 'aria-label': 'Buscar' });
   buscador.value = filtros.q;
   buscador.addEventListener('input', sinRebote(() => { filtros.q = buscador.value.trim(); cargar(); }, 300));
   const selectores = [
